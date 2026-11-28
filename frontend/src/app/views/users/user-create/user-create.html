@@ -1,4 +1,16 @@
-<app-page-header title="Nuevo usuario" icon="fa-solid fa-user-plus" subtitle="Nacerá inactivo hasta que verifique su correo." />
+<app-page-header title="Nuevo usuario" icon="fa-solid fa-user-plus" subtitle="Completa sus datos; la contraseña se genera sola y le llega por correo.">
+  <a class="btn" routerLink="/users">Cancelar</a>
+  <!-- Fuera del <form>: form="user-form" lo une igual al formulario. -->
+  <button type="submit" form="user-form" class="btn btn-create" [disabled]="saving() || !!loadError()">
+    @if (saving()) {
+      <span class="spinner"></span> Guardando...
+    } @else if (willSend()) {
+      <i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Crear y enviar credenciales
+    } @else {
+      <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Crear usuario
+    }
+  </button>
+</app-page-header>
 
 @if (loadError(); as e) {
   <div class="alert alert-danger" role="alert">
@@ -7,99 +19,140 @@
     <a class="btn btn-sm" routerLink="/users">Volver a la lista</a>
   </div>
 } @else {
-  <form class="card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-    <div class="card-body stack">
-      @if (error()) {
-        <div class="alert alert-danger" role="alert"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> {{ error() }}</div>
-      }
+  <form id="user-form" class="board" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    @if (error()) {
+      <div class="alert alert-danger board-full" role="alert"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> {{ error() }}</div>
+    }
 
-      <div class="grid-2">
-        <div class="field">
-          <label class="label" for="firstName">Nombres <span class="required">*</span></label>
-          <input id="firstName" class="input" formControlName="firstName" autocomplete="off" [class.is-invalid]="invalid('firstName')" />
-          @if (invalid('firstName')) {
-            <span class="field-error">{{ form.controls.firstName.errors?.['server'] ?? 'Ingresa los nombres.' }}</span>
-          }
-        </div>
-        <div class="field">
-          <label class="label" for="lastName">Apellidos <span class="required">*</span></label>
-          <input id="lastName" class="input" formControlName="lastName" autocomplete="off" [class.is-invalid]="invalid('lastName')" />
-          @if (invalid('lastName')) {
-            <span class="field-error">{{ form.controls.lastName.errors?.['server'] ?? 'Ingresa los apellidos.' }}</span>
-          }
-        </div>
-        <div class="field">
-          <label class="label" for="email">Correo <span class="required">*</span></label>
-          <input id="email" class="input" type="email" formControlName="email" autocomplete="off" [class.is-invalid]="invalid('email')" />
-          @if (invalid('email')) {
-            <span class="field-error">{{ form.controls.email.errors?.['server'] ?? 'Ingresa un correo válido.' }}</span>
-          }
-        </div>
-        <div class="field">
-          <label class="label" for="phoneNumber">Celular</label>
-          <input id="phoneNumber" class="input" inputmode="numeric" maxlength="9" formControlName="phoneNumber" placeholder="987654321" [class.is-invalid]="invalid('phoneNumber')" />
-          @if (invalid('phoneNumber')) {
-            <span class="field-error">{{ form.controls.phoneNumber.errors?.['server'] ?? '9 dígitos que empiecen por 9.' }}</span>
-          } @else {
-            <span class="field-hint">Opcional.</span>
-          }
-        </div>
-
-        <div class="field">
-          <label class="label" for="password">Contraseña inicial <span class="required">*</span></label>
-          <div class="row" style="flex-wrap: nowrap">
-            <app-password-input
-              class="spacer"
-              inputId="password"
-              autocomplete="new-password"
-              [control]="form.controls.password"
-              [invalid]="invalid('password')"
-              describedBy="password-help"
-            />
-            <button type="button" class="btn" (click)="generate()" title="Generar una contraseña segura">
-              <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Generar
-            </button>
+    <!-- 1. Datos del usuario -->
+    <section class="card">
+      <header class="card-header">
+        <span class="step">1</span>
+        <h2>Datos del usuario</h2>
+      </header>
+      <div class="card-body stack">
+        <div class="grid-2">
+          <div class="field">
+            <label class="label" for="firstName">Nombres <span class="required">*</span></label>
+            <input id="firstName" class="input" formControlName="firstName" maxlength="100" autocomplete="off" [class.is-invalid]="invalid('firstName')" />
+            @if (invalid('firstName')) {
+              <span class="field-error">{{ form.controls.firstName.errors?.['server'] ?? 'Ingresa los nombres.' }}</span>
+            }
           </div>
-          <span [class]="invalid('password') ? 'field-error' : 'field-hint'" id="password-help">
-            {{ form.controls.password.errors?.['server'] ?? policy }}
+          <div class="field">
+            <label class="label" for="lastName">Apellidos <span class="required">*</span></label>
+            <input id="lastName" class="input" formControlName="lastName" maxlength="100" autocomplete="off" [class.is-invalid]="invalid('lastName')" />
+            @if (invalid('lastName')) {
+              <span class="field-error">{{ form.controls.lastName.errors?.['server'] ?? 'Ingresa los apellidos.' }}</span>
+            }
+          </div>
+          <div class="field">
+            <label class="label" for="email">Correo <span class="required">*</span></label>
+            <input id="email" class="input" type="email" formControlName="email" maxlength="255" autocomplete="off" [class.is-invalid]="invalid('email')" />
+            @if (invalid('email')) {
+              <span class="field-error">{{ form.controls.email.errors?.['server'] ?? 'Ingresa un correo válido.' }}</span>
+            } @else {
+              <span class="field-hint">Ahí le llegarán sus credenciales.</span>
+            }
+          </div>
+          <div class="field">
+            <label class="label" for="phoneNumber">Celular</label>
+            <input id="phoneNumber" class="input" inputmode="numeric" maxlength="9" formControlName="phoneNumber" appDigitsOnly placeholder="987654321" [class.is-invalid]="invalid('phoneNumber')" />
+            @if (invalid('phoneNumber')) {
+              <span class="field-error">{{ form.controls.phoneNumber.errors?.['server'] ?? '9 dígitos que empiecen por 9.' }}</span>
+            } @else {
+              <span class="field-hint">Opcional. Solo números.</span>
+            }
+          </div>
+        </div>
+
+        <fieldset class="roles">
+          <legend class="label">Roles <span class="required">*</span></legend>
+          <div class="role-grid">
+            @for (r of roles(); track r.id) {
+              @let on = form.controls.roles.value.includes(r.name);
+              <label class="role" [class.on]="on">
+                <input type="checkbox" class="sr-only" [checked]="on" (change)="toggleRole(r.name, $any($event.target).checked)" />
+                <span class="role-check"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
+                <span class="role-text">
+                  <strong>{{ r.name }}</strong>
+                  <span class="text-muted">{{ r.description || 'Sin descripción' }}</span>
+                </span>
+              </label>
+            }
+          </div>
+          @if (invalid('roles')) {
+            <span class="field-error">{{ form.controls.roles.errors?.['server'] ?? 'Asigna al menos un rol.' }}</span>
+          }
+        </fieldset>
+      </div>
+    </section>
+
+    <!-- 2. Acceso y credenciales -->
+    <section class="card">
+      <header class="card-header">
+        <span class="step">2</span>
+        <h2>Acceso y credenciales</h2>
+      </header>
+      <div class="card-body stack">
+        <!-- Contraseña: generada y oculta. Ni el administrador la ve. -->
+        <div class="secret">
+          @for (g of [generation()]; track g) {
+            <span class="secret-icon"><i class="fa-solid fa-lock" aria-hidden="true"></i></span>
+          }
+          <div class="secret-text">
+            <span class="secret-mask" aria-label="Contraseña oculta">{{ mask() }}</span>
+            <span class="text-muted">Generada automáticamente. Nadie la ve: solo llega al correo del usuario.</span>
+          </div>
+          <button type="button" class="btn btn-sm" (click)="regenerate()" title="Generar otra contraseña">
+            <i class="fa-solid fa-rotate" aria-hidden="true"></i> Otra
+          </button>
+        </div>
+        <ul class="checks" aria-label="Requisitos que cumple">
+          @for (c of checks(); track c.label) {
+            <li [class.ok]="c.ok"><i class="fa-solid" [class.fa-circle-check]="c.ok" [class.fa-circle-xmark]="!c.ok" aria-hidden="true"></i> {{ c.label }}</li>
+          }
+        </ul>
+
+        <!-- Enviar al crear -->
+        <label class="switch-row" [class.disabled]="!canSend()">
+          <span>
+            <strong>Enviar credenciales al crear</strong>
+            <span class="text-muted">
+              @if (!canSend()) {
+                Necesitas el permiso de editar usuarios; podrá enviarlas otro administrador.
+              } @else if (send()) {
+                Recibirá su contraseña y el enlace para activar la cuenta.
+              } @else {
+                Podrás enviarlas después desde su ficha. Mientras tanto no podrá ingresar.
+              }
+            </span>
           </span>
+          <input type="checkbox" class="switch" [checked]="willSend()" [disabled]="!canSend()" (change)="send.set($any($event.target).checked)" />
+        </label>
+
+        <!-- Vista previa en vivo del correo de bienvenida -->
+        @let p = preview();
+        <div class="mail" [class.muted]="!willSend()" aria-label="Vista previa del correo">
+          <div class="mail-head">
+            <span><b>Para:</b> {{ p.to }}</span>
+            <span><b>Asunto:</b> Bienvenido a {{ brand().name }} - Tus credenciales de acceso</span>
+          </div>
+          <div class="mail-body">
+            <p>{{ p.greeting }}</p>
+            <p>Se creó una cuenta para ti. Estos son tus datos de acceso:</p>
+            <dl>
+              <dt>Correo</dt>
+              <dd>{{ p.to }}</dd>
+              <dt>Contraseña</dt>
+              <dd>{{ mask() }}</dd>
+              <dt>Roles</dt>
+              <dd>{{ p.roles.length ? p.roles.join(', ') : '-' }}</dd>
+            </dl>
+            <span class="mail-btn">Verificar correo y activar cuenta</span>
+          </div>
         </div>
       </div>
-
-      <fieldset class="roles">
-        <legend class="label">Roles <span class="required">*</span></legend>
-        <div class="grid">
-          @for (r of roles(); track r.id) {
-            <label class="checkbox role">
-              <input
-                type="checkbox"
-                [checked]="form.controls.roles.value.includes(r.name)"
-                (change)="toggleRole(r.name, $any($event.target).checked)"
-              />
-              <span>
-                <strong>{{ r.name }}</strong>
-                @if (r.description) {
-                  <span class="text-muted role-desc">{{ r.description }}</span>
-                }
-              </span>
-            </label>
-          }
-        </div>
-        @if (invalid('roles')) {
-          <span class="field-error">{{ form.controls.roles.errors?.['server'] ?? 'Asigna al menos un rol.' }}</span>
-        }
-      </fieldset>
-    </div>
-
-    <div class="card-footer">
-      <a class="btn" routerLink="/users">Cancelar</a>
-      <button type="submit" class="btn btn-create" [disabled]="saving()">
-        @if (saving()) {
-          <span class="spinner"></span> Guardando...
-        } @else {
-          <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Crear usuario
-        }
-      </button>
-    </div>
+    </section>
   </form>
 }

@@ -71,7 +71,7 @@
         </div>
         <label class="label" for="phoneNumber">Celular</label>
         <div class="cell">
-          <input id="phoneNumber" class="input" inputmode="numeric" maxlength="9" formControlName="phoneNumber" placeholder="987654321" autocomplete="tel-national" [class.is-invalid]="invalid('phoneNumber')" />
+          <input id="phoneNumber" class="input" inputmode="numeric" maxlength="9" formControlName="phoneNumber" appDigitsOnly placeholder="987654321" autocomplete="tel-national" [class.is-invalid]="invalid('phoneNumber')" />
           @if (invalid('phoneNumber')) {
             <span class="field-error">{{ form.controls.phoneNumber.errors?.['server'] ?? '9 dígitos que empiecen por 9.' }}</span>
           }

@@ -1,24 +1,169 @@
+/* Dos tarjetas lado a lado, de la misma altura (como el alta). */
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: var(--space-4);
+}
+.board-full {
+  grid-column: 1 / -1;
+}
+@media (max-width: 1000px) {
+  .board {
+    grid-template-columns: 1fr;
+  }
+}
+.head-icon {
+  color: var(--text-muted);
+}
+
+/* Roles como tarjetas para marcar */
 .roles {
   margin: 0;
   padding: 0;
   border: 0;
-  display: flex;
-  flex-direction: column;
+}
+.role-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
   gap: var(--space-2);
 }
 .role {
-  align-items: flex-start;
+  display: flex;
+  gap: var(--space-3);
   padding: var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius);
+  cursor: pointer;
 }
-.role input {
-  margin-top: 2px;
+.role.on {
+  border-color: var(--action-create);
+  background: color-mix(in srgb, var(--action-create) 8%, transparent);
 }
-.role-desc {
-  display: block;
-  font-size: var(--text-xs);
+.role:focus-within {
+  box-shadow: var(--focus-ring);
 }
 fieldset:disabled .role {
   opacity: 0.6;
+  cursor: not-allowed;
+}
+.role-check {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  font-size: 0.7rem;
+  color: transparent;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+}
+.role.on .role-check {
+  color: var(--action-contrast);
+  background: var(--action-create);
+  border-color: var(--action-create);
+}
+.role-text,
+.who-text,
+.switch-row > span {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: var(--text-sm);
+}
+.role-text .text-muted,
+.switch-row .text-muted {
+  font-size: var(--text-xs);
+}
+
+/* Quién se edita */
+.who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.who-text .text-muted {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Interruptor de estado */
+.switch-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+.switch-row.disabled {
+  cursor: default;
+}
+
+/* Cambios sin guardar */
+.diff {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+.diff-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.undo {
+  margin-left: auto;
+}
+.diff-row {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.diff-label {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.diff-from {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+.diff-from,
+.diff-to {
+  overflow-wrap: anywhere;
+}
+.diff-to {
+  font-weight: 600;
+}
+.empty {
+  margin: 0;
+}
+
+/* Lo que pasará al guardar */
+.effects {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+.effects p {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-xs);
+}
+.effects i {
+  margin-top: 2px;
+}
+.effects .warn i {
+  color: var(--warning);
+}
+.effects .info i {
+  color: var(--info);
 }

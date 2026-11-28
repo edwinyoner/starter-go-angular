@@ -1,6 +1,6 @@
 import { Dialog } from '@angular/cdk/dialog';
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { filter, switchMap } from 'rxjs';
 
@@ -15,10 +15,20 @@ import { SELF_DELETE } from '../users-rules';
 import { UsersService } from '../users.service';
 import { User } from '../users.models';
 import { CredentialsDialog } from './credentials-dialog';
+import { UserAccess } from './user-access';
 
+/**
+ * Ficha de un usuario (/users/:id), en vivo:
+ *
+ *   - Portada: foto con indicador de estado, nombre, insignias y cifras.
+ *   - Información personal (correo y celular con botón de copiar).
+ *   - Acceso al panel: si puede iniciar sesión y, si no, qué le falta y el
+ *     botón para resolverlo (app-user-access).
+ *   - Roles (solo informativos) y actividad con fechas exactas.
+ */
 @Component({
   selector: 'app-user-show',
-  imports: [RouterLink, DatePipe, PageHeader, Avatar],
+  imports: [RouterLink, DatePipe, PageHeader, Avatar, UserAccess],
   templateUrl: './user-show.html',
   styleUrl: './user-show.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -47,6 +57,19 @@ export class UserShow {
   protected readonly canDelete = computed(() => this.currentUser.has('users.delete'));
   protected readonly SELF_DELETE = SELF_DELETE;
   protected readonly canSendCredentials = computed(() => this.canEdit() && !this.isSelf());
+  /** Celular de Perú en grupos de tres: 987 654 321. */
+  protected formatPhone(phone: string): string {
+    return phone.replace(/(\d{3})(?=\d)/g, '$1 ');
+  }
+
+  /** Copiar correo o celular: el ícono de ese campo pasa a un check por 1,5 s. */
+  protected readonly copied = signal<'email' | 'phone' | null>(null);
+  protected copy(field: 'email' | 'phone', text: string): void {
+    void navigator.clipboard?.writeText(text).then(() => {
+      this.copied.set(field);
+      setTimeout(() => this.copied.set(null), 1500);
+    });
+  }
 
   protected sendCredentials(u: User): void {
     this.dialog

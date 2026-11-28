@@ -1,50 +1,184 @@
-.detail {
-  display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
-  gap: var(--space-4);
-  align-items: start;
+/* ---------- Portada (sin fondo de color) ---------- */
+.hero {
+  margin-bottom: var(--space-4);
 }
-.detail > section:first-child {
-  grid-row: span 2;
+.hero-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-5);
+  padding: var(--space-5);
 }
-@media (max-width: 900px) {
-  .detail {
-    grid-template-columns: 1fr;
-  }
-  .detail > section:first-child {
-    grid-row: auto;
-  }
+.hero-photo {
+  position: relative;
+  border-radius: 50%;
 }
-
-.photo {
+.presence {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 3px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--border);
+  background: var(--text-muted);
+}
+.presence.on {
+  background: var(--success);
+}
+.hero-text {
+  flex: 1 1 280px;
   display: flex;
   flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.hero-text h2 {
+  display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-xl);
 }
-
 .badges {
-  justify-content: center;
-  margin-top: var(--space-4);
+  margin-top: var(--space-2);
 }
-
-.facts {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: var(--space-3) var(--space-5);
+.stats {
+  display: flex;
   margin: 0;
 }
-.facts dt {
+.stats > div {
+  padding: 0 var(--space-5);
+  text-align: center;
+}
+.stats > div + div {
+  border-left: 1px solid var(--border);
+}
+.stats dt {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.stats dd {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.stats dd small {
+  font-size: var(--text-sm);
+  font-weight: 400;
   color: var(--text-muted);
 }
-.facts dd {
-  margin: 0;
-  word-break: break-word;
+
+/* ---------- Tablero 2x2: tarjetas de cada fila con la misma altura ---------- */
+.board {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+@media (max-width: 960px) {
+  .board {
+    grid-template-columns: 1fr;
+  }
+}
+.head-icon,
+.count {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
 }
 
-.role {
+/* Información personal */
+.info,
+.timeline {
+  list-style: none;
+  margin: 0;
+}
+.info li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+}
+.info-icon,
+.role-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius);
+  color: var(--primary-text);
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+}
+.info-text,
+.role-text,
+.tl-text {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.info-text small {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.info .btn-icon {
+  width: 34px;
+  height: 34px;
+  font-size: 1rem;
+}
+
+/* Roles */
+.roles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.role {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+/* Actividad: línea de tiempo */
+.timeline li {
+  position: relative;
+  display: flex;
+  gap: var(--space-3);
+  padding-bottom: var(--space-5);
+}
+.timeline li:last-child {
+  padding-bottom: 0;
+}
+.timeline li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 15px;
+  top: 32px;
+  bottom: 0;
+  width: 2px;
+  background: var(--border);
+}
+.dot {
+  --tone: var(--action-create);
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  color: var(--action-contrast);
+  background: var(--tone);
+}
+.dot.edit {
+  --tone: var(--action-edit);
 }

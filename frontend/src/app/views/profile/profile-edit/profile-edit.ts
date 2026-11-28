@@ -6,6 +6,7 @@ import { Observable, concat, defer, last, of, switchMap } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { CurrentUserService } from '../../../core/auth/current-user.service';
 import { toApiError } from '../../../core/http/api-error';
+import { DigitsOnly } from '../../../shared/forms/digits-only';
 import { applyServerErrors } from '../../../shared/forms/validators';
 import { Avatar } from '../../../shared/ui/avatar';
 import { PageHeader } from '../../../shared/ui/page-header';
@@ -33,7 +34,7 @@ type PictureChange = { kind: 'none' } | { kind: 'upload'; file: File; preview: s
  */
 @Component({
   selector: 'app-profile-edit',
-  imports: [ReactiveFormsModule, RouterLink, PageHeader, Avatar],
+  imports: [ReactiveFormsModule, RouterLink, PageHeader, Avatar, DigitsOnly],
   templateUrl: './profile-edit.html',
   styleUrl: './profile-edit.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

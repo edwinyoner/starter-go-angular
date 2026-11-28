@@ -16,15 +16,25 @@
   --brand-300: #7fa3c9;
   --brand-100: #e7eef7;
 
-  /* --- Colores por acción (convención Winner Systems) --- */
-  --action-create: #198754; /* verde: crear, guardar, restaurar */
-  --action-create-hover: #146c43;
+  /* --- Colores por acción (convención Winner Systems) ---
+     Paleta de Bootstrap 4.1 (success, danger, warning, info) con sus tonos
+     hover; los mismos en ambos temas. */
+  --action-create: #28a745; /* verde: crear, guardar, restaurar */
+  --action-create-hover: #218838;
   --action-delete: #dc3545; /* rojo: eliminar */
-  --action-delete-hover: #b02a37;
-  --action-edit: #ffb703; /* ámbar: editar (antes naranja #e8710a) */
-  --action-edit-hover: #e6a400;
-  --action-view: #0a809c; /* azul claro: ver (más hondo que #0aa2c0 para que el blanco se lea) */
-  --action-view-hover: #086a82;
+  --action-delete-hover: #c82333;
+  --action-edit: #ffc107; /* ámbar: editar */
+  --action-edit-hover: #e0a800;
+  --action-view: #17a2b8; /* turquesa: ver */
+  --action-view-hover: #138496;
+
+  /* Insignias de rol y avatar con iniciales: colores de Bootstrap 4.1
+     (primary #007bff y dark #343a40, gris pizarra corporativo), distintos
+     del azul de la marca. */
+  --badge-role-bg: #cce5ff;
+  --badge-role-text: #004085;
+  --avatar-bg: #343a40;
+  --avatar-text: #ffffff;
   /* Botón primario (Ingresar, etc.): azul marino de la marca en ambos temas.
      Su texto queda SIEMPRE blanco: un texto oscuro sobre azul marino no se
      leería (2:1). */
@@ -157,6 +167,12 @@
   --sidebar-text: #c8cad0;
   --sidebar-icon: var(--text);
   --sidebar-title: var(--text);
+
+  /* Avatar en oscuro: pizarra un poco más claro, para no perderse en el
+     fondo gris. Insignia de rol: el mismo azul, translúcido y texto claro. */
+  --avatar-bg: #4b545c;
+  --badge-role-bg: rgb(0 123 255 / 22%);
+  --badge-role-text: #8fc3ff;
 
   /* Botones de color en oscuro: mismos colores, texto e ícono oscuros. */
   --action-contrast: #16171a;

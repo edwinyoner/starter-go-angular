@@ -188,7 +188,7 @@ Ejemplo con `productos`:
 4. **Vista de permisos:** agregar nombre e ícono del módulo en `src/app/views/permissions/permission-groups.ts`. Si se omite, igual aparece, con un nombre genérico.
 
 Convenciones del panel:
-- **Botones según la acción:** verde para crear, guardar y restaurar; rojo para eliminar; ámbar (`#FFB703`) para editar; azul claro para ver. Los colores son los mismos en ambos temas; solo cambian el texto y el ícono: blancos en claro, oscuros en oscuro. El botón principal (azul marino) siempre lleva texto blanco.
+- **Botones según la acción:** verde (`#28a745`) para crear, guardar y restaurar; rojo (`#dc3545`) para eliminar; ámbar (`#ffc107`) para editar; turquesa (`#17a2b8`) para ver (paleta de Bootstrap 4.1). Los colores son los mismos en ambos temas; solo cambian el texto y el ícono: blancos en claro, oscuros en oscuro. El botón principal (azul marino) siempre lleva texto blanco.
 - **Colores:** siempre mediante variables de `tokens.css`, nunca fijos, para que el modo oscuro funcione.
 
 ## Pruebas

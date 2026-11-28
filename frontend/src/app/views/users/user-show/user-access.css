@@ -1,0 +1,72 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* Veredicto: verde si puede entrar, ámbar si falta algo. */
+.verdict {
+  --tone: var(--warning);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  border: 1px solid color-mix(in srgb, var(--tone) 40%, transparent);
+  background: color-mix(in srgb, var(--tone) 10%, transparent);
+}
+.verdict.ok {
+  --tone: var(--success);
+}
+.verdict > div {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--text-xs);
+}
+.verdict strong {
+  font-size: var(--text-md);
+}
+.verdict-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 18%, transparent);
+}
+
+.checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.checks li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+}
+.checks li + li {
+  border-top: 1px solid var(--border);
+}
+.checks li > i {
+  font-size: 1.125rem;
+  color: var(--danger);
+}
+.checks li.ok > i {
+  color: var(--success);
+}
+.check-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: var(--text-sm);
+}
+.check-text .text-muted {
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}

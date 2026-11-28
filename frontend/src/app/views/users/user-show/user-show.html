@@ -6,7 +6,7 @@
     <a class="btn btn-sm" routerLink="/users">Volver a la lista</a>
   </div>
 } @else if (user.data(); as u) {
-  <app-page-header [title]="u.fullName" icon="fa-solid fa-user" [subtitle]="u.email">
+  <app-page-header title="Ficha del usuario" icon="fa-solid fa-id-card" subtitle="Se actualiza sola si alguien más lo modifica.">
     <a class="btn" routerLink="/users"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Volver</a>
     @if (canSendCredentials()) {
       <button type="button" class="btn btn-primary" (click)="sendCredentials(u)">
@@ -24,71 +24,140 @@
     }
   </app-page-header>
 
-  @if (!u.emailVerified && canSendCredentials()) {
-    <div class="alert alert-warning" style="margin-bottom: var(--space-4)">
-      <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
-      <span>Aún no verifica su correo, así que no puede iniciar sesión. Usa <strong>Enviar credenciales</strong> para mandarle su contraseña y el enlace de verificación.</span>
-    </div>
-  }
-
-  <div class="detail">
-    <section class="card card-body">
+  <!-- Portada: foto, nombre, estado y cifras rápidas -->
+  <section class="card hero">
+    <div class="hero-body">
       <!-- La foto solo la cambia su dueño (desde Mi perfil): aquí solo se muestra. -->
-      <div class="photo">
+      <div class="hero-photo">
         <app-avatar [src]="u.profilePicture" [name]="u.fullName" size="lg" />
-        @if (isSelf()) {
-          <a class="btn btn-sm" routerLink="/profile/edit"><i class="fa-solid fa-camera" aria-hidden="true"></i> Cambiar mi foto</a>
-        }
+        <span class="presence" [class.on]="u.status" [title]="u.status ? 'Cuenta activa' : 'Cuenta inactiva'"></span>
       </div>
-      <div class="row badges">
-        @if (u.status) {
-          <span class="badge badge-success">Activo</span>
-        } @else {
-          <span class="badge badge-danger">Inactivo</span>
-        }
-        @if (u.emailVerified) {
-          <span class="badge badge-info"><i class="fa-solid fa-envelope-circle-check" aria-hidden="true"></i> Correo verificado</span>
-        } @else {
-          <span class="badge badge-warning">Sin verificar</span>
-        }
-        @if (isSelf()) {
-          <span class="badge badge-primary">Tú</span>
-        }
+      <div class="hero-text">
+        <h2>
+          {{ u.fullName }}
+          @if (isSelf()) {
+            <span class="badge badge-primary">Tú</span>
+          }
+        </h2>
+        <span class="text-muted">{{ u.email }}</span>
+        <div class="row badges">
+          @if (u.status) {
+            <span class="badge badge-success"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Activo</span>
+          } @else {
+            <span class="badge badge-danger"><i class="fa-solid fa-ban" aria-hidden="true"></i> Inactivo</span>
+          }
+          @if (u.emailVerified) {
+            <span class="badge badge-info"><i class="fa-solid fa-envelope-circle-check" aria-hidden="true"></i> Correo verificado</span>
+          } @else {
+            <span class="badge badge-warning"><i class="fa-solid fa-envelope" aria-hidden="true"></i> Sin verificar</span>
+          }
+          @if (isSelf()) {
+            <a class="btn btn-sm" routerLink="/profile/edit"><i class="fa-solid fa-camera" aria-hidden="true"></i> Cambiar mi foto</a>
+          }
+        </div>
       </div>
-    </section>
-
-    <section class="card">
-      <div class="card-header"><h2>Datos</h2></div>
-      <dl class="card-body facts">
-        <dt>Nombres</dt>
-        <dd>{{ u.firstName }}</dd>
-        <dt>Apellidos</dt>
-        <dd>{{ u.lastName }}</dd>
-        <dt>Correo</dt>
-        <dd>{{ u.email }}</dd>
-        <dt>Celular</dt>
-        <dd>{{ u.phoneNumber ?? 'Sin registrar' }}</dd>
-        <dt>Creado</dt>
-        <dd>{{ u.createdAt | date: 'medium' }}</dd>
-        <dt>Última modificación</dt>
-        <dd>{{ u.updatedAt | date: 'medium' }}</dd>
+      <dl class="stats">
+        <div>
+          <dt>N.° de usuario</dt>
+          <dd>#{{ u.id }}</dd>
+        </div>
+        <div>
+          <dt>Roles</dt>
+          <dd>{{ u.roles.length }}</dd>
+        </div>
+        <div>
+          <dt>Creado el</dt>
+          <dd>{{ u.createdAt | date: 'dd/MM/yyyy' }} <small>{{ u.createdAt | date: 'h:mm a' }}</small></dd>
+        </div>
       </dl>
+    </div>
+  </section>
+
+  <div class="board">
+    <!-- Información personal -->
+    <section class="card">
+      <header class="card-header"><i class="fa-solid fa-address-card head-icon" aria-hidden="true"></i><h2>Información personal</h2></header>
+      <ul class="card-body info">
+        <li>
+          <span class="info-icon"><i class="fa-solid fa-user" aria-hidden="true"></i></span>
+          <span class="info-text"><small>Nombres</small>{{ u.firstName }}</span>
+        </li>
+        <li>
+          <span class="info-icon"><i class="fa-solid fa-signature" aria-hidden="true"></i></span>
+          <span class="info-text"><small>Apellidos</small>{{ u.lastName }}</span>
+        </li>
+        <li>
+          <span class="info-icon"><i class="fa-solid fa-at" aria-hidden="true"></i></span>
+          <span class="info-text"><small>Correo</small>{{ u.email }}</span>
+          <button type="button" class="btn btn-sm btn-ghost btn-icon" (click)="copy('email', u.email)" [title]="copied() === 'email' ? 'Copiado' : 'Copiar correo'" [attr.aria-label]="copied() === 'email' ? 'Copiado' : 'Copiar correo'">
+            <i class="fa-solid" [class]="copied() === 'email' ? 'fa-check' : 'fa-copy'" aria-hidden="true"></i>
+          </button>
+        </li>
+        <li>
+          <span class="info-icon"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i></span>
+          @if (u.phoneNumber; as phone) {
+            <span class="info-text"><small>Celular</small>{{ formatPhone(phone) }}</span>
+            <button type="button" class="btn btn-sm btn-ghost btn-icon" (click)="copy('phone', phone)" [title]="copied() === 'phone' ? 'Copiado' : 'Copiar celular'" [attr.aria-label]="copied() === 'phone' ? 'Copiado' : 'Copiar celular'">
+              <i class="fa-solid" [class]="copied() === 'phone' ? 'fa-check' : 'fa-copy'" aria-hidden="true"></i>
+            </button>
+          } @else {
+            <span class="info-text"><small>Celular</small><span class="text-muted">Sin registrar</span></span>
+          }
+        </li>
+      </ul>
     </section>
 
+    <!-- Acceso al panel -->
     <section class="card">
-      <div class="card-header"><h2>Roles</h2></div>
-      <div class="card-body stack">
+      <header class="card-header"><i class="fa-solid fa-key head-icon" aria-hidden="true"></i><h2>Acceso al panel</h2></header>
+      <app-user-access
+        class="card-body"
+        [user]="u"
+        [canEdit]="canEdit()"
+        [canSendCredentials]="canSendCredentials()"
+        (sendCredentials)="sendCredentials(u)"
+      />
+    </section>
+
+    <!-- Roles -->
+    <section class="card">
+      <header class="card-header">
+        <i class="fa-solid fa-shield-halved head-icon" aria-hidden="true"></i>
+        <h2 class="spacer">Roles</h2>
+        <span class="text-muted count">{{ u.roles.length }} {{ u.roles.length === 1 ? 'rol' : 'roles' }}</span>
+      </header>
+      <div class="card-body roles">
         @for (r of u.roles; track r.id) {
+          <!-- Solo informativo: no lleva a ningún lado. -->
           <div class="role">
-            <span class="badge badge-primary">{{ r.name }}</span>
-            @if (r.description) {
-              <span class="text-muted">{{ r.description }}</span>
-            }
+            <span class="role-icon"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></span>
+            <span class="role-text"><strong>{{ r.name }}</strong><small class="text-muted">{{ r.description || 'Sin descripción.' }}</small></span>
           </div>
         } @empty {
           <span class="text-muted">Sin roles asignados.</span>
         }
       </div>
+    </section>
+
+    <!-- Actividad -->
+    <section class="card">
+      <header class="card-header"><i class="fa-solid fa-clock-rotate-left head-icon" aria-hidden="true"></i><h2>Actividad</h2></header>
+      <ol class="card-body timeline">
+        <li>
+          <span class="dot edit"><i class="fa-solid fa-pen" aria-hidden="true"></i></span>
+          <span class="tl-text">
+            <strong>Última modificación</strong>
+            <small class="text-muted">{{ u.updatedAt | date: "dd/MM/yyyy 'a las' h:mm a" }}</small>
+          </span>
+        </li>
+        <li>
+          <span class="dot create"><i class="fa-solid fa-user-plus" aria-hidden="true"></i></span>
+          <span class="tl-text">
+            <strong>Cuenta creada</strong>
+            <small class="text-muted">{{ u.createdAt | date: "dd/MM/yyyy 'a las' h:mm a" }}</small>
+          </span>
+        </li>
+      </ol>
     </section>
   </div>
 } @else {
