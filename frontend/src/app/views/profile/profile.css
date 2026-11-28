@@ -43,7 +43,7 @@
   font-size: var(--text-md);
 }
 .module h3 i {
-  color: var(--primary);
+  color: var(--primary-text);
 }
 .module ul {
   list-style: none;

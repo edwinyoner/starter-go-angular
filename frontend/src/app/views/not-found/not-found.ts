@@ -22,7 +22,7 @@ import { RouterLink } from '@angular/router';
       display: block;
       font-size: 3.5rem;
       font-weight: 700;
-      color: var(--primary);
+      color: var(--primary-text);
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

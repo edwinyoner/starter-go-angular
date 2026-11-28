@@ -45,11 +45,39 @@
   }
 }
 
-/* El menú se dibuja en el overlay del CDK, fuera de este componente. */
-:host ::ng-deep .menu-heading {
+/* Tarjeta del usuario. Aunque el CDK la dibuja en el overlay (fuera del
+   header), su plantilla pertenece a este componente, así que estos estilos
+   encapsulados le aplican sin ::ng-deep. */
+.user-card {
+  width: 280px;
+  max-width: calc(100vw - 2 * var(--space-4));
+  padding: var(--space-2);
+}
+.user-card-head {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  padding: var(--space-2) var(--space-3);
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-3) var(--space-3);
+  text-align: center;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.user-card-head app-avatar {
+  margin-bottom: var(--space-2);
+}
+.user-card-name {
+  font-size: var(--text-md);
+  line-height: 1.3;
+}
+.user-card-email {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.user-card-head .badge {
+  margin-top: var(--space-2);
 }

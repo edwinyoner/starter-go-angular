@@ -36,11 +36,15 @@
       <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
     </button>
     <ng-template #userMenu>
-      <div class="menu" cdkMenu>
-        <div class="menu-heading">
-          <strong>{{ fullName() }}</strong>
-          <span class="text-muted">{{ u.email }}</span>
-          <span class="badge badge-primary">{{ activeRole() }}</span>
+      <!-- Tarjeta del usuario: foto, nombre, correo y rol activo; debajo, las acciones. -->
+      <div class="menu user-card" cdkMenu>
+        <div class="user-card-head">
+          <app-avatar [src]="u.profilePicture" [name]="fullName()" size="lg" />
+          <strong class="user-card-name">{{ fullName() }}</strong>
+          <span class="user-card-email" [title]="u.email">{{ u.email }}</span>
+          <span class="badge badge-primary" title="Rol con el que iniciaste sesión">
+            <i class="fa-solid fa-shield-halved" aria-hidden="true"></i> {{ activeRole() }}
+          </span>
         </div>
         <div class="menu-divider"></div>
         <a class="menu-item" cdkMenuItem routerLink="/profile">

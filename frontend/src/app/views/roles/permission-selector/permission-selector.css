@@ -56,7 +56,7 @@
   clear: both;
 }
 .module-icon {
-  color: var(--primary);
+  color: var(--primary-text);
   width: 1.1em;
   text-align: center;
 }

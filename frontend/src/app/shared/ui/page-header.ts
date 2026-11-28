@@ -38,7 +38,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       margin: 0;
     }
     h1 i {
-      color: var(--primary);
+      color: var(--primary-text);
       font-size: 0.85em;
     }
     p {

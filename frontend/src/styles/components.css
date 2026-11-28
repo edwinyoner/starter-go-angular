@@ -278,7 +278,7 @@
 }
 .badge-primary {
   background: var(--primary-soft);
-  color: var(--primary);
+  color: var(--primary-text);
   border-color: transparent;
 }
 
@@ -455,7 +455,7 @@
   color: var(--text);
 }
 .tab.active {
-  color: var(--primary);
-  border-bottom-color: var(--primary);
+  color: var(--primary-text);
+  border-bottom-color: var(--primary-text);
   font-weight: 600;
 }

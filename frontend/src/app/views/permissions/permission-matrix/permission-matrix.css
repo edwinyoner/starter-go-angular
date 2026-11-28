@@ -12,7 +12,7 @@
 }
 .stat i {
   font-size: 1.25rem;
-  color: var(--primary);
+  color: var(--primary-text);
 }
 .stat div {
   display: flex;
@@ -112,7 +112,7 @@
   font-weight: 600;
 }
 .module-row i {
-  color: var(--primary);
+  color: var(--primary-text);
   margin-right: var(--space-1);
 }
 

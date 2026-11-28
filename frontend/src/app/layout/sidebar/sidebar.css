@@ -9,6 +9,8 @@
   height: 100%;
   background: var(--sidebar-bg);
   color: var(--sidebar-text);
+  /* Separa el menú del contenido ahora que ambos pueden ser del mismo tono. */
+  border-right: 1px solid var(--sidebar-border);
   transition: width var(--transition);
   overflow: hidden;
 }
@@ -114,7 +116,8 @@
 }
 .nav-link.active {
   background: var(--sidebar-active);
-  color: var(--sidebar-text-strong);
+  color: var(--sidebar-active-text);
+  font-weight: 600;
 }
 /* Barra a la izquierda de la opción activa: se ve aun con el menú minimizado. */
 .nav-link.active::before {
@@ -125,7 +128,7 @@
   bottom: 6px;
   width: 3px;
   border-radius: 0 3px 3px 0;
-  background: var(--brand-300);
+  background: var(--sidebar-accent);
 }
 .collapsed .nav-link {
   justify-content: center;

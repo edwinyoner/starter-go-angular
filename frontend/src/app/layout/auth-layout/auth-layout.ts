@@ -50,8 +50,8 @@ import { BRAND } from '../../core/config/brand';
       align-items: center;
       gap: var(--space-3);
       padding: var(--space-4) var(--space-5);
-      background: var(--sidebar-bg);
-      color: var(--sidebar-text-strong);
+      background: var(--brand-band-bg);
+      color: var(--brand-band-text);
     }
     .auth-initials {
       display: inline-flex;
@@ -70,7 +70,7 @@ import { BRAND } from '../../core/config/brand';
     }
     .auth-tagline {
       font-size: var(--text-xs);
-      color: var(--sidebar-title);
+      color: var(--brand-band-muted);
     }
     .auth-title {
       font-size: var(--text-xl);

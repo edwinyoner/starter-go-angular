@@ -50,6 +50,9 @@
   --primary: var(--brand-700);
   --primary-hover: var(--brand-900);
   --primary-soft: var(--brand-100);
+  /* Primario usado como color de TEXTO (insignias, pestaña activa, íconos):
+     en oscuro pasa a un tono claro para que se lea sobre el gris. */
+  --primary-text: var(--primary);
   --link: var(--brand-500);
   --focus-ring: 0 0 0 3px color-mix(in srgb, var(--brand-500) 35%, transparent);
   --overlay: rgb(11 31 58 / 45%);
@@ -57,14 +60,23 @@
   --shadow-md: 0 4px 12px rgb(16 24 40 / 10%);
   --shadow-lg: 0 12px 32px rgb(16 24 40 / 18%);
 
-  /* --- Menú lateral (siempre oscuro, en ambos temas) --- */
-  --sidebar-bg: var(--brand-900);
-  --sidebar-bg-hover: color-mix(in srgb, var(--brand-700) 80%, transparent);
-  --sidebar-active: var(--brand-700);
-  --sidebar-text: #c9d6e6;
-  --sidebar-text-strong: #ffffff;
-  --sidebar-title: #7f93ab;
-  --sidebar-border: rgb(255 255 255 / 8%);
+  /* --- Franja de marca (cabecera de la tarjeta del login): igual en ambos temas --- */
+  --brand-band-bg: var(--brand-900);
+  --brand-band-text: #ffffff;
+  --brand-band-muted: #9fb3c8;
+
+  /* --- Menú lateral: sigue al tema (claro aquí, oscuro abajo) ---
+     Se apoya en las superficies: como :root y [data-theme] están en el mismo
+     <html>, al cambiar --surface o --text también cambia el menú. */
+  --sidebar-bg: var(--surface);
+  --sidebar-bg-hover: var(--surface-hover);
+  --sidebar-active: var(--primary-soft);
+  --sidebar-active-text: var(--primary-text);
+  --sidebar-accent: var(--primary-text); /* barra de la opción activa */
+  --sidebar-text: var(--text-muted);
+  --sidebar-text-strong: var(--text);
+  --sidebar-title: #8a95a3;
+  --sidebar-border: var(--border);
   --sidebar-width: 260px;
   --sidebar-width-collapsed: 72px;
 
@@ -106,25 +118,26 @@
   --info: #5cc8e6;
   --info-soft: rgb(92 200 230 / 15%);
 
-  --bg: #0c1420;
-  --surface: #131e2c;
-  --surface-2: #182536;
-  --surface-hover: #1e2d41;
-  --border: #26364a;
-  --border-strong: #35485f;
-  --text: #e3e9f0;
-  --text-muted: #93a2b4;
+  /* Fondo pedido por Edwin (#1b1c1f): grises neutros, sin tinte azul. */
+  --bg: #1b1c1f;
+  --surface: #232428;
+  --surface-2: #2a2b30;
+  --surface-hover: #303137;
+  --border: #35373d;
+  --border-strong: #46484f;
+  --text: #e6e7ea;
+  --text-muted: #9a9ca3;
   --primary: var(--brand-500);
   --primary-hover: #3a6fa5;
-  --primary-soft: rgb(47 93 140 / 25%);
+  --primary-soft: rgb(47 93 140 / 30%);
+  --primary-text: var(--brand-300);
   --link: var(--brand-300);
   --overlay: rgb(0 0 0 / 60%);
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
   --shadow-md: 0 4px 12px rgb(0 0 0 / 45%);
   --shadow-lg: 0 12px 32px rgb(0 0 0 / 55%);
 
-  --sidebar-bg: #08111d;
-  --sidebar-active: var(--brand-700);
+  --sidebar-title: #7b7e86;
 
   color-scheme: dark;
 }
