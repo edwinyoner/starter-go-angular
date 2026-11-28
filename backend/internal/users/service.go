@@ -468,14 +468,19 @@ func (s *Service) UpdateProfile(ctx context.Context, actor Actor, in ProfileInpu
 	return s.repo.Get(ctx, actor.UserID)
 }
 
-// SetPicture sube o reemplaza la foto de perfil de targetID.
+// SetPicture sube o reemplaza la foto de perfil de QUIEN HACE LA PETICIÓN.
+//
+// Regla (decisión de Edwin): la foto de perfil solo la sube, cambia o quita su
+// dueño. Por eso no se recibe un id de destino: el destino es siempre el
+// actor, y ninguna ruta puede cambiar la foto de otro usuario.
 //
 // Orden pensado para no dejar basura ni fotos rotas:
 //  1. Se procesa la imagen (valida y re-codifica) antes de tocar nada.
 //  2. Se guarda el archivo nuevo con un nombre aleatorio (nunca pisa el actual).
 //  3. Se actualiza la base. Si falla, se borra el archivo nuevo.
 //  4. Solo entonces se borra la foto anterior.
-func (s *Service) SetPicture(ctx context.Context, actor Actor, targetID int64, upload []byte) (User, error) {
+func (s *Service) SetPicture(ctx context.Context, actor Actor, upload []byte) (User, error) {
+	targetID := actor.UserID
 	avatar, err := imaging.ProcessAvatar(upload)
 	if err != nil {
 		return User{}, err
@@ -498,8 +503,9 @@ func (s *Service) SetPicture(ctx context.Context, actor Actor, targetID int64, u
 	return s.repo.Get(ctx, targetID)
 }
 
-// RemovePicture quita la foto de perfil de targetID.
-func (s *Service) RemovePicture(ctx context.Context, actor Actor, targetID int64) (User, error) {
+// RemovePicture quita la foto de perfil de quien hace la petición (misma regla).
+func (s *Service) RemovePicture(ctx context.Context, actor Actor) (User, error) {
+	targetID := actor.UserID
 	old, err := s.replacePicture(ctx, actor, targetID, nil)
 	if err != nil {
 		return User{}, err

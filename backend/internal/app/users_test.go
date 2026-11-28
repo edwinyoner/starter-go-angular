@@ -198,9 +198,16 @@ func TestProfilePicture(t *testing.T) {
 	assert.Equal(t, 400, s)
 	assert.Contains(t, b["validationErrors"], "file")
 
-	_, me := call("GET", "/users/me", admin, nil)
-	s, _ = upload("PUT", fmt.Sprintf("/users/%v/picture", me["id"]), token, pngBytes(10, 10))
-	assert.Equal(t, 403, s, "sin users.update no cambia la foto de otro")
+	// La foto solo la cambia su dueño: ni siquiera ADMIN (con todos los
+	// permisos) puede subir ni quitar la de otro usuario.
+	_, before := call("GET", fmt.Sprintf("/users/%d", userID), admin, nil)
+	s, _ = upload("PUT", fmt.Sprintf("/users/%d/picture", userID), admin, pngBytes(10, 10))
+	assert.Equal(t, 404, s, "no existe ruta para cambiar la foto de otro")
+	s, _ = call("DELETE", fmt.Sprintf("/users/%d/picture", userID), admin, nil)
+	assert.Equal(t, 404, s, "no existe ruta para quitar la foto de otro")
+	_, after := call("GET", fmt.Sprintf("/users/%d", userID), admin, nil)
+	assert.Equal(t, before["profilePicture"], after["profilePicture"], "la foto del dueño sigue igual")
+	assert.Equal(t, 1, countFiles())
 
 	s, b = call("DELETE", "/auth/profile/picture", token, nil)
 	require.Equal(t, 200, s)

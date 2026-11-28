@@ -38,8 +38,7 @@ func (h *Handler) RegisterRoutes(api *gin.RouterGroup) {
 	g.DELETE("/:id", authz.Require(permissions.UsersDelete), h.delete)
 	g.POST("/:id/restore", authz.Require(permissions.UsersRestore), h.restore)
 	g.POST("/:id/resend-credentials", authz.Require(permissions.UsersUpdate), h.resendCredentials)
-	g.PUT("/:id/picture", h.setPicture)       // users.update, o el propio usuario
-	g.DELETE("/:id/picture", h.removePicture) // users.update, o el propio usuario
+	// Sin rutas de foto por id: la foto solo la cambia su dueño (/auth/profile/picture).
 
 	// "Mi perfil" vive en /auth como en auth-service, para que el panel Angular
 	// use las mismas rutas. Solo requieren sesión: cada uno se edita a sí mismo.
@@ -385,48 +384,19 @@ func (h *Handler) changePassword(c *gin.Context) {
 
 func (h *Handler) setOwnPicture(c *gin.Context) {
 	actor, _ := authz.FromContext(c)
-	h.doSetPicture(c, actor, actor.UserID)
+	h.doSetPicture(c, actor)
 }
 
 func (h *Handler) removeOwnPicture(c *gin.Context) {
 	actor, _ := authz.FromContext(c)
-	h.doRemovePicture(c, actor, actor.UserID)
-}
-
-func (h *Handler) setPicture(c *gin.Context) {
-	id, actor, ok := h.pictureTarget(c)
-	if ok {
-		h.doSetPicture(c, actor, id)
-	}
-}
-
-func (h *Handler) removePicture(c *gin.Context) {
-	id, actor, ok := h.pictureTarget(c)
-	if ok {
-		h.doRemovePicture(c, actor, id)
-	}
-}
-
-// pictureTarget: la foto de otro usuario requiere users.update (las reglas
-// de ADMIN se aplican después, en el servicio).
-func (h *Handler) pictureTarget(c *gin.Context) (int64, authz.Principal, bool) {
-	id, ok := pathID(c)
-	if !ok {
-		return 0, authz.Principal{}, false
-	}
-	actor, _ := authz.FromContext(c)
-	if id != actor.UserID && !actor.Has(permissions.UsersUpdate) {
-		httpx.Fail(c, httpx.Forbidden("No tienes permiso para realizar esta acción").WithCode("PERMISSION_DENIED"))
-		return 0, actor, false
-	}
-	return id, actor, true
+	h.doRemovePicture(c, actor)
 }
 
 // doSetPicture lee el campo "file" de un formulario multipart.
 //
 // MaxBytesReader corta la lectura del cuerpo apenas supera el límite: sin él,
 // alguien podría enviar un archivo de varios GB y llenar memoria o disco.
-func (h *Handler) doSetPicture(c *gin.Context, actor authz.Principal, targetID int64) {
+func (h *Handler) doSetPicture(c *gin.Context, actor authz.Principal) {
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, imaging.AvatarMaxBytes+64<<10)
 	fh, err := c.FormFile("file")
 	if err != nil {
@@ -449,7 +419,7 @@ func (h *Handler) doSetPicture(c *gin.Context, actor authz.Principal, targetID i
 		httpx.Fail(c, err)
 		return
 	}
-	u, err := h.svc.SetPicture(c.Request.Context(), actor, targetID, data)
+	u, err := h.svc.SetPicture(c.Request.Context(), actor, data)
 	if err != nil {
 		httpx.Fail(c, err)
 		return
@@ -457,8 +427,8 @@ func (h *Handler) doSetPicture(c *gin.Context, actor authz.Principal, targetID i
 	c.JSON(http.StatusOK, h.toResponse(u))
 }
 
-func (h *Handler) doRemovePicture(c *gin.Context, actor authz.Principal, targetID int64) {
-	u, err := h.svc.RemovePicture(c.Request.Context(), actor, targetID)
+func (h *Handler) doRemovePicture(c *gin.Context, actor authz.Principal) {
+	u, err := h.svc.RemovePicture(c.Request.Context(), actor)
 	if err != nil {
 		httpx.Fail(c, err)
 		return

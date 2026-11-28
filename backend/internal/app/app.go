@@ -11,6 +11,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -20,6 +21,7 @@ import (
 	"github.com/edwinyoner/starter-go-angular/backend/internal/auth"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/notify"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/permissions"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/authz"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/config"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/jwt"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/mail"
@@ -110,13 +112,16 @@ func Build(ctx context.Context, cfg config.Config, db *pgxpool.Pool, sender mail
 	}, log)
 	accountHandler := account.NewHandler(accountSvc, emailLimit)
 
-	// El ADMIN inicial nace sin verificar (como en auth-service): recibe su
-	// enlace al crearse. Si el correo no llega, puede pedir otro desde el
-	// login ("reenviar verificación").
+	// El ADMIN inicial nace sin verificar (como en auth-service). Recibe el
+	// mismo correo de bienvenida que "Enviar credenciales": su contraseña
+	// (ADMIN_PASSWORD) y el enlace para verificar y activar la cuenta, así
+	// puede entrar sin abrir el .env.
+	//
+	// Si el correo falla, la API arranca igual: la contraseña sigue siendo la
+	// de ADMIN_PASSWORD y desde el login se puede pedir otro enlace
+	// ("reenviar verificación"). Nunca se registra la contraseña en el log.
 	if createdAdminID != 0 {
-		if err := accountSvc.SendVerification(ctx, createdAdminID, nil); err != nil {
-			log.Error("no se pudo emitir la verificación del ADMIN inicial", "error", err)
-		}
+		sendAdminWelcome(ctx, accountSvc, notifier, cfg, createdAdminID, log)
 	}
 
 	authn := authHandler.Authenticate()
@@ -140,4 +145,26 @@ func Build(ctx context.Context, cfg config.Config, db *pgxpool.Pool, sender mail
 func (a *App) RunBackground(ctx context.Context) {
 	go a.auth.RunCleanup(ctx, time.Hour)
 	go a.account.RunCleanup(ctx, time.Hour)
+}
+
+// sendAdminWelcome envía al ADMIN recién sembrado su contraseña y el enlace de
+// verificación. Espera el envío (máximo 30 s) para registrar si falló.
+func sendAdminWelcome(ctx context.Context, accountSvc *account.Service, notifier *notify.Notifier, cfg config.Config, adminID int64, log *slog.Logger) {
+	link, err := accountSvc.IssueVerificationLink(ctx, adminID, nil)
+	if err != nil {
+		log.Error("no se pudo emitir la verificación del ADMIN inicial", "error", err)
+		return
+	}
+	sendCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	to := notify.Recipient{
+		UserID: adminID,
+		Email:  cfg.Seed.AdminEmail,
+		Name:   strings.TrimSpace(cfg.Seed.AdminFirstName + " " + cfg.Seed.AdminLastName),
+	}
+	if err := notifier.WelcomeWithCredentials(sendCtx, to, cfg.Seed.AdminPassword, []string{authz.AdminRole}, link, cfg.Account.VerificationTTL); err != nil {
+		log.Error("no se pudo enviar el correo de bienvenida del ADMIN inicial", "error", err)
+		return
+	}
+	log.Info("correo de bienvenida enviado al ADMIN inicial", "user_id", adminID)
 }

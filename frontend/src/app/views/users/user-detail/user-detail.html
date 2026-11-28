@@ -30,15 +30,13 @@
 
   <div class="detail">
     <section class="card card-body">
-      <app-picture-editor
-        [src]="u.profilePicture"
-        [name]="u.fullName"
-        [editable]="canEditPicture()"
-        [busy]="pictureBusy()"
-        (upload)="uploadPicture($event)"
-        (remove)="removePicture()"
-        (invalid)="pictureInvalid($event)"
-      />
+      <!-- La foto solo la cambia su dueño (desde Mi perfil): aquí solo se muestra. -->
+      <div class="photo">
+        <app-avatar [src]="u.profilePicture" [name]="u.fullName" size="lg" />
+        @if (isSelf()) {
+          <a class="btn btn-sm" routerLink="/profile"><i class="fa-solid fa-camera" aria-hidden="true"></i> Cambiar mi foto</a>
+        }
+      </div>
       <div class="row badges">
         @if (u.status) {
           <span class="badge badge-success">Activo</span>

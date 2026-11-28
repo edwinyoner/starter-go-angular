@@ -95,16 +95,6 @@ export class UsersApi {
       .pipe(map((r) => r.message));
   }
 
-  setPicture(id: number, file: File): Observable<User> {
-    const form = new FormData();
-    form.append('file', file);
-    return this.http.put<User>(`${API}/users/${id}/picture`, form);
-  }
-
-  removePicture(id: number): Observable<User> {
-    return this.http.delete<User>(`${API}/users/${id}/picture`);
-  }
-
   /** Roles activos para asignar. */
   roles(): Observable<RoleOption[]> {
     return this.http.get<RoleOption[]>(`${API}/roles/all`);

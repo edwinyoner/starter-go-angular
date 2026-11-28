@@ -15,8 +15,8 @@ export function checkPicture(file: File): string | null {
 
 /**
  * Foto de perfil con botones para subir, reemplazar o quitar. No llama a la
- * API: emite el archivo elegido y quien lo usa decide la ruta (/users/:id/picture
- * o /auth/profile/picture).
+ * API: emite el archivo elegido y quien lo usa lo envía. Solo lo usa Mi perfil
+ * (/auth/profile/picture): la foto la cambia únicamente su dueño.
  */
 @Component({
   selector: 'app-picture-editor',

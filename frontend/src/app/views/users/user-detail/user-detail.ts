@@ -1,23 +1,22 @@
 import { Dialog } from '@angular/cdk/dialog';
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { Observable, filter, switchMap } from 'rxjs';
+import { filter, switchMap } from 'rxjs';
 
 import { toApiError } from '../../../core/api/api-error';
-import { AuthService } from '../../../core/auth/auth.service';
 import { CurrentUserService } from '../../../core/auth/current-user.service';
 import { liveQuery } from '../../../shared/data/live-query';
 import { ConfirmService } from '../../../shared/ui/confirm-dialog';
 import { PageHeader } from '../../../shared/ui/page-header';
-import { PictureEditor } from '../../../shared/ui/picture-editor';
+import { Avatar } from '../../../shared/ui/avatar';
 import { ToastService } from '../../../shared/ui/toast';
 import { User, UsersApi } from '../users.api';
 import { CredentialsDialog } from './credentials-dialog';
 
 @Component({
   selector: 'app-user-detail',
-  imports: [RouterLink, DatePipe, PageHeader, PictureEditor],
+  imports: [RouterLink, DatePipe, PageHeader, Avatar],
   templateUrl: './user-detail.html',
   styleUrl: './user-detail.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,7 +27,6 @@ export class UserDetail {
   private readonly dialog = inject(Dialog);
   private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);
-  private readonly auth = inject(AuthService);
   private readonly currentUser = inject(CurrentUserService);
 
   readonly id = input.required<string>();
@@ -38,7 +36,6 @@ export class UserDetail {
     computed(() => Number(this.id())),
     (id) => this.api.get(id),
   );
-  protected readonly pictureBusy = signal(false);
 
   protected readonly isSelf = computed(() => Number(this.id()) === this.currentUser.user()?.id);
   // Lo que se puede hacer depende del permiso y de las reglas de protección:
@@ -46,7 +43,6 @@ export class UserDetail {
   protected readonly canEdit = computed(() => this.currentUser.has('users.update'));
   protected readonly canDelete = computed(() => this.currentUser.has('users.delete') && !this.isSelf());
   protected readonly canSendCredentials = computed(() => this.canEdit() && !this.isSelf());
-  protected readonly canEditPicture = computed(() => this.canEdit() || this.isSelf());
 
   protected sendCredentials(u: User): void {
     this.dialog
@@ -78,35 +74,5 @@ export class UserDetail {
         },
         error: (err: unknown) => this.toast.error(toApiError(err).message),
       });
-  }
-
-  protected uploadPicture(file: File): void {
-    this.pictureRequest(this.api.setPicture(Number(this.id()), file), 'Foto actualizada.');
-  }
-
-  protected removePicture(): void {
-    this.pictureRequest(this.api.removePicture(Number(this.id())), 'Foto eliminada.');
-  }
-
-  protected pictureInvalid(message: string): void {
-    this.toast.error(message);
-  }
-
-  private pictureRequest(request: Observable<User>, message: string): void {
-    this.pictureBusy.set(true);
-    request.subscribe({
-      next: () => {
-        this.pictureBusy.set(false);
-        this.toast.success(message);
-        this.user.reload();
-        // Si es la propia foto, el menú lateral debe mostrar la nueva ya.
-        if (this.isSelf()) this.auth.loadMe().subscribe({ error: () => undefined });
-      },
-      error: (err: unknown) => {
-        this.pictureBusy.set(false);
-        const e = toApiError(err);
-        this.toast.error(e.validationErrors?.['file'] ?? e.message);
-      },
-    });
   }
 }

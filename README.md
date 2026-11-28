@@ -27,7 +27,7 @@ módulos de negocio.
   - A un ADMIN solo lo administra quien entró con ADMIN.
   - Sin ADMIN activo solo se conceden permisos propios (anti-escalada).
 - Permisos de solo lectura, definidos en el código. Las rutas se protegen por **permiso**, nunca por nombre de rol.
-- Foto de perfil (JPG, PNG o WebP hasta 2 MB): se valida el contenido real del archivo, se re-codifica y se le quitan los metadatos EXIF.
+- Foto de perfil (JPG, PNG o WebP hasta 2 MB), que solo cambia o quita su dueño desde Mi perfil: se valida el contenido real del archivo, se re-codifica y se le quitan los metadatos EXIF.
 
 **Panel**
 - Dashboard, usuarios, roles, matriz de permisos y mi perfil.
@@ -89,9 +89,12 @@ npm install
 npm start
 ```
 
-**Primer ingreso:** el ADMIN inicial nace sin verificar. Abre Mailpit en
-<http://localhost:8025>, entra al correo de verificación, sigue el enlace e
-ingresa al panel con `ADMIN_EMAIL` y `ADMIN_PASSWORD`.
+**Primer ingreso:** el ADMIN inicial nace sin verificar y recibe un correo de
+bienvenida con su contraseña (`ADMIN_PASSWORD`) y el enlace para activar la
+cuenta. Abre Mailpit en <http://localhost:8025> (o tu bandeja, si configuraste
+un SMTP real), sigue el enlace e ingresa al panel. El correo se envía solo
+cuando el seeder crea al ADMIN, es decir, con la base vacía. Cambia esa
+contraseña desde Mi perfil después de entrar.
 
 En desarrollo, `/design-system` muestra todos los componentes del panel en el
 tema actual.

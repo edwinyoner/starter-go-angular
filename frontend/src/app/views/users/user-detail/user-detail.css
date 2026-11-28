@@ -16,6 +16,13 @@
   }
 }
 
+.photo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
 .badges {
   justify-content: center;
   margin-top: var(--space-4);
