@@ -1,6 +1,6 @@
 <app-page-header title="Roles" icon="fa-solid fa-shield-halved" subtitle="Cada rol agrupa los permisos que reciben sus usuarios.">
   <a class="btn" routerLink="/permissions" *appHasPermission="'permissions.read'">
-    <i class="fa-solid fa-table-cells" aria-hidden="true"></i> Matriz de permisos
+    <i class="fa-solid fa-lock" aria-hidden="true"></i> Ver permisos
   </a>
   <a class="btn btn-create" routerLink="/roles/new" *appHasPermission="['roles.create', 'permissions.read']">
     <i class="fa-solid fa-plus" aria-hidden="true"></i> Nuevo rol
@@ -47,32 +47,49 @@
   }
 
   <div class="table-wrap" [attr.aria-busy]="roles.loading()">
-    <table class="table">
+    <!-- Mismo formato que la tabla de usuarios: anchos en porcentajes. -->
+    <table class="table roles-table">
+      <colgroup>
+        <col class="col-num" />
+        <col class="col-role" />
+        <col class="col-count" />
+        <col class="col-count" />
+        <col class="col-status" />
+        <col class="col-date" />
+        <col class="col-date" />
+        <col class="col-actions" />
+      </colgroup>
       <thead>
         <tr>
+          <!-- N.° = id del rol. Ascendente por defecto; un clic invierte el orden. -->
+          <th class="num" [attr.aria-sort]="query().sortDirection === 'desc' ? 'descending' : 'ascending'">
+            <button type="button" class="sort" (click)="toggleOrder()" [title]="query().sortDirection === 'asc' ? 'Ver primero los más nuevos' : 'Ver primero los más antiguos'">
+              N.° <i class="fa-solid" [class.fa-arrow-down-9-1]="query().sortDirection === 'desc'" [class.fa-arrow-down-1-9]="query().sortDirection === 'asc'" aria-hidden="true"></i>
+            </button>
+          </th>
           <th>Rol</th>
-          <th class="num">Usuarios</th>
-          <th class="num">Permisos</th>
+          <th class="count">Usuarios</th>
+          <th class="count">Permisos</th>
           <th>Estado</th>
           <th>{{ query().deleted ? 'Eliminado' : 'Creado' }}</th>
+          <th>Actualizado</th>
           <th class="actions">Acciones</th>
         </tr>
       </thead>
       <tbody>
         @if (roles.loading() && !roles.data()) {
           <tr>
-            <td colspan="6" class="empty"><span class="spinner"></span> Cargando...</td>
+            <td colspan="8" class="empty"><span class="spinner"></span> Cargando...</td>
           </tr>
         }
         @for (r of roles.data()?.content ?? []; track r.id) {
           <tr [class.busy]="busyId() === r.id">
+            <!-- Id del rol: con eliminados de por medio, salta. -->
+            <td class="num text-muted">{{ r.id }}</td>
+            <!-- Sin enlace en el nombre: solo los botones de Acciones navegan. -->
             <td>
               <div class="role-cell">
-                @if (query().deleted) {
-                  <span class="name">{{ r.name }}</span>
-                } @else {
-                  <a class="name" [routerLink]="['/roles', r.id]">{{ r.name }}</a>
-                }
+                <span class="name">{{ r.name }}</span>
                 @if (r.systemRole) {
                   <span class="badge badge-primary" title="No se renombra, desactiva ni elimina"><i class="fa-solid fa-lock" aria-hidden="true"></i> Sistema</span>
                 }
@@ -81,8 +98,8 @@
                 }
               </div>
             </td>
-            <td class="num">{{ r.userCount }}</td>
-            <td class="num">{{ r.permissions.length }}</td>
+            <td class="count">{{ r.userCount }}</td>
+            <td class="count">{{ r.permissions.length }}</td>
             <td>
               @if (r.status) {
                 <span class="badge badge-success">Activo</span>
@@ -90,7 +107,16 @@
                 <span class="badge badge-danger">Inactivo</span>
               }
             </td>
-            <td class="text-muted">{{ (query().deleted ? r.deletedAt : r.createdAt) | date: 'short' }}</td>
+            <!-- Fecha arriba y hora debajo, como en usuarios. -->
+            <td class="date">
+              @let created = query().deleted ? r.deletedAt : r.createdAt;
+              <span>{{ created | date: 'dd/MM/yyyy' }}</span>
+              <small class="text-muted">{{ created | date: 'h:mm a' }}</small>
+            </td>
+            <td class="date">
+              <span>{{ r.updatedAt | date: 'dd/MM/yyyy' }}</span>
+              <small class="text-muted">{{ r.updatedAt | date: 'h:mm a' }}</small>
+            </td>
             <td class="actions">
               @if (query().deleted) {
                 <button type="button" class="btn btn-sm btn-create" (click)="restore(r)" [disabled]="busyId() === r.id">
@@ -100,13 +126,21 @@
                 <a class="btn btn-sm btn-icon btn-view" [routerLink]="['/roles', r.id]" aria-label="Ver" title="Ver">
                   <i class="fa-solid fa-eye" aria-hidden="true"></i>
                 </a>
-                @if (canEdit() && editable(r)) {
-                  <a *appHasPermission="'permissions.read'" class="btn btn-sm btn-icon btn-edit" [routerLink]="['/roles', r.id, 'edit']" aria-label="Editar" title="Editar">
-                    <i class="fa-solid fa-pen" aria-hidden="true"></i>
-                  </a>
+                <!-- Lo que no se puede hacer queda visible pero deshabilitado, con el
+                     motivo al pasar el mouse (como en usuarios): todas las filas
+                     tienen los mismos botones. -->
+                @if (canEdit()) {
+                  @if (editable(r)) {
+                    <a *appHasPermission="'permissions.read'" class="btn btn-sm btn-icon btn-edit" [routerLink]="['/roles', r.id, 'edit']" aria-label="Editar" title="Editar">
+                      <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                    </a>
+                  } @else {
+                    <button type="button" class="btn btn-sm btn-icon btn-edit" disabled aria-label="Editar" [title]="editReason(r)">
+                      <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                    </button>
+                  }
                 }
-                @if (canDelete() && !r.systemRole) {
-                  <!-- Con usuarios: el botón queda visible pero deshabilitado, con el motivo. -->
+                @if (canDelete()) {
                   <button
                     type="button"
                     class="btn btn-sm btn-icon btn-delete"
@@ -124,7 +158,7 @@
         } @empty {
           @if (!roles.loading()) {
             <tr>
-              <td colspan="6" class="empty">
+              <td colspan="8" class="empty">
                 {{ query().deleted ? 'La papelera está vacía.' : 'No hay roles con estos filtros.' }}
               </td>
             </tr>

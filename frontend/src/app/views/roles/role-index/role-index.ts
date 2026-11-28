@@ -8,19 +8,23 @@ import { toApiError } from '../../../core/http/api-error';
 import { CurrentUserService } from '../../../core/auth/current-user.service';
 import { HasPermission } from '../../../core/auth/has-permission.directive';
 import { liveQuery } from '../../../shared/data/live-query';
-import { DEFAULT_PAGE_SIZE, PAGE_SIZES } from '../../../shared/data/page';
+import { PAGE_SIZES } from '../../../shared/data/page';
 import { ConfirmService } from '../../../shared/ui/confirm-dialog';
 import { PageHeader } from '../../../shared/ui/page-header';
 import { Pagination } from '../../../shared/ui/pagination';
 import { ToastService } from '../../../shared/ui/toast';
 import { RolesService } from '../roles.service';
 import { Role, RoleQuery } from '../roles.models';
-import { canDeleteRole, canEditRole, deleteBlockedReason } from '../role-rules';
+import { canDeleteRole, canEditRole, deleteBlockedReason, editBlockedReason } from '../role-rules';
+
+/** 10 por página por defecto, como la tabla de usuarios. */
+const ROLES_PAGE_SIZE = 10;
 
 /**
  * Lista de roles con papelera. Mismo patrón que la de usuarios: filtros en la
  * URL, refresco silencioso cada 5 s, confirmación antes de eliminar o
- * restaurar.
+ * restaurar, N.° = id con orden ascendente que un clic invierte, y sin
+ * enlaces en las celdas (solo los botones de Acciones navegan).
  */
 @Component({
   selector: 'app-role-index',
@@ -48,6 +52,7 @@ export class RoleIndex {
   protected readonly editable = canEditRole;
   protected readonly deletable = canDeleteRole;
   protected readonly blockedReason = deleteBlockedReason;
+  protected readonly editReason = editBlockedReason;
 
   constructor() {
     toObservable(this.search)
@@ -64,6 +69,11 @@ export class RoleIndex {
     const page = 'page' in changes ? changes.page! : 0;
     this.query.update((q) => ({ ...q, ...changes, page }));
     void this.router.navigate([], { queryParams: this.toUrl(this.query()), replaceUrl: true });
+  }
+
+  /** Clic en "N.°": invierte el orden por id (y vuelve a la primera página). */
+  protected toggleOrder(): void {
+    this.patch({ sortDirection: this.query().sortDirection === 'asc' ? 'desc' : 'asc' });
   }
 
   protected statusFilter(value: string): boolean | null {
@@ -132,12 +142,13 @@ export class RoleIndex {
       const n = Number(p.get(k));
       return p.has(k) && Number.isInteger(n) && n >= 0 ? n : def;
     };
-    const size = int('size', DEFAULT_PAGE_SIZE);
+    const size = int('size', ROLES_PAGE_SIZE);
     return {
       search: p.get('search') ?? '',
       status: p.get('status') === 'true' ? true : p.get('status') === 'false' ? false : null,
+      sortDirection: p.get('sortDirection') === 'desc' ? 'desc' : 'asc',
       page: int('page', 0),
-      size: (PAGE_SIZES as readonly number[]).includes(size) ? size : DEFAULT_PAGE_SIZE,
+      size: (PAGE_SIZES as readonly number[]).includes(size) ? size : ROLES_PAGE_SIZE,
       deleted: p.get('deleted') === 'true',
     };
   }
@@ -146,8 +157,9 @@ export class RoleIndex {
     return {
       search: q.search || null,
       status: q.deleted ? null : q.status,
+      sortDirection: q.sortDirection === 'asc' ? null : q.sortDirection,
       page: q.page || null,
-      size: q.size === DEFAULT_PAGE_SIZE ? null : q.size,
+      size: q.size === ROLES_PAGE_SIZE ? null : q.size,
       deleted: q.deleted || null,
     };
   }

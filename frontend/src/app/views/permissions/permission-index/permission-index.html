@@ -1,0 +1,153 @@
+<app-page-header
+  title="Permisos"
+  icon="fa-solid fa-lock"
+  subtitle="Lo que se puede hacer en cada parte del sistema. Los permisos son fijos: para darlos o quitarlos, edita un rol."
+>
+  @if (canOpenRoles()) {
+    <a class="btn" routerLink="/roles"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Ir a roles</a>
+  }
+</app-page-header>
+
+@if (catalog.error(); as e) {
+  <div class="alert alert-danger" role="alert"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> {{ e.message }}</div>
+} @else {
+  <!-- Barra: cómo mirar (por módulo o por rol), buscar y filtrar -->
+  <div class="card toolbar">
+    @if (canSeeRoles()) {
+      <div class="segmented" role="tablist" aria-label="Cómo ver los permisos">
+        <button type="button" role="tab" [class.active]="view() === 'module'" [attr.aria-selected]="view() === 'module'" (click)="setView('module')">
+          <i class="fa-solid fa-layer-group" aria-hidden="true"></i> Por módulo
+        </button>
+        <button type="button" role="tab" [class.active]="view() === 'role'" [attr.aria-selected]="view() === 'role'" (click)="setView('role')">
+          <i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Por rol
+        </button>
+      </div>
+    }
+    <div class="input-group search">
+      <input
+        class="input"
+        type="search"
+        placeholder="Buscar: usuarios, eliminar, roles.create..."
+        aria-label="Buscar permisos"
+        [value]="search()"
+        (input)="setSearch($any($event.target).value)"
+      />
+      <i class="fa-solid fa-magnifying-glass input-addon text-muted" aria-hidden="true"></i>
+    </div>
+    <select class="select" aria-label="Módulo" (change)="setModule($any($event.target).value)">
+      <option value="" [selected]="!module()">Todos los módulos</option>
+      @for (m of modules(); track m.value) {
+        <option [value]="m.value" [selected]="module() === m.value">{{ m.label }}</option>
+      }
+    </select>
+    @if (filtered()) {
+      <button type="button" class="btn btn-ghost clear" (click)="clear()">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i> Limpiar ({{ shown() }} de {{ total() }})
+      </button>
+    }
+  </div>
+
+  <!-- Por rol: elegir el rol y ver su resumen -->
+  @if (view() === 'role' && canSeeRoles()) {
+    <div class="role-picker" role="radiogroup" aria-label="Rol">
+      @for (r of roleList(); track r.id) {
+        <button
+          type="button"
+          class="role-pill"
+          role="radio"
+          [class.active]="selectedRole()?.id === r.id"
+          [attr.aria-checked]="selectedRole()?.id === r.id"
+          (click)="selectRole(r.id)"
+        >
+          {{ r.name }} <span class="pill-count">{{ r.permissions.length }}</span>
+        </button>
+      }
+    </div>
+    @if (selectedRole(); as r) {
+      <div class="card role-summary">
+        <div class="role-summary-text">
+          <h2>
+            {{ r.name }}
+            @if (r.systemRole) {
+              <span class="badge badge-primary"><i class="fa-solid fa-lock" aria-hidden="true"></i> Sistema</span>
+            }
+          </h2>
+          <p class="text-muted">{{ r.description || 'Sin descripción.' }}</p>
+        </div>
+        <div class="coverage">
+          <div class="coverage-label">
+            <strong>{{ r.permissions.length }} de {{ total() }}</strong>
+            <span class="text-muted">permisos</span>
+          </div>
+          <div class="bar" role="progressbar" [attr.aria-valuenow]="coverage()" aria-valuemin="0" aria-valuemax="100">
+            <span [style.width.%]="coverage()"></span>
+          </div>
+        </div>
+        @if (canEditRoles() && !r.systemRole) {
+          <a class="btn btn-edit" [routerLink]="['/roles', r.id, 'edit']"><i class="fa-solid fa-pen" aria-hidden="true"></i> Editar permisos</a>
+        }
+      </div>
+    }
+  }
+
+  @if (catalog.loading() && !catalog.data()) {
+    <div class="card card-body loading"><span class="spinner"></span> Cargando...</div>
+  }
+
+  <!-- Una tarjeta por módulo -->
+  <div class="modules">
+    @for (g of groups(); track g.module) {
+      <section class="card module">
+        <header class="module-head">
+          <span class="module-icon"><i [class]="g.icon" aria-hidden="true"></i></span>
+          <h2>{{ g.label }}</h2>
+          @if (view() === 'role' && selectedRole()) {
+            <span class="badge" [class.badge-success]="grantedIn(g) === g.permissions.length" [class.badge-primary]="grantedIn(g) > 0 && grantedIn(g) < g.permissions.length">
+              {{ grantedIn(g) }} de {{ g.permissions.length }}
+            </span>
+          } @else {
+            <span class="text-muted module-count">{{ g.permissions.length }} {{ g.permissions.length === 1 ? 'permiso' : 'permisos' }}</span>
+          }
+        </header>
+
+        <ul class="perms">
+          @for (p of g.permissions; track p.id) {
+            @let a = action(p);
+            @let on = view() === 'role' ? granted(p) : true;
+            <li class="perm" [class.off]="!on">
+              <span class="perm-icon" [class]="'tone-' + a.tone"><i [class]="a.icon" aria-hidden="true"></i></span>
+              <div class="perm-text">
+                <span class="perm-title">{{ label(p) }} <code>{{ p.name }}</code></span>
+                @if (p.description) {
+                  <span class="perm-desc text-muted">{{ p.description }}</span>
+                }
+              </div>
+              @if (view() === 'role') {
+                @if (on) {
+                  <span class="state yes"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Permitido</span>
+                } @else {
+                  <span class="state no"><i class="fa-solid fa-circle-minus" aria-hidden="true"></i> No permitido</span>
+                }
+              } @else if (canSeeRoles()) {
+                <div class="holders">
+                  @for (r of rolesWith(p); track r.id) {
+                    <span class="badge" [class.badge-primary]="r.systemRole">{{ r.name }}</span>
+                  } @empty {
+                    <span class="text-muted none">Ningún rol</span>
+                  }
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    } @empty {
+      @if (catalog.data()) {
+        <div class="card card-body empty">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          Ningún permiso coincide con la búsqueda.
+        </div>
+      }
+    }
+  </div>
+}

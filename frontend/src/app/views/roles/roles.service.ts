@@ -13,7 +13,8 @@ export class RolesService {
   private readonly http = inject(HttpClient);
 
   list(q: RoleQuery): Observable<Page<Role>> {
-    // La papelera ignora el filtro de estado (el backend también).
+    // La papelera ignora el filtro de estado (el backend también). El orden
+    // siempre es por id; sortDirection viaja siempre, también en la papelera.
     const params = toParams({ ...q, status: q.deleted ? null : q.status, deleted: q.deleted || null });
     return this.http.get<Page<Role>>(`${API}/roles`, { params });
   }

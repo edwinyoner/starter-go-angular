@@ -8,7 +8,7 @@ import { toApiError } from '../../../core/http/api-error';
 import { CurrentUserService } from '../../../core/auth/current-user.service';
 import { HasPermission } from '../../../core/auth/has-permission.directive';
 import { liveQuery, liveQueryOnce } from '../../../shared/data/live-query';
-import { DEFAULT_PAGE_SIZE } from '../../../shared/data/page';
+import { PAGE_SIZES } from '../../../shared/data/page';
 import { Avatar } from '../../../shared/ui/avatar';
 import { ConfirmService } from '../../../shared/ui/confirm-dialog';
 import { PageHeader } from '../../../shared/ui/page-header';
@@ -16,9 +16,10 @@ import { Pagination } from '../../../shared/ui/pagination';
 import { ToastService } from '../../../shared/ui/toast';
 import { SELF_DELETE } from '../users-rules';
 import { UsersService } from '../users.service';
-import { User, UserQuery, UserSortBy } from '../users.models';
+import { User, UserQuery } from '../users.models';
 
-const SORTABLE: UserSortBy[] = ['id', 'firstName', 'lastName', 'email', 'createdAt'];
+/** Esta tabla muestra 10 por página por defecto (pedido del proyecto). */
+const USERS_PAGE_SIZE = 10;
 
 @Component({
   selector: 'app-user-index',
@@ -37,7 +38,9 @@ export class UserIndex {
 
   /**
    * Los filtros viven en la URL (?search=...&page=2): recargar, volver atrás
-   * o compartir el enlace conserva la misma vista.
+   * o compartir el enlace conserva la misma vista. Orden siempre por id:
+   * ascendente por defecto (el primer usuario en la primera fila) y un clic
+   * en "N.°" lo invierte.
    */
   protected readonly query = signal<UserQuery>(this.fromUrl());
   protected readonly users = liveQuery(this.query, (q) => this.api.list(q));
@@ -67,21 +70,9 @@ export class UserIndex {
     void this.router.navigate([], { queryParams: this.toUrl(this.query()), replaceUrl: true });
   }
 
-  protected sort(by: UserSortBy): void {
-    const q = this.query();
-    const sortDirection = q.sortBy === by && q.sortDirection === 'asc' ? 'desc' : 'asc';
-    this.patch({ sortBy: by, sortDirection });
-  }
-
-  protected ariaSort(by: UserSortBy): 'ascending' | 'descending' | 'none' {
-    const q = this.query();
-    return q.sortBy !== by ? 'none' : q.sortDirection === 'asc' ? 'ascending' : 'descending';
-  }
-
-  protected sortIcon(by: UserSortBy): string {
-    const q = this.query();
-    if (q.sortBy !== by) return 'fa-sort text-muted';
-    return q.sortDirection === 'asc' ? 'fa-sort-up' : 'fa-sort-down';
+  /** Clic en "N.°": invierte el orden por id (y vuelve a la primera página). */
+  protected toggleOrder(): void {
+    this.patch({ sortDirection: this.query().sortDirection === 'asc' ? 'desc' : 'asc' });
   }
 
   protected boolFilter(value: string): boolean | null {
@@ -151,16 +142,14 @@ export class UserIndex {
       const n = Number(p.get(k));
       return Number.isInteger(n) && n >= 0 && p.has(k) ? n : def;
     };
-    const sortBy = p.get('sortBy') as UserSortBy;
     return {
       search: p.get('search') ?? '',
       status: bool('status'),
       emailVerified: bool('emailVerified'),
       roleId: int('roleId', 0) || null,
-      sortBy: SORTABLE.includes(sortBy) ? sortBy : 'createdAt',
-      sortDirection: p.get('sortDirection') === 'asc' ? 'asc' : 'desc',
+      sortDirection: p.get('sortDirection') === 'desc' ? 'desc' : 'asc',
       page: int('page', 0),
-      size: [10, 20, 50, 100].includes(int('size', 0)) ? int('size', 0) : DEFAULT_PAGE_SIZE,
+      size: (PAGE_SIZES as readonly number[]).includes(int('size', 0)) ? int('size', 0) : USERS_PAGE_SIZE,
       deleted: p.get('deleted') === 'true',
     };
   }
@@ -172,10 +161,9 @@ export class UserIndex {
       status: q.status,
       emailVerified: q.emailVerified,
       roleId: q.roleId,
-      sortBy: q.sortBy === 'createdAt' ? null : q.sortBy,
-      sortDirection: q.sortDirection === 'desc' ? null : q.sortDirection,
+      sortDirection: q.sortDirection === 'asc' ? null : q.sortDirection,
       page: q.page || null,
-      size: q.size === DEFAULT_PAGE_SIZE ? null : q.size,
+      size: q.size === USERS_PAGE_SIZE ? null : q.size,
       deleted: q.deleted || null,
     };
   }

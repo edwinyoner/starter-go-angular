@@ -54,6 +54,28 @@ func TestRolesCRUDAndTrash(t *testing.T) {
 	assert.Equal(t, 200, s)
 	s, _ = call("POST", fmt.Sprintf("/roles/%d/restore", id), admin, nil)
 	assert.Equal(t, 409, s, "restaurar lo que no está eliminado")
+
+	// Orden por id: ascendente por defecto (ADMIN, el primero, arriba) y
+	// sortDirection=desc lo invierte. Otro valor = 400.
+	ids := func(b obj) []int64 {
+		var out []int64
+		for _, r := range b["content"].([]any) {
+			out = append(out, int64(r.(map[string]any)["id"].(float64)))
+		}
+		return out
+	}
+	s, b = call("GET", "/roles", admin, nil)
+	require.Equal(t, 200, s)
+	asc := ids(b)
+	require.GreaterOrEqual(t, len(asc), 2)
+	assert.Less(t, asc[0], asc[len(asc)-1], "por defecto ascendente")
+	s, b = call("GET", "/roles?sortDirection=desc", admin, nil)
+	require.Equal(t, 200, s)
+	desc := ids(b)
+	assert.Greater(t, desc[0], desc[len(desc)-1], "desc lo invierte")
+	s, b = call("GET", "/roles?sortDirection=sideways", admin, nil)
+	assert.Equal(t, 400, s)
+	assert.Contains(t, b["validationErrors"], "sortDirection")
 }
 
 func TestSystemRoleIsProtected(t *testing.T) {

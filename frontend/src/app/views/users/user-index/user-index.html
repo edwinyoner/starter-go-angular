@@ -54,46 +54,55 @@
   }
 
   <div class="table-wrap" [attr.aria-busy]="users.loading()">
-    <table class="table">
+    <!-- Anchos fijos por columna (table-layout: fixed): la tabla no cambia
+         de forma según el contenido de cada página. -->
+    <table class="table users-table">
+      <colgroup>
+        <col class="col-num" />
+        <col class="col-photo" />
+        <col class="col-user" />
+        <col class="col-roles" />
+        <col class="col-status" />
+        <col class="col-date" />
+        <col class="col-date" />
+        <col class="col-actions" />
+      </colgroup>
       <thead>
         <tr>
-          <th [attr.aria-sort]="ariaSort('firstName')">
-            <button type="button" class="sort" (click)="sort('firstName')">
-              Usuario <i class="fa-solid" [class]="sortIcon('firstName')" aria-hidden="true"></i>
+          <!-- N.° = id del usuario. Ascendente por defecto; un clic invierte el orden. -->
+          <th class="num" [attr.aria-sort]="query().sortDirection === 'desc' ? 'descending' : 'ascending'">
+            <button type="button" class="sort" (click)="toggleOrder()" [title]="query().sortDirection === 'desc' ? 'Ver primero los más antiguos' : 'Ver primero los más nuevos'">
+              N.° <i class="fa-solid" [class.fa-arrow-down-9-1]="query().sortDirection === 'desc'" [class.fa-arrow-down-1-9]="query().sortDirection === 'asc'" aria-hidden="true"></i>
             </button>
           </th>
+          <th class="photo">Foto</th>
+          <th>Usuario</th>
           <th>Roles</th>
           <th>Estado</th>
-          <th [attr.aria-sort]="ariaSort('createdAt')">
-            <button type="button" class="sort" (click)="sort('createdAt')">
-              {{ query().deleted ? 'Eliminado' : 'Creado' }} <i class="fa-solid" [class]="sortIcon('createdAt')" aria-hidden="true"></i>
-            </button>
-          </th>
+          <th>{{ query().deleted ? 'Eliminado' : 'Creado' }}</th>
+          <th>Actualizado</th>
           <th class="actions">Acciones</th>
         </tr>
       </thead>
       <tbody>
         @if (users.loading() && !users.data()) {
           <tr>
-            <td colspan="5" class="empty"><span class="spinner"></span> Cargando...</td>
+            <td colspan="8" class="empty"><span class="spinner"></span> Cargando...</td>
           </tr>
         }
         @for (u of users.data()?.content ?? []; track u.id) {
           <tr [class.busy]="busyId() === u.id">
+            <!-- Id del usuario: con eliminados de por medio, salta (1, 2, 4...). -->
+            <td class="num text-muted">{{ u.id }}</td>
+            <td class="photo"><app-avatar [src]="u.profilePicture" [name]="u.fullName" size="sm" /></td>
+            <!-- Sin enlaces en foto ni nombre: solo los botones de Acciones llevan a algún lado. -->
             <td>
-              <div class="row user-cell">
-                <app-avatar [src]="u.profilePicture" [name]="u.fullName" size="sm" />
-                <div class="user-text">
-                  @if (query().deleted) {
-                    <span class="name">{{ u.fullName }}</span>
-                  } @else {
-                    <a class="name" [routerLink]="['/users', u.id]">{{ u.fullName }}</a>
-                  }
-                  @if (u.id === myId()) {
-                    <span class="badge badge-info">Tú</span>
-                  }
-                  <span class="text-muted email">{{ u.email }}</span>
-                </div>
+              <div class="user-text">
+                <span class="name">{{ u.fullName }}</span>
+                @if (u.id === myId()) {
+                  <span class="badge badge-info">Tú</span>
+                }
+                <span class="text-muted email">{{ u.email }}</span>
               </div>
             </td>
             <td>
@@ -115,7 +124,16 @@
                 }
               </div>
             </td>
-            <td class="text-muted">{{ (query().deleted ? u.deletedAt : u.createdAt) | date: 'short' }}</td>
+            <!-- Fecha arriba y hora debajo: columnas angostas sin cortar el texto. -->
+            <td class="date">
+              @let created = query().deleted ? u.deletedAt : u.createdAt;
+              <span>{{ created | date: 'dd/MM/yyyy' }}</span>
+              <small class="text-muted">{{ created | date: 'h:mm a' }}</small>
+            </td>
+            <td class="date">
+              <span>{{ u.updatedAt | date: 'dd/MM/yyyy' }}</span>
+              <small class="text-muted">{{ u.updatedAt | date: 'h:mm a' }}</small>
+            </td>
             <td class="actions">
               @if (query().deleted) {
                 <button type="button" class="btn btn-sm btn-create" (click)="restore(u)" [disabled]="busyId() === u.id">
@@ -148,7 +166,7 @@
         } @empty {
           @if (!users.loading()) {
             <tr>
-              <td colspan="5" class="empty">
+              <td colspan="8" class="empty">
                 {{ query().deleted ? 'La papelera está vacía.' : 'No hay usuarios con estos filtros.' }}
               </td>
             </tr>

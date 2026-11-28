@@ -42,6 +42,9 @@ type Filter struct {
 	Search  string
 	Status  *bool // nil = todos
 	Deleted bool  // true = papelera
+	// Order es el sentido por id: "asc" o "desc". Vacío = por defecto (id
+	// ascendente; en la papelera, lo último eliminado primero).
+	Order string
 }
 
 type PostgresRepository struct {
@@ -90,9 +93,17 @@ func (r *PostgresRepository) List(ctx context.Context, f Filter, p pagination.Pa
 		return nil, 0, fmt.Errorf("contando roles: %w", err)
 	}
 
-	// La papelera muestra primero lo último eliminado, como auth-service.
+	// Por id ascendente (el primero arriba), igual que la tabla de usuarios;
+	// el panel puede invertirlo. Sin sentido pedido, la papelera muestra
+	// primero lo último eliminado. Order solo puede ser "asc" o "desc" (lo
+	// valida el handler): nunca llega texto libre al SQL.
 	order := "id"
-	if f.Deleted {
+	switch {
+	case f.Order == "desc":
+		order = "id DESC"
+	case f.Order == "asc":
+		order = "id"
+	case f.Deleted:
 		order = "deleted_at DESC, id"
 	}
 	listSQL, args, err := psql.Select(roleColumns).From("roles").Where(where).OrderBy(order).

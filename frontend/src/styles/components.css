@@ -253,10 +253,18 @@
 .table .actions {
   width: 1%;
   white-space: nowrap;
-  text-align: right;
+  text-align: center;
 }
 .table .actions .btn + .btn {
-  margin-left: var(--space-1);
+  margin-left: 6px;
+}
+/* Botones de ícono de las tablas: más compactos (28 px) y del mismo tamaño,
+   para que las acciones queden alineadas columna a columna. */
+.table .actions .btn-icon {
+  width: 28px;
+  min-height: 28px;
+  font-size: 0.8125rem;
+  vertical-align: middle;
 }
 
 /* ---------- Insignias ---------- */
@@ -271,6 +279,8 @@
   background: var(--surface-2);
   color: var(--text-muted);
   border: 1px solid var(--border);
+  /* Una insignia nunca se parte en dos líneas ("Sin verificar"). */
+  white-space: nowrap;
 }
 .badge-success {
   background: var(--success-soft);
@@ -474,4 +484,34 @@
   color: var(--primary-text);
   border-bottom-color: var(--primary-text);
   font-weight: 600;
+}
+
+/* ---------- Selector segmentado (vistas de una pantalla) ----------
+   Selector de vista: dos opciones pegadas, la activa resaltada. */
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.segmented button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--text-muted);
+  background: transparent;
+  border: 0;
+  border-radius: calc(var(--radius) - 2px);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.segmented button.active {
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }

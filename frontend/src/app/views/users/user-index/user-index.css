@@ -1,6 +1,6 @@
 .filters {
   display: grid;
-  grid-template-columns: minmax(220px, 2fr) repeat(3, minmax(140px, 1fr));
+  grid-template-columns: minmax(200px, 1.4fr) repeat(3, minmax(160px, 1fr));
   gap: var(--space-3);
   padding: var(--space-4);
   border-bottom: 1px solid var(--border);
@@ -14,10 +14,6 @@
   }
 }
 
-.user-cell {
-  flex-wrap: nowrap;
-  gap: var(--space-3);
-}
 .user-text {
   display: flex;
   flex-wrap: wrap;
@@ -27,7 +23,6 @@
 }
 .name {
   font-weight: 600;
-  color: var(--text);
 }
 .email {
   flex-basis: 100%;
@@ -36,5 +31,64 @@
 
 tr.busy {
   opacity: 0.5;
+}
+
+/* Columnas en porcentajes: el espacio se reparte parejo entre todas (antes
+   el usuario se quedaba con todo lo libre y dejaba un hueco hasta Roles).
+   Bajo 940 px la tabla se desliza de lado en vez de apretarse. */
+.users-table {
+  table-layout: fixed;
+  min-width: 940px;
+}
+.col-num {
+  width: 7%;
+}
+.col-photo {
+  width: 6%;
+}
+.col-user {
+  width: 25%;
+}
+.col-roles {
+  width: 15%;
+}
+.col-status {
+  width: 12%;
+}
+.col-date {
+  width: 10.5%;
+}
+.col-actions {
+  width: 14%;
+}
+.photo {
+  text-align: center;
+}
+.photo app-avatar {
+  display: inline-flex;
+  vertical-align: middle;
+}
+.num {
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.date {
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.date span,
+.date small {
+  display: block;
+}
+.date small {
+  font-size: var(--text-xs);
+}
+.user-text .name,
+.user-text .email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
 }
 

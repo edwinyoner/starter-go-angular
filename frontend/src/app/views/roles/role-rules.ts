@@ -11,6 +11,11 @@ export function canEditRole(r: Role): boolean {
   return !r.systemRole || r.permissionsEditable;
 }
 
+/** Por qué no se puede editar (para el título del botón deshabilitado). */
+export function editBlockedReason(r: Role): string | null {
+  return canEditRole(r) ? null : 'Es un rol del sistema: no se puede editar';
+}
+
 /** Ni roles del sistema ni roles con usuarios. */
 export function canDeleteRole(r: Role): boolean {
   return !r.systemRole && r.userCount === 0;

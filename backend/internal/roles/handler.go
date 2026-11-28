@@ -3,6 +3,7 @@ package roles
 import (
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -122,6 +123,13 @@ func (h *Handler) list(c *gin.Context) {
 			return
 		}
 		f.Status = &status
+	}
+	switch dir := strings.ToLower(c.Query("sortDirection")); dir {
+	case "", "asc", "desc":
+		f.Order = dir
+	default:
+		httpx.Fail(c, httpx.Validation(map[string]string{"sortDirection": "Debe ser asc o desc"}))
+		return
 	}
 	views, total, err := h.svc.List(c.Request.Context(), f, p)
 	if err != nil {

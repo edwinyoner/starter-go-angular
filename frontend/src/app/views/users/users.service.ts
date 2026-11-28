@@ -13,7 +13,8 @@ export class UsersService {
   private readonly http = inject(HttpClient);
 
   list(q: UserQuery): Observable<Page<User>> {
-    return this.http.get<Page<User>>(`${API}/users`, { params: toParams({ ...q, deleted: q.deleted || null }) });
+    // Siempre por id (también en la papelera): el panel solo invierte el sentido.
+    return this.http.get<Page<User>>(`${API}/users`, { params: toParams({ ...q, sortBy: 'id', deleted: q.deleted || null }) });
   }
 
   get(id: number): Observable<User> {

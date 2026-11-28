@@ -37,7 +37,7 @@ módulos de negocio.
 - En el panel: Configuración > Empresa (ver y editar, con las mismas validaciones que la API) y subida del logo. Al guardar, el login, el menú y el título de la pestaña cambian sin recargar.
 
 **Panel**
-- Dashboard, usuarios, roles, matriz de permisos, empresa y mi perfil.
+- Dashboard, usuarios, roles, permisos (por módulo y por rol), empresa y mi perfil.
 - Menú, botones y rutas filtrados por permiso, y recalculados en vivo: la sesión se sincroniza cada 10 s y al volver a la pestaña.
 - Listas y detalles que se refrescan solos cada 5 s, con los filtros guardados en la URL.
 - Menú lateral minimizable, modo claro, oscuro o del sistema, y diseño adaptable a celular.
@@ -185,7 +185,7 @@ Ejemplo con `productos`:
    - Las de usuarios y roles sirven de modelo: `liveQuery` para el refresco, filtros en la URL, `ConfirmService` y `ToastService`.
 2. **Rutas:** en `src/app/app.routes.ts`, envolver cada una con `withPermissions(ruta, 'productos.read')`.
 3. **Menú:** agregar la opción en `src/app/layout/nav.ts` con sus permisos.
-4. **Matriz de permisos:** agregar nombre e ícono del módulo en `src/app/views/permissions/permission-groups.ts`. Si se omite, igual aparece, con un nombre genérico.
+4. **Vista de permisos:** agregar nombre e ícono del módulo en `src/app/views/permissions/permission-groups.ts`. Si se omite, igual aparece, con un nombre genérico.
 
 Convenciones del panel:
 - **Botones según la acción:** verde para crear, guardar y restaurar; rojo para eliminar; ámbar (`#FFB703`) para editar; azul claro para ver. Los colores son los mismos en ambos temas; solo cambian el texto y el ícono: blancos en claro, oscuros en oscuro. El botón principal (azul marino) siempre lleva texto blanco.

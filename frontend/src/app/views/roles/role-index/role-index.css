@@ -19,15 +19,51 @@
 }
 .name {
   font-weight: 600;
-  color: var(--text);
 }
 .desc {
   flex-basis: 100%;
   font-size: var(--text-xs);
 }
-.num {
-  text-align: right;
+/* Columnas en porcentajes, como la tabla de usuarios; bajo 900 px se
+   desliza de lado en vez de apretarse. */
+.roles-table {
+  table-layout: fixed;
+  min-width: 900px;
+}
+.col-num {
+  width: 7%;
+}
+.col-role {
+  width: 27%;
+}
+.col-count {
+  width: 9%;
+}
+.col-status {
+  width: 11%;
+}
+.col-date {
+  width: 11.5%;
+}
+.col-actions {
+  width: 14%;
+}
+.num,
+.count {
+  text-align: center;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+.date {
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.date span,
+.date small {
+  display: block;
+}
+.date small {
+  font-size: var(--text-xs);
 }
 
 tr.busy {

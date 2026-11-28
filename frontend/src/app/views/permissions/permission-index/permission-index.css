@@ -1,0 +1,252 @@
+/* ---------- Barra: vista, búsqueda y módulo ---------- */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-4);
+}
+.search {
+  flex: 1 1 260px;
+}
+.toolbar .select {
+  flex: 0 1 220px;
+}
+.clear {
+  white-space: nowrap;
+}
+
+/* ---------- Por rol: selector y resumen ---------- */
+.role-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+.role-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+.role-pill:hover {
+  border-color: var(--border-strong);
+}
+.role-pill.active {
+  color: var(--text-inverse);
+  background: var(--primary);
+  border-color: var(--primary);
+}
+.pill-count {
+  min-width: 22px;
+  padding: 0 6px;
+  font-size: var(--text-xs);
+  text-align: center;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, currentColor 15%, transparent);
+}
+
+.role-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-6);
+  padding: var(--space-4) var(--space-5);
+  margin-bottom: var(--space-4);
+}
+.role-summary-text {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.role-summary h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-lg);
+}
+.role-summary p {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+}
+.coverage {
+  flex: 0 1 260px;
+}
+.coverage-label {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+  font-size: var(--text-sm);
+}
+.bar {
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.bar span {
+  display: block;
+  height: 100%;
+  background: var(--success);
+  transition: width var(--transition);
+}
+
+/* ---------- Tarjetas por módulo ---------- */
+.modules {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+@media (max-width: 560px) {
+  .modules {
+    grid-template-columns: 1fr;
+  }
+}
+.module-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+.module-head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: var(--text-md);
+}
+.module-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius);
+  color: var(--primary-text);
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+}
+.module-count {
+  font-size: var(--text-sm);
+}
+
+.perms {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.perm {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+.perm + .perm {
+  border-top: 1px solid var(--border);
+}
+/* En "Por rol", lo no permitido se ve apagado. */
+.perm.off .perm-icon,
+.perm.off .perm-text {
+  opacity: 0.45;
+}
+
+/* Ícono de la acción con el color de su botón (ver, crear, editar...). */
+.perm-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 0.8125rem;
+  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
+}
+.tone-view {
+  --tone: var(--action-view);
+}
+.tone-create {
+  --tone: var(--action-create);
+}
+.tone-edit {
+  --tone: #c98f00; /* ámbar más hondo: el #FFB703 sobre su fondo claro casi no se ve */
+}
+.tone-delete {
+  --tone: var(--action-delete);
+}
+.tone-other {
+  --tone: var(--primary-text);
+}
+:host-context([data-theme='dark']) .tone-edit {
+  --tone: var(--action-edit);
+}
+
+.perm-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.perm-title {
+  font-weight: 600;
+}
+.perm-title code {
+  margin-left: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 400;
+  color: var(--text-muted);
+}
+.perm-desc {
+  font-size: var(--text-xs);
+}
+
+.holders {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  max-width: 45%;
+}
+.none {
+  font-size: var(--text-xs);
+}
+
+.state {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.state.yes {
+  color: var(--success);
+}
+.state.no {
+  color: var(--text-muted);
+}
+
+.loading,
+.empty {
+  text-align: center;
+  color: var(--text-muted);
+}
+.empty {
+  grid-column: 1 / -1;
+}
+.empty i {
+  margin-right: var(--space-2);
+}

@@ -20,15 +20,13 @@ export interface User {
   deletedAt: string | null;
 }
 
-export type UserSortBy = 'id' | 'firstName' | 'lastName' | 'email' | 'createdAt';
-
 /** Filtros de la lista. null = sin filtrar. */
 export interface UserQuery {
   search: string;
   status: boolean | null;
   emailVerified: boolean | null;
   roleId: number | null;
-  sortBy: UserSortBy;
+  /** Orden por id (columna N.°): asc por defecto (el primero arriba). */
   sortDirection: 'asc' | 'desc';
   page: number;
   size: number;

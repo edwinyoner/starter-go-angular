@@ -120,7 +120,7 @@ export const routes: Routes = [
           path: 'permissions',
           title: 'Permisos',
           loadComponent: () =>
-            import('./views/permissions/permission-matrix/permission-matrix').then((m) => m.PermissionMatrix),
+            import('./views/permissions/permission-index/permission-index').then((m) => m.PermissionIndex),
         },
         'permissions.read',
       ),

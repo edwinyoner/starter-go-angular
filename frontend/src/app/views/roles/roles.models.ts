@@ -23,6 +23,8 @@ export interface Role {
 export interface RoleQuery {
   search: string;
   status: boolean | null;
+  /** Orden por id (columna N.°): asc por defecto (el primero arriba). */
+  sortDirection: 'asc' | 'desc';
   page: number;
   size: number;
   deleted: boolean;
