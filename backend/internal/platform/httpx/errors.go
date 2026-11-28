@@ -24,6 +24,8 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/apperr"
 )
 
 // AppError es un error que ya sabe cómo verse por HTTP.
@@ -123,7 +125,12 @@ const RequestIDKey = "requestId"
 // porque un 4xx es un error del cliente, no una falla del sistema.
 func Fail(c *gin.Context, err error) {
 	var appErr *AppError
-	if !errors.As(err, &appErr) {
+	var bizErr *apperr.Error
+	switch {
+	case errors.As(err, &appErr):
+	case errors.As(err, &bizErr):
+		appErr = fromBusiness(bizErr)
+	default:
 		appErr = Internal(err)
 	}
 
@@ -146,6 +153,30 @@ func Fail(c *gin.Context, err error) {
 		RequestID:        requestID,
 		ValidationErrors: appErr.Fields,
 	})
+}
+
+// fromBusiness traduce un error de negocio (apperr) a su respuesta HTTP.
+func fromBusiness(e *apperr.Error) *AppError {
+	var out *AppError
+	switch e.Kind {
+	case apperr.KindInvalid:
+		if len(e.Fields) > 0 {
+			out = Validation(e.Fields)
+			out.Message = e.Message
+		} else {
+			out = BadRequest(e.Message)
+		}
+	case apperr.KindForbidden:
+		out = Forbidden(e.Message)
+	case apperr.KindNotFound:
+		out = NotFound(e.Message)
+	case apperr.KindConflict:
+		out = Conflict(e.Message)
+	default:
+		return Internal(e)
+	}
+	out.Code = e.Code
+	return out
 }
 
 // NoRoute y NoMethod hacen que las rutas inexistentes también respondan con el

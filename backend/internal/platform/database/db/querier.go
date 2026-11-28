@@ -11,8 +11,21 @@ import (
 )
 
 type Querier interface {
+	AssignRole(ctx context.Context, arg AssignRoleParams) error
+	// Usuarios vigentes y activos con el rol ADMIN (activo). Si es 0, nadie podría
+	// administrar el sistema.
+	CountActiveAdmins(ctx context.Context, roleID int64) (int64, error)
+	CountUsersByRoles(ctx context.Context, roleIds []int64) ([]CountUsersByRolesRow, error)
+	// Solo usuarios vigentes: los de la papelera no impiden eliminar un rol.
+	CountUsersWithRole(ctx context.Context, roleID int64) (int64, error)
+	DeleteRolePermissions(ctx context.Context, roleID int64) error
 	// Limpieza periódica: borra tokens vencidos o revocados hace más de un día.
 	DeleteStaleRefreshTokens(ctx context.Context) (int64, error)
+	EnsureSystemRole(ctx context.Context, arg EnsureSystemRoleParams) (int64, error)
+	// Incluye eliminados: la unicidad del nombre también los cubre.
+	FindRoleIDByName(ctx context.Context, name string) (FindRoleIDByNameRow, error)
+	// Incluye eliminados, por la regla de unicidad de correo.
+	FindUserIDByEmail(ctx context.Context, lower string) (int64, error)
 	GetAssignedActiveRole(ctx context.Context, arg GetAssignedActiveRoleParams) (GetAssignedActiveRoleRow, error)
 	GetAssignedActiveRoleByName(ctx context.Context, arg GetAssignedActiveRoleByNameParams) (GetAssignedActiveRoleByNameRow, error)
 	// Si el login no elige rol, se usa el primero asignado (por antigüedad), como auth-service.
@@ -23,19 +36,49 @@ type Querier interface {
 	// Login: busca sin distinguir mayúsculas y excluye eliminados (un usuario en la
 	// papelera no puede entrar).
 	GetLoginAccountByEmail(ctx context.Context, email string) (GetLoginAccountByEmailRow, error)
+	GetPermission(ctx context.Context, id int64) (Permission, error)
 	// FOR UPDATE bloquea la fila durante la transacción de rotación: si llegan dos
 	// refresh con el mismo token a la vez, el segundo espera y ve el token ya rotado.
 	GetRefreshTokenByHashForUpdate(ctx context.Context, tokenHash string) (GetRefreshTokenByHashForUpdateRow, error)
+	// Consultas del módulo roles. La lista paginada con filtros se arma con
+	// squirrel en internal/roles/repository.go.
+	// Incluye eliminados: el servicio decide si eso es "no encontrado" o "está en la papelera".
+	GetRole(ctx context.Context, id int64) (Role, error)
+	// Bloquea el rol durante la transacción, para que nadie le asigne usuarios
+	// mientras se comprueba si se puede desactivar o eliminar.
+	GetRoleForUpdate(ctx context.Context, id int64) (Role, error)
 	// Validación de sesión: incluye eliminados para poder responder ACCOUNT_DELETED
 	// en lugar de un genérico "no encontrado".
 	GetSessionAccount(ctx context.Context, id int64) (GetSessionAccountRow, error)
+	// ADMIN siempre tiene todos los permisos, incluidos los de módulos nuevos.
+	GrantAllPermissions(ctx context.Context, roleID int64) error
 	InsertRefreshToken(ctx context.Context, arg InsertRefreshTokenParams) (int64, error)
+	InsertRole(ctx context.Context, arg InsertRoleParams) (int64, error)
+	InsertRolePermissions(ctx context.Context, arg InsertRolePermissionsParams) error
+	// El ADMIN inicial nace activo y con el correo verificado: quien despliega
+	// define ese correo en el entorno, y así el primer arranque no depende de SMTP.
+	InsertSeedUser(ctx context.Context, arg InsertSeedUserParams) (int64, error)
 	IsRefreshTokenRevoked(ctx context.Context, id int64) (bool, error)
+	// Para selectores (p. ej. asignar roles a un usuario).
+	ListActiveRoles(ctx context.Context) ([]Role, error)
+	// Consultas del módulo permissions (solo lectura).
+	ListAllPermissions(ctx context.Context) ([]Permission, error)
 	// Endpoint público de la pantalla de login: solo nombres de roles activos.
 	ListLoginRoles(ctx context.Context) ([]string, error)
+	// Valida que los ids existan y devuelve su nombre (para la regla anti-escalada).
+	ListPermissionNamesByIDs(ctx context.Context, ids []int64) ([]ListPermissionNamesByIDsRow, error)
+	ListPermissionsByRoles(ctx context.Context, roleIds []int64) ([]ListPermissionsByRolesRow, error)
 	ListRolePermissionNames(ctx context.Context, roleID int64) ([]string, error)
 	MarkRefreshTokenRotated(ctx context.Context, arg MarkRefreshTokenRotatedParams) error
+	RestoreRole(ctx context.Context, arg RestoreRoleParams) error
 	RevokeRefreshTokenFamily(ctx context.Context, familyID uuid.UUID) error
+	SoftDeleteRole(ctx context.Context, arg SoftDeleteRoleParams) error
+	UpdateRole(ctx context.Context, arg UpdateRoleParams) error
+	// Consultas del seeder (internal/seed). Todas son idempotentes: se pueden
+	// ejecutar en cada arranque sin duplicar nada.
+	// La descripción se actualiza desde el catálogo; así corregir un texto en el
+	// código se refleja en la base en el siguiente arranque.
+	UpsertPermission(ctx context.Context, arg UpsertPermissionParams) error
 }
 
 var _ Querier = (*Queries)(nil)

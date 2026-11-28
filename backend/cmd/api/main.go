@@ -17,12 +17,15 @@ import (
 	"time"
 
 	"github.com/edwinyoner/starter-go-angular/backend/internal/auth"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/permissions"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/config"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/database"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/jwt"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/logger"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/password"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/server"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/roles"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/seed"
 )
 
 func main() {
@@ -67,8 +70,14 @@ func run() error {
 	}
 	tokens := jwt.NewManager(cfg.Auth.JWTSecret, cfg.Auth.JWTIssuer, cfg.Auth.AccessTTL)
 
+	// Datos base (permisos, rol ADMIN, usuario ADMIN inicial). Va antes de abrir
+	// el servidor: si falla, la API no arranca a medias.
+	if err := seed.Run(ctx, db, cfg.Seed, hasher, log); err != nil {
+		return fmt.Errorf("seeder: %w", err)
+	}
+
 	// Módulo auth. Su Handler también expone Authenticate(), el middleware que
-	// usarán las rutas privadas de los demás módulos (fase 3).
+	// protege las rutas privadas de los demás módulos.
 	authSvc := auth.NewService(auth.NewPostgresRepository(db), tokens, hasher, auth.Config{
 		RefreshTTL:         cfg.Auth.RefreshTTL,
 		RefreshRememberTTL: cfg.Auth.RefreshRememberTTL,
@@ -76,7 +85,12 @@ func run() error {
 	authHandler := auth.NewHandler(authSvc)
 	go authSvc.RunCleanup(ctx, time.Hour)
 
-	router := server.NewRouter(cfg, log, db, authHandler)
+	authn := authHandler.Authenticate()
+
+	permissionsHandler := permissions.NewHandler(permissions.NewPostgresRepository(db), authn)
+	rolesHandler := roles.NewHandler(roles.NewService(roles.NewPostgresRepository(db)), authn)
+
+	router := server.NewRouter(cfg, log, db, authHandler, permissionsHandler, rolesHandler)
 	srv := server.NewHTTPServer(cfg.HTTP, router)
 
 	// El servidor corre en otra goroutine para que esta pueda esperar la señal

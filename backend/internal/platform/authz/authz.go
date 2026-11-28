@@ -67,3 +67,31 @@ func Require(permissions ...string) gin.HandlerFunc {
 		c.Next()
 	}
 }
+
+// RequireAny exige AL MENOS UNO de los permisos. Útil para listas de apoyo
+// (p. ej. el selector de roles lo necesita tanto quien gestiona roles como
+// quien gestiona usuarios).
+func RequireAny(permissions ...string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		p, ok := FromContext(c)
+		if !ok {
+			httpx.Fail(c, httpx.Unauthorized("Debes iniciar sesión").WithCode("SESSION_EXPIRED"))
+			return
+		}
+		for _, perm := range permissions {
+			if p.Has(perm) {
+				c.Next()
+				return
+			}
+		}
+		httpx.Fail(c, httpx.Forbidden("No tienes permiso para realizar esta acción").WithCode("PERMISSION_DENIED"))
+	}
+}
+
+// AdminRole es el nombre del rol del sistema con acceso total. Solo se usa
+// para las reglas de protección de cuentas ADMIN (quién puede administrar a un
+// ADMIN), nunca para autorizar rutas: las rutas se protegen por permiso.
+const AdminRole = "ADMIN"
+
+// IsActiveAdmin indica si la sesión actual entró con el rol ADMIN.
+func (p Principal) IsActiveAdmin() bool { return p.RoleName == AdminRole }

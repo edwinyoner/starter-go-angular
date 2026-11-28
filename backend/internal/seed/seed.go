@@ -1,0 +1,113 @@
+// Package seed sincroniza los datos base al arrancar: el catálogo de
+// permisos, el rol ADMIN y el usuario ADMIN inicial.
+//
+// Es idempotente: se ejecuta en cada arranque y solo agrega lo que falta.
+// Nunca borra permisos ni sobrescribe cuentas existentes.
+package seed
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/mail"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/edwinyoner/starter-go-angular/backend/internal/permissions"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/authz"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/config"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/database/db"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/password"
+)
+
+// Hasher es lo único que el seeder necesita de bcrypt.
+type Hasher interface {
+	Hash(plain string) (string, error)
+}
+
+// Run ejecuta todo en una sola transacción: o queda completo o no queda nada.
+func Run(ctx context.Context, pool *pgxpool.Pool, cfg config.SeedConfig, hasher Hasher, log *slog.Logger) error {
+	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		q := db.New(tx)
+
+		// 1. Permisos del catálogo (agrega los nuevos, actualiza descripciones).
+		for _, p := range permissions.Catalog {
+			desc := p.Description
+			if err := q.UpsertPermission(ctx, db.UpsertPermissionParams{Name: p.Name, Description: &desc}); err != nil {
+				return fmt.Errorf("sembrando permiso %s: %w", p.Name, err)
+			}
+		}
+
+		// 2. Rol ADMIN del sistema, siempre con TODOS los permisos.
+		adminDesc := "Acceso completo al sistema"
+		adminRoleID, err := q.EnsureSystemRole(ctx, db.EnsureSystemRoleParams{Name: authz.AdminRole, Description: &adminDesc})
+		if err != nil {
+			return fmt.Errorf("sembrando rol ADMIN: %w", err)
+		}
+		if err := q.GrantAllPermissions(ctx, adminRoleID); err != nil {
+			return fmt.Errorf("concediendo permisos a ADMIN: %w", err)
+		}
+
+		// 3. Usuario ADMIN inicial.
+		if err := seedAdminUser(ctx, q, adminRoleID, cfg, hasher, log); err != nil {
+			return err
+		}
+
+		log.Info("datos base sincronizados", "permisos", len(permissions.Catalog))
+		return nil
+	})
+}
+
+func seedAdminUser(ctx context.Context, q *db.Queries, adminRoleID int64, cfg config.SeedConfig, hasher Hasher, log *slog.Logger) error {
+	if cfg.AdminEmail == "" {
+		// Sin correo configurado solo se exige que ya exista algún ADMIN activo;
+		// si no, nadie podría entrar a administrar el sistema.
+		n, err := q.CountActiveAdmins(ctx, adminRoleID)
+		if err != nil {
+			return fmt.Errorf("contando administradores: %w", err)
+		}
+		if n == 0 {
+			return errors.New("no existe ningún usuario ADMIN activo: define ADMIN_EMAIL y ADMIN_PASSWORD en .env")
+		}
+		return nil
+	}
+
+	_, err := q.FindUserIDByEmail(ctx, cfg.AdminEmail)
+	if err == nil {
+		// Ya existe (incluso en la papelera): no se toca. La contraseña del
+		// entorno solo sirve para el primer arranque.
+		log.Debug("el usuario ADMIN inicial ya existe; no se modifica")
+		return nil
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return fmt.Errorf("buscando usuario ADMIN: %w", err)
+	}
+
+	if _, err := mail.ParseAddress(cfg.AdminEmail); err != nil {
+		return errors.New("ADMIN_EMAIL no tiene un formato de correo válido")
+	}
+	if !password.MeetsPolicy(cfg.AdminPassword) {
+		return errors.New("ADMIN_PASSWORD no cumple la política: " + password.PolicyMessage)
+	}
+	hash, err := hasher.Hash(cfg.AdminPassword)
+	if err != nil {
+		return err
+	}
+	userID, err := q.InsertSeedUser(ctx, db.InsertSeedUserParams{
+		FirstName:    cfg.AdminFirstName,
+		LastName:     cfg.AdminLastName,
+		Email:        cfg.AdminEmail,
+		PasswordHash: hash,
+	})
+	if err != nil {
+		return fmt.Errorf("creando usuario ADMIN: %w", err)
+	}
+	if err := q.AssignRole(ctx, db.AssignRoleParams{UserID: userID, RoleID: adminRoleID}); err != nil {
+		return fmt.Errorf("asignando rol ADMIN: %w", err)
+	}
+	// Solo el id: ni la contraseña ni el correo van a los logs.
+	log.Info("usuario ADMIN inicial creado", "user_id", userID)
+	return nil
+}

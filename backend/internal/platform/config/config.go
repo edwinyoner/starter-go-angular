@@ -31,6 +31,7 @@ type Config struct {
 	Database DatabaseConfig
 	Log      LogConfig
 	Auth     AuthConfig
+	Seed     SeedConfig
 }
 
 // AppConfig contiene datos generales y de marca, configurables por cliente.
@@ -64,6 +65,15 @@ type AuthConfig struct {
 	RefreshTTL         time.Duration // vida de la sesión sin "recordarme"
 	RefreshRememberTTL time.Duration // vida de la sesión con "recordarme"
 	BcryptCost         int
+}
+
+// SeedConfig son los datos del ADMIN inicial. Solo se usan si ese correo no
+// existe todavía; nunca sobrescriben una cuenta existente.
+type SeedConfig struct {
+	AdminEmail     string
+	AdminPassword  string
+	AdminFirstName string
+	AdminLastName  string
 }
 
 // LogConfig controla el nivel de logs.
@@ -125,6 +135,12 @@ func Load() (Config, error) {
 			RefreshTTL:         p.duration("JWT_REFRESH_TTL", 7*24*time.Hour),
 			RefreshRememberTTL: p.duration("JWT_REFRESH_REMEMBER_TTL", 30*24*time.Hour),
 			BcryptCost:         p.int("BCRYPT_COST", 12),
+		},
+		Seed: SeedConfig{
+			AdminEmail:     strings.ToLower(p.str("ADMIN_EMAIL", "")),
+			AdminPassword:  os.Getenv("ADMIN_PASSWORD"), // sin recortar: los espacios cuentan
+			AdminFirstName: p.str("ADMIN_FIRST_NAME", "Admin"),
+			AdminLastName:  p.str("ADMIN_LAST_NAME", "Sistema"),
 		},
 	}
 
