@@ -37,6 +37,7 @@ func (h *Handler) RegisterRoutes(api *gin.RouterGroup) {
 	g.POST("", authz.Require(permissions.UsersCreate), h.create)
 	g.DELETE("/:id", authz.Require(permissions.UsersDelete), h.delete)
 	g.POST("/:id/restore", authz.Require(permissions.UsersRestore), h.restore)
+	g.POST("/:id/resend-credentials", authz.Require(permissions.UsersUpdate), h.resendCredentials)
 	g.PUT("/:id/picture", h.setPicture)       // users.update, o el propio usuario
 	g.DELETE("/:id/picture", h.removePicture) // users.update, o el propio usuario
 
@@ -75,6 +76,10 @@ type profileRequest struct {
 	FirstName   string  `json:"firstName" binding:"required"`
 	LastName    string  `json:"lastName" binding:"required"`
 	PhoneNumber *string `json:"phoneNumber"`
+}
+
+type resendCredentialsRequest struct {
+	Password string `json:"password" binding:"required,max=72"`
 }
 
 type changePasswordRequest struct {
@@ -312,6 +317,25 @@ func (h *Handler) delete(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, messageResponse{Message: "Usuario eliminado exitosamente"})
+}
+
+// resendCredentials: la contraseña la elige el administrador (como en
+// auth-service) y viaja solo en el correo; nunca se registra en logs.
+func (h *Handler) resendCredentials(c *gin.Context) {
+	id, ok := pathID(c)
+	if !ok {
+		return
+	}
+	var req resendCredentialsRequest
+	if !httpx.BindJSON(c, &req) {
+		return
+	}
+	actor, _ := authz.FromContext(c)
+	if err := h.svc.ResendCredentials(c.Request.Context(), actor, id, req.Password); err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, messageResponse{Message: "Credenciales enviadas exitosamente por correo"})
 }
 
 func (h *Handler) restore(c *gin.Context) {

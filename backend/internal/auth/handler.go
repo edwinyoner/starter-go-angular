@@ -15,12 +15,14 @@ import (
 type Handler struct {
 	svc        *Service
 	pictureURL func(*string) *string // clave de la foto -> URL pública
+	loginLimit gin.HandlerFunc       // límite de intentos de login por IP
 }
 
 // pictureURL convierte la foto guardada en URL pública (lo resuelve el
-// almacenamiento; auth no sabe dónde viven los archivos).
-func NewHandler(svc *Service, pictureURL func(*string) *string) *Handler {
-	return &Handler{svc: svc, pictureURL: pictureURL}
+// almacenamiento; auth no sabe dónde viven los archivos). loginLimit frena
+// los intentos de adivinar contraseñas por fuerza bruta.
+func NewHandler(svc *Service, pictureURL func(*string) *string, loginLimit gin.HandlerFunc) *Handler {
+	return &Handler{svc: svc, pictureURL: pictureURL, loginLimit: loginLimit}
 }
 
 // RegisterRoutes monta las rutas públicas de autenticación en /api/v1/auth.
@@ -28,7 +30,7 @@ func NewHandler(svc *Service, pictureURL func(*string) *string) *Handler {
 // se autorizan con el refresh token del cuerpo.
 func (h *Handler) RegisterRoutes(api *gin.RouterGroup) {
 	g := api.Group("/auth", noStore)
-	g.POST("/login", h.login)
+	g.POST("/login", h.loginLimit, h.login)
 	g.GET("/login-roles", h.loginRoles)
 	g.POST("/refresh", h.refresh)
 	g.POST("/logout", h.logout)

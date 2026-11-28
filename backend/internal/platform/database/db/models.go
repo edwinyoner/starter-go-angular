@@ -10,6 +10,21 @@ import (
 	"github.com/google/uuid"
 )
 
+type AccountToken struct {
+	ID        int64
+	Purpose   string
+	UserID    int64
+	Email     string
+	TokenHash string
+	ExpiresAt time.Time
+	UsedAt    *time.Time
+	RevokedAt *time.Time
+	CreatedAt time.Time
+	CreatedBy *int64
+	IpAddress *string
+	UserAgent *string
+}
+
 type Permission struct {
 	ID          int64
 	Name        string
@@ -68,6 +83,7 @@ type User struct {
 	UpdatedBy         *int64
 	DeletedAt         *time.Time
 	DeletedBy         *int64
+	DisabledAt        *time.Time
 }
 
 type UserRole struct {

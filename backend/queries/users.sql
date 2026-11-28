@@ -42,6 +42,11 @@ UPDATE users
 SET first_name = sqlc.arg(first_name), last_name = sqlc.arg(last_name), email = sqlc.arg(email),
     phone_number = sqlc.arg(phone_number), profile_picture = sqlc.arg(profile_picture),
     status = sqlc.arg(status), email_verified = sqlc.arg(email_verified),
+    -- En SET, "status" es el valor ANTERIOR: se marca la fecha solo al pasar
+    -- de activo a inactivo, y se limpia al reactivar.
+    disabled_at = CASE WHEN sqlc.arg(status)::boolean THEN NULL
+                       WHEN status THEN now()
+                       ELSE disabled_at END,
     email_changed_at = sqlc.arg(email_changed_at), updated_by = sqlc.arg(actor_id)
 WHERE id = sqlc.arg(id);
 
@@ -65,7 +70,7 @@ WHERE id = sqlc.arg(id);
 
 -- name: RestoreUser :exec
 UPDATE users
-SET deleted_at = NULL, deleted_by = NULL, status = true, updated_by = sqlc.arg(actor_id)
+SET deleted_at = NULL, deleted_by = NULL, status = true, disabled_at = NULL, updated_by = sqlc.arg(actor_id)
 WHERE id = sqlc.arg(id);
 
 -- name: UpdateUserPicture :exec

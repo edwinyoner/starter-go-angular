@@ -75,7 +75,7 @@ func (q *Queries) FindUserByEmail(ctx context.Context, email string) (FindUserBy
 
 const getUser = `-- name: GetUser :one
 
-SELECT id, first_name, last_name, email, password_hash, phone_number, profile_picture, status, email_verified, password_changed_at, email_changed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM users WHERE id = $1
+SELECT id, first_name, last_name, email, password_hash, phone_number, profile_picture, status, email_verified, password_changed_at, email_changed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, disabled_at FROM users WHERE id = $1
 `
 
 // Consultas del módulo users. La lista paginada con filtros y orden se arma
@@ -102,12 +102,13 @@ func (q *Queries) GetUser(ctx context.Context, id int64) (User, error) {
 		&i.UpdatedBy,
 		&i.DeletedAt,
 		&i.DeletedBy,
+		&i.DisabledAt,
 	)
 	return i, err
 }
 
 const getUserForUpdate = `-- name: GetUserForUpdate :one
-SELECT id, first_name, last_name, email, password_hash, phone_number, profile_picture, status, email_verified, password_changed_at, email_changed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM users WHERE id = $1 FOR UPDATE
+SELECT id, first_name, last_name, email, password_hash, phone_number, profile_picture, status, email_verified, password_changed_at, email_changed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, disabled_at FROM users WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) GetUserForUpdate(ctx context.Context, id int64) (User, error) {
@@ -131,6 +132,7 @@ func (q *Queries) GetUserForUpdate(ctx context.Context, id int64) (User, error) 
 		&i.UpdatedBy,
 		&i.DeletedAt,
 		&i.DeletedBy,
+		&i.DisabledAt,
 	)
 	return i, err
 }
@@ -228,7 +230,7 @@ func (q *Queries) ListRolesOfUsers(ctx context.Context, userIds []int64) ([]List
 
 const restoreUser = `-- name: RestoreUser :exec
 UPDATE users
-SET deleted_at = NULL, deleted_by = NULL, status = true, updated_by = $1
+SET deleted_at = NULL, deleted_by = NULL, status = true, disabled_at = NULL, updated_by = $1
 WHERE id = $2
 `
 
@@ -263,6 +265,11 @@ UPDATE users
 SET first_name = $1, last_name = $2, email = $3,
     phone_number = $4, profile_picture = $5,
     status = $6, email_verified = $7,
+    -- En SET, "status" es el valor ANTERIOR: se marca la fecha solo al pasar
+    -- de activo a inactivo, y se limpia al reactivar.
+    disabled_at = CASE WHEN $6::boolean THEN NULL
+                       WHEN status THEN now()
+                       ELSE disabled_at END,
     email_changed_at = $8, updated_by = $9
 WHERE id = $10
 `

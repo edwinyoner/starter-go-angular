@@ -8,7 +8,9 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -33,12 +35,42 @@ type Config struct {
 	Auth     AuthConfig
 	Seed     SeedConfig
 	Storage  StorageConfig
+	Mail     MailConfig
+	Account  AccountConfig
+	Limits   LimitsConfig
 }
 
 // AppConfig contiene datos generales y de marca, configurables por cliente.
 type AppConfig struct {
-	Name string // nombre visible del sistema (correos, títulos)
-	Env  string // development | production | test
+	Name        string // nombre visible del sistema (correos, títulos)
+	Env         string // development | production | test
+	FrontendURL string // URL del panel: los enlaces de los correos apuntan aquí
+}
+
+// MailConfig controla el envío de correos y su apariencia.
+type MailConfig struct {
+	Driver       string // smtp | log
+	SMTPHost     string
+	SMTPPort     int
+	SMTPUsername string
+	SMTPPassword string
+	SMTPTLS      string // none | starttls | tls
+	From         string
+	FromName     string
+	BrandColor   string // #RRGGBB
+	LogoURL      string // opcional
+}
+
+// AccountConfig controla la vigencia de los enlaces enviados por correo.
+type AccountConfig struct {
+	VerificationTTL time.Duration
+	ResetTTL        time.Duration
+}
+
+// LimitsConfig son los límites por IP de las rutas públicas.
+type LimitsConfig struct {
+	LoginPerMinute    int // intentos de login por minuto
+	EmailPer15Minutes int // solicitudes que envían correo cada 15 minutos
 }
 
 // HTTPConfig controla el servidor HTTP.
@@ -115,8 +147,9 @@ func Load() (Config, error) {
 
 	cfg := Config{
 		App: AppConfig{
-			Name: p.str("APP_NAME", "Starter"),
-			Env:  p.str("APP_ENV", EnvDevelopment),
+			Name:        p.str("APP_NAME", "Starter"),
+			Env:         p.str("APP_ENV", EnvDevelopment),
+			FrontendURL: strings.TrimRight(p.str("FRONTEND_URL", "http://localhost:4200"), "/"),
 		},
 		HTTP: HTTPConfig{
 			Port:            p.int("HTTP_PORT", 8080),
@@ -153,6 +186,29 @@ func Load() (Config, error) {
 			Dir:           p.str("STORAGE_DIR", "storage"),
 			PublicBaseURL: p.str("PUBLIC_BASE_URL", "http://localhost:8080"),
 		},
+		Mail: MailConfig{
+			Driver:       strings.ToLower(p.str("MAIL_DRIVER", "smtp")),
+			SMTPHost:     p.str("SMTP_HOST", "localhost"),
+			SMTPPort:     p.int("SMTP_PORT", 1025),
+			SMTPUsername: p.str("SMTP_USERNAME", ""),
+			SMTPPassword: os.Getenv("SMTP_PASSWORD"),
+			SMTPTLS:      strings.ToLower(p.str("SMTP_TLS", "none")),
+			From:         p.str("MAIL_FROM", "no-reply@example.com"),
+			FromName:     p.str("MAIL_FROM_NAME", ""),
+			BrandColor:   p.str("BRAND_COLOR", "#0B1F3A"),
+			LogoURL:      p.str("BRAND_LOGO_URL", ""),
+		},
+		Account: AccountConfig{
+			VerificationTTL: p.duration("EMAIL_VERIFICATION_TTL", 24*time.Hour),
+			ResetTTL:        p.duration("PASSWORD_RESET_TTL", time.Hour),
+		},
+		Limits: LimitsConfig{
+			LoginPerMinute:    p.int("RATE_LIMIT_LOGIN_PER_MINUTE", 10),
+			EmailPer15Minutes: p.int("RATE_LIMIT_EMAIL_PER_15M", 5),
+		},
+	}
+	if cfg.Mail.FromName == "" {
+		cfg.Mail.FromName = cfg.App.Name
 	}
 
 	switch cfg.App.Env {
@@ -177,6 +233,16 @@ func Load() (Config, error) {
 	if cfg.Auth.BcryptCost < 10 || cfg.Auth.BcryptCost > 14 {
 		errs = append(errs, errors.New("BCRYPT_COST debe estar entre 10 y 14"))
 	}
+	errs = append(errs, validateMail(cfg)...)
+	if !isHTTPURL(cfg.App.FrontendURL) {
+		errs = append(errs, errors.New("FRONTEND_URL debe ser una URL http(s), p. ej. https://panel.cliente.com"))
+	}
+	if cfg.Account.VerificationTTL <= 0 || cfg.Account.ResetTTL <= 0 {
+		errs = append(errs, errors.New("EMAIL_VERIFICATION_TTL y PASSWORD_RESET_TTL deben ser mayores que cero"))
+	}
+	if cfg.Limits.LoginPerMinute < 1 || cfg.Limits.EmailPer15Minutes < 1 {
+		errs = append(errs, errors.New("RATE_LIMIT_LOGIN_PER_MINUTE y RATE_LIMIT_EMAIL_PER_15M deben ser al menos 1"))
+	}
 	if cfg.Database.MinConns > cfg.Database.MaxConns {
 		errs = append(errs, errors.New("DATABASE_MIN_CONNS no puede ser mayor que DATABASE_MAX_CONNS"))
 	}
@@ -185,6 +251,48 @@ func Load() (Config, error) {
 		return Config{}, fmt.Errorf("configuración inválida: %w", errors.Join(errs...))
 	}
 	return cfg, nil
+}
+
+var hexColor = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
+
+// validateMail revisa la configuración de correo.
+//
+// En producción se exige SMTP real y cifrado: con MAIL_DRIVER=log nadie
+// recibiría los enlaces de verificación, y sin TLS la contraseña del SMTP y
+// los enlaces de un solo uso viajarían en claro.
+func validateMail(cfg Config) []error {
+	var errs []error
+	m := cfg.Mail
+	switch m.Driver {
+	case "smtp", "log":
+	default:
+		errs = append(errs, errors.New("MAIL_DRIVER debe ser smtp o log"))
+	}
+	switch m.SMTPTLS {
+	case "none", "starttls", "tls":
+	default:
+		errs = append(errs, errors.New("SMTP_TLS debe ser none, starttls o tls"))
+	}
+	if !hexColor.MatchString(m.BrandColor) {
+		errs = append(errs, errors.New("BRAND_COLOR debe tener el formato #RRGGBB"))
+	}
+	if m.LogoURL != "" && !isHTTPURL(m.LogoURL) {
+		errs = append(errs, errors.New("BRAND_LOGO_URL debe ser una URL http(s)"))
+	}
+	if cfg.IsProduction() {
+		if m.Driver != "smtp" {
+			errs = append(errs, errors.New("en producción MAIL_DRIVER debe ser smtp"))
+		}
+		if m.SMTPTLS == "none" && m.SMTPHost != "localhost" && m.SMTPHost != "127.0.0.1" {
+			errs = append(errs, errors.New("en producción SMTP_TLS debe ser starttls o tls"))
+		}
+	}
+	return errs
+}
+
+func isHTTPURL(s string) bool {
+	u, err := url.Parse(s)
+	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != ""
 }
 
 // parser acumula errores de conversión en lugar de cortar en el primero.

@@ -6,6 +6,7 @@ package db
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -15,14 +16,18 @@ type Querier interface {
 	// Usuarios vigentes y activos con el rol ADMIN (activo). Si es 0, nadie podría
 	// administrar el sistema.
 	CountActiveAdmins(ctx context.Context, roleID int64) (int64, error)
+	CountRecentAccountTokens(ctx context.Context, arg CountRecentAccountTokensParams) (int64, error)
 	CountUsersByRoles(ctx context.Context, roleIds []int64) ([]CountUsersByRolesRow, error)
 	// Solo usuarios vigentes: los de la papelera no impiden eliminar un rol.
 	CountUsersWithRole(ctx context.Context, roleID int64) (int64, error)
 	DeleteRolePermissions(ctx context.Context, roleID int64) error
+	DeleteStaleAccountTokens(ctx context.Context, before time.Time) (int64, error)
 	// Limpieza periódica: borra tokens vencidos o revocados hace más de un día.
 	DeleteStaleRefreshTokens(ctx context.Context) (int64, error)
 	DeleteUserRoles(ctx context.Context, userID int64) error
 	EnsureSystemRole(ctx context.Context, arg EnsureSystemRoleParams) (int64, error)
+	// Solo usuarios vigentes: a uno en la papelera no se le envía nada.
+	FindAccountUserByEmail(ctx context.Context, email string) (FindAccountUserByEmailRow, error)
 	// Incluye eliminados: la unicidad del nombre también los cubre.
 	FindRoleIDByName(ctx context.Context, name string) (FindRoleIDByNameRow, error)
 	// FOR SHARE: mientras se asignan, nadie puede desactivar ni eliminar estos
@@ -32,6 +37,11 @@ type Querier interface {
 	FindUserByEmail(ctx context.Context, email string) (FindUserByEmailRow, error)
 	// Incluye eliminados, por la regla de unicidad de correo.
 	FindUserIDByEmail(ctx context.Context, lower string) (int64, error)
+	// FOR UPDATE: si el enlace se abre dos veces a la vez, solo una gana.
+	GetAccountTokenForUpdate(ctx context.Context, arg GetAccountTokenForUpdateParams) (AccountToken, error)
+	// Consultas del módulo account: verificación de correo y recuperación de contraseña.
+	GetAccountUser(ctx context.Context, id int64) (GetAccountUserRow, error)
+	GetAccountUserForUpdate(ctx context.Context, id int64) (GetAccountUserForUpdateRow, error)
 	GetAssignedActiveRole(ctx context.Context, arg GetAssignedActiveRoleParams) (GetAssignedActiveRoleRow, error)
 	GetAssignedActiveRoleByName(ctx context.Context, arg GetAssignedActiveRoleByNameParams) (GetAssignedActiveRoleByNameRow, error)
 	// Si el login no elige rol, se usa el primero asignado (por antigüedad), como auth-service.
@@ -63,11 +73,12 @@ type Querier interface {
 	GetUserForUpdate(ctx context.Context, id int64) (User, error)
 	// ADMIN siempre tiene todos los permisos, incluidos los de módulos nuevos.
 	GrantAllPermissions(ctx context.Context, roleID int64) error
+	InsertAccountToken(ctx context.Context, arg InsertAccountTokenParams) error
 	InsertRefreshToken(ctx context.Context, arg InsertRefreshTokenParams) (int64, error)
 	InsertRole(ctx context.Context, arg InsertRoleParams) (int64, error)
 	InsertRolePermissions(ctx context.Context, arg InsertRolePermissionsParams) error
-	// El ADMIN inicial nace activo y con el correo verificado: quien despliega
-	// define ese correo en el entorno, y así el primer arranque no depende de SMTP.
+	// El ADMIN inicial nace activo y SIN verificar, como en auth-service: al
+	// arrancar recibe el correo de verificación y debe confirmarlo para entrar.
 	InsertSeedUser(ctx context.Context, arg InsertSeedUserParams) (int64, error)
 	InsertUser(ctx context.Context, arg InsertUserParams) (int64, error)
 	InsertUserRoles(ctx context.Context, arg InsertUserRolesParams) error
@@ -84,9 +95,14 @@ type Querier interface {
 	ListRolePermissionNames(ctx context.Context, roleID int64) ([]string, error)
 	// Roles de varios usuarios en una sola consulta (evita N+1 en las listas).
 	ListRolesOfUsers(ctx context.Context, userIds []int64) ([]ListRolesOfUsersRow, error)
+	MarkAccountTokenUsed(ctx context.Context, id int64) error
+	// Verificar activa la cuenta SOLO si un administrador no la desactivó.
+	MarkEmailVerified(ctx context.Context, id int64) error
 	MarkRefreshTokenRotated(ctx context.Context, arg MarkRefreshTokenRotatedParams) error
 	RestoreRole(ctx context.Context, arg RestoreRoleParams) error
 	RestoreUser(ctx context.Context, arg RestoreUserParams) error
+	// Al emitir un enlace nuevo, los anteriores pendientes dejan de servir.
+	RevokePendingAccountTokens(ctx context.Context, arg RevokePendingAccountTokensParams) error
 	RevokeRefreshTokenFamily(ctx context.Context, familyID uuid.UUID) error
 	// Cierra todas las sesiones de un usuario (cambio de contraseña, correo, estado...).
 	RevokeUserRefreshTokens(ctx context.Context, userID int64) error

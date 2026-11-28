@@ -28,8 +28,14 @@ type Hasher interface {
 }
 
 // Run ejecuta todo en una sola transacción: o queda completo o no queda nada.
-func Run(ctx context.Context, pool *pgxpool.Pool, cfg config.SeedConfig, hasher Hasher, log *slog.Logger) error {
-	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+//
+// Devuelve el id del ADMIN inicial si se acaba de crear (0 si ya existía).
+// El correo de verificación lo envía quien llama, DESPUÉS de confirmar la
+// transacción: enviarlo dentro arriesgaría un enlace a una cuenta que al
+// final no se guardó.
+func Run(ctx context.Context, pool *pgxpool.Pool, cfg config.SeedConfig, hasher Hasher, log *slog.Logger) (int64, error) {
+	var createdAdminID int64
+	err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
 		q := db.New(tx)
 
 		// 1. Permisos del catálogo (agrega los nuevos, actualiza descripciones).
@@ -51,27 +57,31 @@ func Run(ctx context.Context, pool *pgxpool.Pool, cfg config.SeedConfig, hasher 
 		}
 
 		// 3. Usuario ADMIN inicial.
-		if err := seedAdminUser(ctx, q, adminRoleID, cfg, hasher, log); err != nil {
+		if createdAdminID, err = seedAdminUser(ctx, q, adminRoleID, cfg, hasher, log); err != nil {
 			return err
 		}
 
 		log.Info("datos base sincronizados", "permisos", len(permissions.Catalog))
 		return nil
 	})
+	if err != nil {
+		return 0, err
+	}
+	return createdAdminID, nil
 }
 
-func seedAdminUser(ctx context.Context, q *db.Queries, adminRoleID int64, cfg config.SeedConfig, hasher Hasher, log *slog.Logger) error {
+func seedAdminUser(ctx context.Context, q *db.Queries, adminRoleID int64, cfg config.SeedConfig, hasher Hasher, log *slog.Logger) (int64, error) {
 	if cfg.AdminEmail == "" {
 		// Sin correo configurado solo se exige que ya exista algún ADMIN activo;
 		// si no, nadie podría entrar a administrar el sistema.
 		n, err := q.CountActiveAdmins(ctx, adminRoleID)
 		if err != nil {
-			return fmt.Errorf("contando administradores: %w", err)
+			return 0, fmt.Errorf("contando administradores: %w", err)
 		}
 		if n == 0 {
-			return errors.New("no existe ningún usuario ADMIN activo: define ADMIN_EMAIL y ADMIN_PASSWORD en .env")
+			return 0, errors.New("no existe ningún usuario ADMIN activo: define ADMIN_EMAIL y ADMIN_PASSWORD en .env")
 		}
-		return nil
+		return 0, nil
 	}
 
 	_, err := q.FindUserIDByEmail(ctx, cfg.AdminEmail)
@@ -79,21 +89,21 @@ func seedAdminUser(ctx context.Context, q *db.Queries, adminRoleID int64, cfg co
 		// Ya existe (incluso en la papelera): no se toca. La contraseña del
 		// entorno solo sirve para el primer arranque.
 		log.Debug("el usuario ADMIN inicial ya existe; no se modifica")
-		return nil
+		return 0, nil
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
-		return fmt.Errorf("buscando usuario ADMIN: %w", err)
+		return 0, fmt.Errorf("buscando usuario ADMIN: %w", err)
 	}
 
 	if _, err := mail.ParseAddress(cfg.AdminEmail); err != nil {
-		return errors.New("ADMIN_EMAIL no tiene un formato de correo válido")
+		return 0, errors.New("ADMIN_EMAIL no tiene un formato de correo válido")
 	}
 	if !password.MeetsPolicy(cfg.AdminPassword) {
-		return errors.New("ADMIN_PASSWORD no cumple la política: " + password.PolicyMessage)
+		return 0, errors.New("ADMIN_PASSWORD no cumple la política: " + password.PolicyMessage)
 	}
 	hash, err := hasher.Hash(cfg.AdminPassword)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	userID, err := q.InsertSeedUser(ctx, db.InsertSeedUserParams{
 		FirstName:    cfg.AdminFirstName,
@@ -102,12 +112,12 @@ func seedAdminUser(ctx context.Context, q *db.Queries, adminRoleID int64, cfg co
 		PasswordHash: hash,
 	})
 	if err != nil {
-		return fmt.Errorf("creando usuario ADMIN: %w", err)
+		return 0, fmt.Errorf("creando usuario ADMIN: %w", err)
 	}
 	if err := q.AssignRole(ctx, db.AssignRoleParams{UserID: userID, RoleID: adminRoleID}); err != nil {
-		return fmt.Errorf("asignando rol ADMIN: %w", err)
+		return 0, fmt.Errorf("asignando rol ADMIN: %w", err)
 	}
 	// Solo el id: ni la contraseña ni el correo van a los logs.
-	log.Info("usuario ADMIN inicial creado", "user_id", userID)
-	return nil
+	log.Info("usuario ADMIN inicial creado; debe verificar su correo", "user_id", userID)
+	return userID, nil
 }

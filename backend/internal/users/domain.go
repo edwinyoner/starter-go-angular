@@ -122,6 +122,15 @@ func (u User) EnsureEmailCanBeChangedBy(a Actor) error {
 	return u.ensureAdminManagedByAdmin(a)
 }
 
+// EnsureCredentialsCanBeResetBy: la contraseña propia se cambia desde Mi
+// perfil (pide la actual); la de un ADMIN solo la reinicia un ADMIN activo.
+func (u User) EnsureCredentialsCanBeResetBy(a Actor) error {
+	if err := u.ensureNotSelf(a, "Para cambiar tu propia contraseña usa Mi perfil"); err != nil {
+		return err
+	}
+	return u.ensureAdminManagedByAdmin(a)
+}
+
 // EnsureRolesCanBeChangedBy: nadie cambia sus propios roles (podría darse
 // más poder), y el ADMIN se protege igual que en el resto de operaciones.
 func (u User) EnsureRolesCanBeChangedBy(a Actor, newRoles []RoleRef) error {

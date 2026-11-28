@@ -11,6 +11,7 @@ import (
 
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/apperr"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/imaging"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/mail"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/pagination"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/password"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/storage"
@@ -28,6 +29,26 @@ type FileStore interface {
 	Delete(ctx context.Context, key string) error
 }
 
+// Mailer son los correos que envía este módulo (implementado por notify).
+// Los que devuelven error se esperan; los demás son avisos en segundo plano.
+type Mailer interface {
+	WelcomeWithCredentials(ctx context.Context, to mail.Recipient, password string, roles []string, link string, ttl time.Duration) error
+	NewCredentials(ctx context.Context, to mail.Recipient, password, loginURL string) error
+	PasswordChanged(to mail.Recipient, at time.Time)
+	EmailChanged(oldAddress mail.Recipient)
+	AccountActivated(to mail.Recipient, loginURL string)
+	AccountDeactivated(to mail.Recipient)
+	RolesChanged(to mail.Recipient, roles []string)
+}
+
+// Verifier emite enlaces de verificación (implementado por el módulo account).
+type Verifier interface {
+	IssueVerificationLink(ctx context.Context, userID int64, actorID *int64) (string, error)
+	SendVerification(ctx context.Context, userID int64, actorID *int64) error
+	VerificationTTL() time.Duration
+	LoginURL() string
+}
+
 // Sessions cierra las sesiones de un usuario (implementado por el módulo auth).
 // Interfaz en lugar de importar auth: users no depende de cómo se manejan los tokens.
 type Sessions interface {
@@ -39,12 +60,39 @@ type Service struct {
 	hasher   PasswordHasher
 	sessions Sessions
 	files    FileStore
+	mailer   Mailer
+	verifier Verifier
 	log      *slog.Logger
 	now      func() time.Time
 }
 
-func NewService(repo Repository, hasher PasswordHasher, sessions Sessions, files FileStore, log *slog.Logger) *Service {
-	return &Service{repo: repo, hasher: hasher, sessions: sessions, files: files, log: log, now: time.Now}
+// Deps agrupa las dependencias: con siete, un constructor posicional sería
+// fácil de llamar con dos argumentos del mismo tipo intercambiados.
+type Deps struct {
+	Repo     Repository
+	Hasher   PasswordHasher
+	Sessions Sessions
+	Files    FileStore
+	Mailer   Mailer
+	Verifier Verifier
+	Log      *slog.Logger
+}
+
+func NewService(d Deps) *Service {
+	return &Service{repo: d.Repo, hasher: d.Hasher, sessions: d.Sessions, files: d.Files,
+		mailer: d.Mailer, verifier: d.Verifier, log: d.Log, now: time.Now}
+}
+
+func recipient(u User) mail.Recipient {
+	return mail.Recipient{UserID: u.ID, Email: u.Email, Name: u.FirstName}
+}
+
+func roleNames(roles []RoleRef) []string {
+	names := make([]string, len(roles))
+	for i, r := range roles {
+		names[i] = r.Name
+	}
+	return names
 }
 
 // CreateInput son los datos del formulario de alta.
@@ -92,8 +140,9 @@ func (s *Service) Get(ctx context.Context, id int64) (User, error) {
 }
 
 // Create da de alta un usuario. Nace inactivo y sin verificar, como en
-// auth-service: se activa al verificar el correo que recibe con sus
-// credenciales (reenvío de credenciales, fase 3c).
+// auth-service. No se envía correo aquí: el administrador decide cuándo
+// mandar las credenciales (ResendCredentials), y ese correo trae el enlace
+// de verificación que activa la cuenta.
 func (s *Service) Create(ctx context.Context, actor Actor, in CreateInput) (User, error) {
 	u, err := buildNewUser(in)
 	if err != nil {
@@ -162,7 +211,10 @@ func buildNewUser(in CreateInput) (User, error) {
 // Update aplica los cambios de un administrador (o del propio usuario sobre
 // sus datos básicos). Cada cambio sensible pasa por su regla de dominio.
 func (s *Service) Update(ctx context.Context, actor Actor, id int64, in UpdateInput) (User, error) {
-	var mailboxChanged, deactivated bool
+	var (
+		mailboxChanged, statusChanged, rolesChanged bool
+		before, after                               User
+	)
 	err := s.repo.WithTx(ctx, func(tx Repository) error {
 		u, err := tx.GetForUpdate(ctx, id)
 		if err != nil {
@@ -174,6 +226,7 @@ func (s *Service) Update(ctx context.Context, actor Actor, id int64, in UpdateIn
 		if err := u.EnsureCanBeEditedBy(actor); err != nil {
 			return err
 		}
+		before = u
 
 		if in.FirstName != nil {
 			if u.FirstName, err = NormalizeName("firstName", *in.FirstName); err != nil {
@@ -195,7 +248,7 @@ func (s *Service) Update(ctx context.Context, actor Actor, id int64, in UpdateIn
 				return err
 			}
 			u.Active = *in.Status
-			deactivated = !u.Active
+			statusChanged = true
 		}
 
 		if in.Email != nil {
@@ -232,22 +285,51 @@ func (s *Service) Update(ctx context.Context, actor Actor, id int64, in UpdateIn
 				if err := tx.ReplaceRoles(ctx, u.ID, roleIDs(roles)); err != nil {
 					return err
 				}
+				u.Roles = roles
+				rolesChanged = true
 			}
 		}
 
+		after = u
 		return tx.Update(ctx, u, actor.UserID)
 	})
 	if err != nil {
 		return User{}, err
 	}
-	// Un correo nuevo o una cuenta desactivada cierran sus sesiones.
-	if mailboxChanged || deactivated {
-		s.revokeSessions(ctx, id)
-	}
+	s.afterUpdate(ctx, actor, before, after, mailboxChanged, statusChanged, rolesChanged)
 	return s.repo.Get(ctx, id)
 }
 
+// afterUpdate hace lo que sigue a un cambio ya guardado: cerrar sesiones y
+// avisar por correo. Nada de esto revierte el cambio si falla.
+func (s *Service) afterUpdate(ctx context.Context, actor Actor, before, after User, mailboxChanged, statusChanged, rolesChanged bool) {
+	deactivated := statusChanged && !after.Active
+	// Un correo nuevo o una cuenta desactivada cierran sus sesiones.
+	if mailboxChanged || deactivated {
+		s.revokeSessions(ctx, after.ID)
+	}
+	if mailboxChanged {
+		// El correo nuevo queda sin verificar: se le envía su enlace, y a la
+		// dirección anterior un aviso (por si el cambio no lo hizo su dueño).
+		if err := s.verifier.SendVerification(ctx, after.ID, &actor.UserID); err != nil {
+			s.log.ErrorContext(ctx, "no se pudo enviar la verificación del correo nuevo", "user_id", after.ID, "error", err)
+		}
+		s.mailer.EmailChanged(recipient(before))
+	}
+	switch {
+	case deactivated:
+		s.mailer.AccountDeactivated(recipient(after))
+	case statusChanged && after.EmailVerified:
+		// Sin verificar no podría entrar igual: el aviso llegará al verificar.
+		s.mailer.AccountActivated(recipient(after), s.verifier.LoginURL())
+	}
+	if rolesChanged && !deactivated {
+		s.mailer.RolesChanged(recipient(after), roleNames(after.Roles))
+	}
+}
+
 func (s *Service) Delete(ctx context.Context, actor Actor, id int64) error {
+	var deleted User
 	err := s.repo.WithTx(ctx, func(tx Repository) error {
 		u, err := tx.GetForUpdate(ctx, id)
 		if err != nil {
@@ -259,12 +341,14 @@ func (s *Service) Delete(ctx context.Context, actor Actor, id int64) error {
 		if err := u.EnsureCanBeDeletedBy(actor); err != nil {
 			return err
 		}
+		deleted = u
 		return tx.SoftDelete(ctx, id, actor.UserID)
 	})
 	if err != nil {
 		return err
 	}
 	s.revokeSessions(ctx, id)
+	s.mailer.AccountDeactivated(recipient(deleted))
 	s.log.InfoContext(ctx, "usuario eliminado", "user_id", id, "actor_id", actor.UserID)
 	return nil
 }
@@ -285,7 +369,78 @@ func (s *Service) Restore(ctx context.Context, actor Actor, id int64) (User, err
 	}
 	// Sesiones anteriores a la eliminación no deben revivir al restaurar.
 	s.revokeSessions(ctx, id)
-	return s.repo.Get(ctx, id)
+	u, err := s.repo.Get(ctx, id)
+	if err != nil {
+		return User{}, err
+	}
+	if u.EmailVerified {
+		s.mailer.AccountActivated(recipient(u), s.verifier.LoginURL())
+	}
+	return u, nil
+}
+
+// ResendCredentials asigna una contraseña nueva elegida por el administrador
+// y se la envía por correo, como en auth-service:
+//   - Cuenta sin verificar: correo de bienvenida con la contraseña y un
+//     enlace de verificación NUEVO (el anterior pudo vencer).
+//   - Cuenta verificada: correo con la contraseña nueva.
+//
+// Si el correo no sale, la contraseña anterior se conserva: la transacción se
+// revierte. Sin esto, el usuario quedaría con una contraseña que nadie conoce.
+func (s *Service) ResendCredentials(ctx context.Context, actor Actor, id int64, plain string) error {
+	if !password.MeetsPolicy(plain) {
+		return apperr.InvalidField("password", "%s", password.PolicyMessage)
+	}
+	u, err := s.Get(ctx, id)
+	if err != nil {
+		return err
+	}
+	if err := u.EnsureCredentialsCanBeResetBy(actor); err != nil {
+		return err
+	}
+	hash, err := s.hasher.Hash(plain)
+	if err != nil {
+		return err
+	}
+	// El enlace se emite ANTES de la transacción: insertarlo necesita leer la
+	// fila del usuario (clave foránea), y esa fila la tendremos bloqueada.
+	var link string
+	if !u.EmailVerified {
+		if link, err = s.verifier.IssueVerificationLink(ctx, id, &actor.UserID); err != nil {
+			return err
+		}
+	}
+
+	err = s.repo.WithTx(ctx, func(tx Repository) error {
+		u, err := tx.GetForUpdate(ctx, id)
+		if err != nil {
+			return err
+		}
+		if u.IsDeleted() {
+			return errUserNotFound
+		}
+		if err := u.EnsureCredentialsCanBeResetBy(actor); err != nil {
+			return err
+		}
+		if err := tx.UpdatePassword(ctx, id, hash, actor.UserID); err != nil {
+			return err
+		}
+		if link != "" {
+			err = s.mailer.WelcomeWithCredentials(ctx, recipient(u), plain, roleNames(u.Roles), link, s.verifier.VerificationTTL())
+		} else {
+			err = s.mailer.NewCredentials(ctx, recipient(u), plain, s.verifier.LoginURL())
+		}
+		if err != nil {
+			return apperr.Conflict("No se pudo enviar el correo. La contraseña anterior no se modificó.").WithCode("EMAIL_SEND_FAILED")
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	s.revokeSessions(ctx, id)
+	s.log.InfoContext(ctx, "credenciales reenviadas", "user_id", id, "actor_id", actor.UserID)
+	return nil
 }
 
 // UpdateProfile: el propio usuario cambia solo sus datos personales; correo,
@@ -424,6 +579,7 @@ func (s *Service) ChangePassword(ctx context.Context, actor Actor, current, next
 	}
 	s.revokeSessions(ctx, u.ID)
 	s.log.InfoContext(ctx, "contraseña cambiada", "user_id", u.ID)
+	s.mailer.PasswordChanged(recipient(u), s.now())
 	return nil
 }
 

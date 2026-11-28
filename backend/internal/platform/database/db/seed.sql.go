@@ -86,7 +86,7 @@ func (q *Queries) GrantAllPermissions(ctx context.Context, roleID int64) error {
 
 const insertSeedUser = `-- name: InsertSeedUser :one
 INSERT INTO users (first_name, last_name, email, password_hash, status, email_verified)
-VALUES ($1, $2, lower($3), $4, true, true)
+VALUES ($1, $2, lower($3), $4, true, false)
 RETURNING id
 `
 
@@ -97,8 +97,8 @@ type InsertSeedUserParams struct {
 	PasswordHash string
 }
 
-// El ADMIN inicial nace activo y con el correo verificado: quien despliega
-// define ese correo en el entorno, y así el primer arranque no depende de SMTP.
+// El ADMIN inicial nace activo y SIN verificar, como en auth-service: al
+// arrancar recibe el correo de verificación y debe confirmarlo para entrar.
 func (q *Queries) InsertSeedUser(ctx context.Context, arg InsertSeedUserParams) (int64, error) {
 	row := q.db.QueryRow(ctx, insertSeedUser,
 		arg.FirstName,

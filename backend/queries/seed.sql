@@ -25,10 +25,10 @@ ON CONFLICT DO NOTHING;
 SELECT id FROM users WHERE lower(email) = lower($1);
 
 -- name: InsertSeedUser :one
--- El ADMIN inicial nace activo y con el correo verificado: quien despliega
--- define ese correo en el entorno, y así el primer arranque no depende de SMTP.
+-- El ADMIN inicial nace activo y SIN verificar, como en auth-service: al
+-- arrancar recibe el correo de verificación y debe confirmarlo para entrar.
 INSERT INTO users (first_name, last_name, email, password_hash, status, email_verified)
-VALUES (sqlc.arg(first_name), sqlc.arg(last_name), lower(sqlc.arg(email)), sqlc.arg(password_hash), true, true)
+VALUES (sqlc.arg(first_name), sqlc.arg(last_name), lower(sqlc.arg(email)), sqlc.arg(password_hash), true, false)
 RETURNING id;
 
 -- name: AssignRole :exec
