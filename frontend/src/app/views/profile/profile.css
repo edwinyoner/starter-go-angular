@@ -1,0 +1,60 @@
+.profile {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .profile {
+    grid-template-columns: 1fr;
+  }
+}
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-2);
+}
+.name {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-lg);
+}
+.email {
+  word-break: break-all;
+  font-size: var(--text-sm);
+}
+.badges {
+  justify-content: center;
+  margin-top: var(--space-2);
+}
+
+.modules {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--space-4);
+}
+.module h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-md);
+}
+.module h3 i {
+  color: var(--primary);
+}
+.module ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+}
+.module li i {
+  color: var(--success);
+  margin-right: var(--space-1);
+}

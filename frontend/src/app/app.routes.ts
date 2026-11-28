@@ -124,6 +124,12 @@ export const routes: Routes = [
         },
         'permissions.read',
       ),
+      // Mi perfil: solo pide sesión (cada uno se edita a sí mismo).
+      {
+        path: 'profile',
+        title: 'Mi perfil',
+        loadComponent: () => import('./views/profile/profile').then((m) => m.Profile),
+      },
       {
         path: 'forbidden',
         title: 'Sin permiso',

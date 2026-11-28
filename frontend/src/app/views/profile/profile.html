@@ -1,0 +1,174 @@
+<app-page-header title="Mi perfil" icon="fa-solid fa-id-badge" subtitle="Tus datos, tu foto y tu contraseña." />
+
+@if (user(); as u) {
+  <div class="profile">
+    <!-- Columna izquierda: foto y resumen -->
+    <section class="card card-body summary">
+      <app-picture-editor
+        [src]="u.profilePicture"
+        [name]="u.fullName"
+        [editable]="true"
+        [busy]="pictureBusy()"
+        (upload)="uploadPicture($event)"
+        (remove)="removePicture()"
+        (invalid)="pictureInvalid($event)"
+      />
+      <h2 class="name">{{ u.fullName }}</h2>
+      <span class="text-muted email">{{ u.email }}</span>
+      <div class="row badges">
+        <span class="badge badge-primary"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> {{ activeRole() }}</span>
+        @if (u.emailVerified) {
+          <span class="badge badge-info"><i class="fa-solid fa-envelope-circle-check" aria-hidden="true"></i> Correo verificado</span>
+        }
+      </div>
+    </section>
+
+    <div class="stack">
+      <!-- Datos personales -->
+      <form class="card" [formGroup]="profileForm" (ngSubmit)="saveProfile()" novalidate>
+        <div class="card-header"><h2>Datos personales</h2></div>
+        <div class="card-body stack">
+          @if (profileError()) {
+            <div class="alert alert-danger" role="alert"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> {{ profileError() }}</div>
+          }
+          <div class="grid-2">
+            <div class="field">
+              <label class="label" for="firstName">Nombres <span class="required">*</span></label>
+              <input id="firstName" class="input" formControlName="firstName" autocomplete="given-name" [class.is-invalid]="invalid(profileForm, 'firstName')" />
+              @if (invalid(profileForm, 'firstName')) {
+                <span class="field-error">{{ profileForm.controls.firstName.errors?.['server'] ?? 'Entre 2 y 100 caracteres.' }}</span>
+              }
+            </div>
+            <div class="field">
+              <label class="label" for="lastName">Apellidos <span class="required">*</span></label>
+              <input id="lastName" class="input" formControlName="lastName" autocomplete="family-name" [class.is-invalid]="invalid(profileForm, 'lastName')" />
+              @if (invalid(profileForm, 'lastName')) {
+                <span class="field-error">{{ profileForm.controls.lastName.errors?.['server'] ?? 'Entre 2 y 100 caracteres.' }}</span>
+              }
+            </div>
+            <div class="field">
+              <label class="label" for="email">Correo</label>
+              <input id="email" class="input" [value]="u.email" disabled />
+              <span class="field-hint">Solo un administrador puede cambiarlo.</span>
+            </div>
+            <div class="field">
+              <label class="label" for="phoneNumber">Celular</label>
+              <input id="phoneNumber" class="input" inputmode="numeric" maxlength="9" formControlName="phoneNumber" placeholder="987654321" autocomplete="tel-national" [class.is-invalid]="invalid(profileForm, 'phoneNumber')" />
+              @if (invalid(profileForm, 'phoneNumber')) {
+                <span class="field-error">{{ profileForm.controls.phoneNumber.errors?.['server'] ?? '9 dígitos que empiecen por 9.' }}</span>
+              } @else {
+                <span class="field-hint">Opcional.</span>
+              }
+            </div>
+          </div>
+        </div>
+        <div class="card-footer">
+          <button type="button" class="btn" (click)="resetProfile()" [disabled]="profileForm.pristine || savingProfile()">Descartar</button>
+          <button type="submit" class="btn btn-create" [disabled]="profileForm.pristine || savingProfile()">
+            @if (savingProfile()) {
+              <span class="spinner"></span> Guardando...
+            } @else {
+              <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Guardar datos
+            }
+          </button>
+        </div>
+      </form>
+
+      <!-- Contraseña -->
+      <form class="card" [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate>
+        <div class="card-header"><h2>Cambiar contraseña</h2></div>
+        <div class="card-body stack">
+          <div class="alert alert-info">
+            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+            <span>Al cambiarla se cerrarán tus sesiones en todos los dispositivos, incluida esta.</span>
+          </div>
+          @if (passwordError()) {
+            <div class="alert alert-danger" role="alert"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> {{ passwordError() }}</div>
+          }
+          <div class="field">
+            <label class="label" for="currentPassword">Contraseña actual</label>
+            <app-password-input
+              inputId="currentPassword"
+              autocomplete="current-password"
+              [control]="passwordForm.controls.currentPassword"
+              [invalid]="invalid(passwordForm, 'currentPassword')"
+            />
+            @if (invalid(passwordForm, 'currentPassword')) {
+              <span class="field-error">{{ passwordForm.controls.currentPassword.errors?.['server'] ?? 'Ingresa tu contraseña actual.' }}</span>
+            }
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label class="label" for="newPassword">Nueva contraseña</label>
+              <app-password-input
+                inputId="newPassword"
+                autocomplete="new-password"
+                [control]="passwordForm.controls.newPassword"
+                [invalid]="invalid(passwordForm, 'newPassword')"
+                describedBy="newPassword-help"
+              />
+              <span [class]="invalid(passwordForm, 'newPassword') ? 'field-error' : 'field-hint'" id="newPassword-help">
+                {{ passwordForm.controls.newPassword.errors?.['server'] ?? policy }}
+              </span>
+            </div>
+            <div class="field">
+              <label class="label" for="confirmPassword">Repite la nueva contraseña</label>
+              <app-password-input
+                inputId="confirmPassword"
+                autocomplete="new-password"
+                [control]="passwordForm.controls.confirmPassword"
+                [invalid]="mismatch() || invalid(passwordForm, 'confirmPassword')"
+              />
+              @if (mismatch() || invalid(passwordForm, 'confirmPassword')) {
+                <span class="field-error">{{ passwordForm.controls.confirmPassword.errors?.['server'] ?? 'Las contraseñas no coinciden.' }}</span>
+              }
+            </div>
+          </div>
+        </div>
+        <div class="card-footer">
+          <button type="submit" class="btn btn-create" [disabled]="savingPassword()">
+            @if (savingPassword()) {
+              <span class="spinner"></span> Cambiando...
+            } @else {
+              <i class="fa-solid fa-key" aria-hidden="true"></i> Cambiar contraseña
+            }
+          </button>
+        </div>
+      </form>
+
+      <!-- Roles y permisos (solo lectura) -->
+      <section class="card">
+        <div class="card-header"><h2>Roles y permisos</h2></div>
+        <div class="card-body stack">
+          <div class="row">
+            @for (r of u.roles; track r.id) {
+              <span class="badge" [class.badge-primary]="r.name === activeRole()" [title]="r.description ?? ''">
+                {{ r.name }}
+                @if (r.name === activeRole()) {
+                  (activo)
+                }
+              </span>
+            }
+          </div>
+          @if (u.roles.length > 1) {
+            <span class="field-hint">Para usar otro rol, cierra sesión y elígelo al ingresar.</span>
+          }
+          <div class="modules">
+            @for (g of permissionGroups(); track g.module) {
+              <div class="module">
+                <h3><i [class]="g.icon" aria-hidden="true"></i> {{ g.label }}</h3>
+                <ul>
+                  @for (p of g.permissions; track p.name) {
+                    <li><i class="fa-solid fa-check" aria-hidden="true"></i> {{ label(p) }}</li>
+                  }
+                </ul>
+              </div>
+            } @empty {
+              <span class="text-muted">Tu rol activo no tiene permisos.</span>
+            }
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+}
