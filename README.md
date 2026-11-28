@@ -1,0 +1,197 @@
+# starter-go-angular
+
+Plantilla de Winner Systems para arrancar sistemas a medida: **autenticación,
+usuarios, roles, permisos y un panel administrativo propio**, listos para
+producción. Cada proyecto nuevo de un cliente parte de aquí y se le agregan sus
+módulos de negocio.
+
+- **Backend:** Go + Gin, PostgreSQL (sqlc + pgx), migraciones con golang-migrate, JWT, `log/slog`.
+- **Frontend:** Angular 22 (standalone, signals, TypeScript estricto), CSS puro con modo oscuro, Angular CDK, Font Awesome.
+- **Infraestructura local:** Docker Compose con PostgreSQL y Mailpit (correo de prueba).
+
+## Qué incluye
+
+**Autenticación**
+- Login con JWT: token de acceso corto y refresh con rotación, detección de reuso y revocación.
+- Elección del **rol activo** al ingresar. Los permisos son los del rol activo y se leen en cada petición, así que un cambio se aplica sin volver a entrar.
+- Verificación de correo, recuperación de contraseña, cambio de contraseña y reenvío de credenciales por el administrador.
+- Cierre de sesión con motivo (cuenta desactivada o eliminada, contraseña o correo cambiados, rol quitado, sesión vencida). El panel muestra el mensaje que corresponde.
+- Límites de intentos por IP en login y en los correos públicos.
+
+**Usuarios, roles y permisos**
+- No hay registro público: los usuarios los crea un administrador.
+- Papelera (eliminación lógica y restauración) en usuarios y roles.
+- Roles dinámicos creados desde el panel. ADMIN es rol del sistema: no se renombra, desactiva ni elimina, y siempre tiene todos los permisos.
+- Protecciones:
+  - Nadie cambia su propio estado o roles, ni se elimina a sí mismo.
+  - A un ADMIN solo lo administra quien entró con ADMIN.
+  - Sin ADMIN activo solo se conceden permisos propios (anti-escalada).
+- Permisos de solo lectura, definidos en el código. Las rutas se protegen por **permiso**, nunca por nombre de rol.
+- Foto de perfil (JPG, PNG o WebP hasta 2 MB): se valida el contenido real del archivo, se re-codifica y se le quitan los metadatos EXIF.
+
+**Panel**
+- Dashboard, usuarios, roles, matriz de permisos y mi perfil.
+- Menú, botones y rutas filtrados por permiso, y recalculados en vivo: la sesión se sincroniza cada 10 s y al volver a la pestaña.
+- Listas y detalles que se refrescan solos cada 5 s, con los filtros guardados en la URL.
+- Menú lateral minimizable, modo claro, oscuro o del sistema, y diseño adaptable a celular.
+
+## Estructura
+
+```text
+backend/
+  cmd/api/            arranque de la API
+  cmd/migrate/        migraciones por línea de comandos
+  internal/
+    app/              cableado de módulos (lo usan main y las pruebas de integración)
+    auth/ account/ users/ roles/ permissions/ notify/ seed/
+    platform/         configuración, base de datos, JWT, correo, errores, paginación, archivos...
+  migrations/         SQL de las migraciones (también es el esquema que lee sqlc)
+  queries/            consultas SQL; sqlc genera el código Go en internal/platform/database/db
+frontend/
+  src/app/
+    core/             autenticación, guards, configuración de marca
+    layout/           Shell, menú lateral, barra superior
+    shared/           componentes y utilidades reutilizables
+    views/            una carpeta por pantalla
+  src/styles/         tokens (colores y modo oscuro), base y componentes
+```
+
+Cada módulo del backend es una carpeta con `domain.go` (reglas), `service.go`
+(casos de uso), `repository.go` (acceso a datos) y `handler.go` (HTTP).
+
+## Arranque local
+
+Requisitos: **Go 1.26**, **Node 24** (`nvm use` toma la versión de `.nvmrc`) y **Docker**.
+
+```bash
+# 1. Configuración
+cp .env.example .env
+```
+
+En `.env`, como mínimo:
+
+- `POSTGRES_PASSWORD`, y la misma clave dentro de `DATABASE_URL`.
+- `JWT_SECRET`: generar con `openssl rand -base64 48`.
+- `ADMIN_EMAIL` y `ADMIN_PASSWORD` del administrador inicial (de 8 a 72 caracteres, con mayúscula, minúscula, número y uno de `@$!%*?&`).
+- Si el puerto 5432 está ocupado, cambiar `POSTGRES_PORT` y el puerto de `DATABASE_URL`.
+
+```bash
+# 2. PostgreSQL y Mailpit
+make up
+
+# 3. API en http://localhost:8080 (aplica migraciones y crea permisos y ADMIN al arrancar)
+make run
+
+# 4. Panel en http://localhost:4200 (en otra terminal)
+cd frontend
+nvm use
+npm install
+npm start
+```
+
+**Primer ingreso:** el ADMIN inicial nace sin verificar. Abre Mailpit en
+<http://localhost:8025>, entra al correo de verificación, sigue el enlace e
+ingresa al panel con `ADMIN_EMAIL` y `ADMIN_PASSWORD`.
+
+En desarrollo, `/design-system` muestra todos los componentes del panel en el
+tema actual.
+
+## Comandos
+
+Desde la raíz (`make help` los lista todos):
+
+| Comando | Qué hace |
+|---|---|
+| `make up` / `make down` | Levanta o detiene PostgreSQL y Mailpit (los datos se conservan) |
+| `make run` | API en modo desarrollo |
+| `make build` | Compila la API en `backend/bin/api` |
+| `make test` | Todas las pruebas del backend (las de integración levantan PostgreSQL con Docker) |
+| `make test-unit` | Solo las pruebas unitarias, sin Docker |
+| `make migrate-new name=...` | Crea una migración nueva |
+| `make migrate-up` / `make migrate-down` | Aplica o revierte migraciones |
+| `make sqlc` | Regenera el código Go de las consultas SQL |
+| `make vet` / `make fmt` | Análisis estático y formato |
+
+Frontend (dentro de `frontend/`): `npm start`, `npm run build`, `npm test`.
+
+## Nuevo proyecto de cliente
+
+1. **Repositorio nuevo, sin el historial de la plantilla:**
+   ```bash
+   git clone <url-de-esta-plantilla> proyecto-cliente
+   cd proyecto-cliente
+   rm -rf .git
+   git init
+   ```
+2. **Ruta del módulo Go.** Reemplazar `github.com/edwinyoner/starter-go-angular/backend` por la del proyecto en `go.mod` y en los imports:
+   ```bash
+   cd backend
+   grep -rl 'github.com/edwinyoner/starter-go-angular/backend' --include='*.go' --include=go.mod . \
+     | xargs perl -pi -e 's#github.com/edwinyoner/starter-go-angular/backend#github.com/<cuenta>/<proyecto>/backend#g'
+   go build ./...
+   ```
+3. **Marca del panel:**
+   - `frontend/src/app/core/config/brand.ts`: nombre, iniciales, texto y titular.
+   - `frontend/src/styles/tokens.css`: colores del bloque "Marca", y su versión en modo oscuro.
+   - `frontend/src/index.html`: título inicial de la pestaña.
+4. **Marca de los correos** (en `.env`): `APP_NAME`, `MAIL_FROM`, `MAIL_FROM_NAME`, `BRAND_COLOR` y `BRAND_LOGO_URL`.
+5. **Identificadores:**
+   - `JWT_ISSUER` en `.env`.
+   - `name:` en `docker-compose.yml`, para que el contenedor no choque con otro proyecto.
+   - Titular en `LICENSE`, si corresponde.
+6. **Módulos de negocio:** se agregan con el procedimiento de la sección siguiente.
+
+## Agregar un módulo de negocio
+
+Ejemplo con `productos`:
+
+**Backend**
+1. **Permisos.**
+   - En `internal/permissions/catalog.go`, agregar `productos.read`, `productos.create`, `productos.update` y `productos.delete`, más `productos.restore` si el módulo tiene papelera.
+   - Al reiniciar la API, el seeder los crea y se los concede a ADMIN.
+2. **Tabla:** `make migrate-new name=create_productos` y escribir el SQL `up` y `down`.
+3. **Consultas:** crear `queries/productos.sql` y ejecutar `make sqlc`.
+4. **Código del módulo.**
+   - Crear `internal/productos/` con `domain.go`, `service.go`, `repository.go` y `handler.go`.
+   - Proteger cada ruta con `authz.Require(permissions.ProductosRead)` (y los demás permisos).
+5. **Cableado:** crear el handler en `internal/app/app.go` y pasarlo a `server.NewRouter` (recibe los módulos como lista).
+6. **Pruebas:** agregar las de integración en `internal/app/productos_test.go`.
+
+**Frontend**
+1. **Pantallas:** `src/app/views/productos/` con su API (`productos.api.ts`), lista, detalle y formulario.
+   - Las de usuarios y roles sirven de modelo: `liveQuery` para el refresco, filtros en la URL, `ConfirmService` y `ToastService`.
+2. **Rutas:** en `src/app/app.routes.ts`, envolver cada una con `withPermissions(ruta, 'productos.read')`.
+3. **Menú:** agregar la opción en `src/app/layout/nav.ts` con sus permisos.
+4. **Matriz de permisos:** agregar nombre e ícono del módulo en `src/app/views/permissions/permission-groups.ts`. Si se omite, igual aparece, con un nombre genérico.
+
+Convenciones del panel:
+- **Botones según la acción:** verde para crear, guardar y restaurar; rojo para eliminar; naranja para editar; azul claro para ver.
+- **Colores:** siempre mediante variables de `tokens.css`, nunca fijos, para que el modo oscuro funcione.
+
+## Pruebas
+
+- **Backend:**
+  - Unitarias de dominio y plataforma.
+  - Integración de servicios y handlers con testcontainers: una base PostgreSQL real por ejecución y un correo falso en memoria.
+- **Frontend:** Vitest (`npm test`) para el interceptor, los guards, el refresco en vivo, el selector de permisos y la agrupación de permisos.
+
+## Producción
+
+- `APP_ENV=production`. La API se niega a arrancar si:
+  - `JWT_SECRET` es el valor de ejemplo;
+  - `MAIL_DRIVER` no es `smtp`;
+  - el correo sale sin TLS hacia un servidor remoto.
+- **Secretos** (`JWT_SECRET`, `POSTGRES_PASSWORD`, `SMTP_PASSWORD`, `ADMIN_PASSWORD`): se configuran como variables de entorno del servidor. El `.env` nunca se versiona.
+- **Despliegue del panel:**
+  - El panel se compila con `npm run build` y llama a la API en la ruta relativa `/api/v1`.
+  - Se sirve el contenido de `frontend/dist/frontend/browser` y se redirige `/api/` y `/uploads/` a la API, en el mismo dominio.
+  - `CORS_ALLOWED_ORIGINS`, `FRONTEND_URL` y `PUBLIC_BASE_URL` deben apuntar a ese dominio.
+- **`STORAGE_DIR`:** debe ser una carpeta persistente, porque ahí se guardan las fotos de perfil.
+- **Proxy y límites de intentos:** la API no confía en encabezados de proxy (`X-Forwarded-For`) para saber la IP del cliente.
+  - Detrás de un proxy inverso, todos los clientes compartirían la IP del proxy y los límites de intentos serían globales.
+  - En ese caso, declarar el proxy como de confianza en `internal/platform/server/server.go` (`SetTrustedProxies`).
+- **Varias instancias:** los límites de intentos se guardan en memoria. Con varias instancias de la API, cada una cuenta por separado.
+
+## Licencia
+
+MIT. Ver [LICENSE](LICENSE).
