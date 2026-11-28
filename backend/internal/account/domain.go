@@ -55,7 +55,7 @@ type Token struct {
 	RevokedAt *time.Time
 }
 
-// Errores de enlace. Códigos HTTP según CLAUDE.md: usado = 409; inválido o
+// Errores de enlace. Códigos HTTP acordados: usado = 409; inválido o
 // vencido = 400. No se usa 401: el panel lo interpretaría como "sesión
 // expirada" y mandaría al login (el mismo problema que corrigió auth-service).
 var (
