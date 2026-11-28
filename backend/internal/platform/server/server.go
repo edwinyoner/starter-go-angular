@@ -38,10 +38,15 @@ func NewRouter(cfg config.Config, log *slog.Logger, db *pgxpool.Pool, modules ..
 	// en texto plano; aquí se usan los nuestros con slog y formato JSON uniforme.
 	r := gin.New()
 	r.HandleMethodNotAllowed = true
-	// Sin proxies de confianza por defecto: ClientIP() usa la IP real de la
-	// conexión y no una cabecera X-Forwarded-For que el cliente podría falsear.
-	// Si se despliega detrás de un balanceador, configurar aquí su IP.
-	_ = r.SetTrustedProxies(nil)
+	// Proxies de confianza (TRUSTED_PROXIES). Por defecto ninguno: ClientIP()
+	// usa la IP de la conexión y no un X-Forwarded-For que el cliente podría
+	// falsear. Detrás de nginx o un balanceador hay que declararlo; si no,
+	// todos los clientes comparten la IP del proxy y los límites de intentos
+	// por IP se vuelven globales. La configuración ya validó los valores.
+	if err := r.SetTrustedProxies(trustedOrNone(cfg.HTTP.TrustedProxies)); err != nil {
+		log.Error("TRUSTED_PROXIES inválido: no se confía en ningún proxy", "error", err)
+		_ = r.SetTrustedProxies(nil)
+	}
 
 	r.Use(
 		middleware.RequestID(),
@@ -94,4 +99,12 @@ func NewHTTPServer(cfg config.HTTPConfig, handler http.Handler) *http.Server {
 		IdleTimeout:       60 * time.Second,
 		MaxHeaderBytes:    1 << 20, // 1 MB
 	}
+}
+
+// trustedOrNone: Gin interpreta nil como "ningún proxy de confianza".
+func trustedOrNone(proxies []string) []string {
+	if len(proxies) == 0 {
+		return nil
+	}
+	return proxies
 }

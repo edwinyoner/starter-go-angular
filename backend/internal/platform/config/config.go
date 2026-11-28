@@ -8,6 +8,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net"
 	"net/url"
 	"os"
 	"regexp"
@@ -80,6 +81,10 @@ type HTTPConfig struct {
 	WriteTimeout    time.Duration
 	ShutdownTimeout time.Duration
 	CORSOrigins     []string // orígenes permitidos del frontend
+	// TrustedProxies: IPs o rangos CIDR de los proxies inversos (nginx, balanceador)
+	// de los que se acepta X-Forwarded-For para conocer la IP real del cliente.
+	// Vacío = no se confía en nadie y se usa la IP de la conexión.
+	TrustedProxies []string
 }
 
 // DatabaseConfig controla la conexión a PostgreSQL.
@@ -157,6 +162,7 @@ func Load() (Config, error) {
 			WriteTimeout:    p.duration("HTTP_WRITE_TIMEOUT", 15*time.Second),
 			ShutdownTimeout: p.duration("HTTP_SHUTDOWN_TIMEOUT", 10*time.Second),
 			CORSOrigins:     p.list("CORS_ALLOWED_ORIGINS", []string{"http://localhost:4200"}),
+			TrustedProxies:  p.list("TRUSTED_PROXIES", nil),
 		},
 		Database: DatabaseConfig{
 			URL:              p.required("DATABASE_URL"),
@@ -234,6 +240,7 @@ func Load() (Config, error) {
 		errs = append(errs, errors.New("BCRYPT_COST debe estar entre 10 y 14"))
 	}
 	errs = append(errs, validateMail(cfg)...)
+	errs = append(errs, validateTrustedProxies(cfg.HTTP.TrustedProxies)...)
 	if !isHTTPURL(cfg.App.FrontendURL) {
 		errs = append(errs, errors.New("FRONTEND_URL debe ser una URL http(s), p. ej. https://panel.cliente.com"))
 	}
@@ -285,6 +292,30 @@ func validateMail(cfg Config) []error {
 		}
 		if m.SMTPTLS == "none" && m.SMTPHost != "localhost" && m.SMTPHost != "127.0.0.1" {
 			errs = append(errs, errors.New("en producción SMTP_TLS debe ser starttls o tls"))
+		}
+	}
+	return errs
+}
+
+// validateTrustedProxies exige IPs o rangos CIDR válidos y rechaza los que
+// abarcan todo Internet: confiar en cualquiera permitiría a un cliente
+// inventarse la IP con X-Forwarded-For y saltarse los límites de intentos.
+func validateTrustedProxies(entries []string) []error {
+	var errs []error
+	for _, e := range entries {
+		if ip := net.ParseIP(e); ip != nil {
+			if ip.IsUnspecified() {
+				errs = append(errs, fmt.Errorf("TRUSTED_PROXIES: %q no es la IP de un proxy", e))
+			}
+			continue
+		}
+		_, network, err := net.ParseCIDR(e)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("TRUSTED_PROXIES: %q no es una IP ni un rango CIDR (p. ej. 10.0.0.5 o 10.0.0.0/24)", e))
+			continue
+		}
+		if ones, _ := network.Mask.Size(); ones == 0 {
+			errs = append(errs, fmt.Errorf("TRUSTED_PROXIES: %q confía en todo Internet; indica solo la red de tus proxies", e))
 		}
 	}
 	return errs

@@ -187,9 +187,10 @@ Convenciones del panel:
   - Se sirve el contenido de `frontend/dist/frontend/browser` y se redirige `/api/` y `/uploads/` a la API, en el mismo dominio.
   - `CORS_ALLOWED_ORIGINS`, `FRONTEND_URL` y `PUBLIC_BASE_URL` deben apuntar a ese dominio.
 - **`STORAGE_DIR`:** debe ser una carpeta persistente, porque ahí se guardan las fotos de perfil.
-- **Proxy y límites de intentos:** la API no confía en encabezados de proxy (`X-Forwarded-For`) para saber la IP del cliente.
-  - Detrás de un proxy inverso, todos los clientes compartirían la IP del proxy y los límites de intentos serían globales.
-  - En ese caso, declarar el proxy como de confianza en `internal/platform/server/server.go` (`SetTrustedProxies`).
+- **Detrás de un proxy inverso** (nginx, balanceador), poner su IP o red en `TRUSTED_PROXIES`, por ejemplo `TRUSTED_PROXIES=10.0.0.5` o `10.0.0.0/24`.
+  - Solo a esas IPs se les acepta `X-Forwarded-For` para conocer la IP real del cliente; a cualquier otra se le ignora, así nadie puede inventarse la IP.
+  - Sin esa variable, todos los clientes compartirían la IP del proxy y los límites de intentos serían globales: los fallos de uno bloquearían a todos.
+  - La API no arranca con un valor inválido ni con un rango que abarque todo Internet (`0.0.0.0/0`).
 - **Varias instancias:** los límites de intentos se guardan en memoria. Con varias instancias de la API, cada una cuenta por separado.
 
 ## Licencia

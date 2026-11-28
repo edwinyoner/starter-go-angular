@@ -44,6 +44,10 @@ func TestLoadRejects(t *testing.T) {
 		"producción sin TLS":             {"APP_ENV": "production", "SMTP_HOST": "smtp.cliente.com"},
 		"límite en cero":                 {"RATE_LIMIT_LOGIN_PER_MINUTE": "0"},
 		"duración inválida":              {"JWT_ACCESS_TTL": "media hora"},
+		"proxy que no es IP":             {"TRUSTED_PROXIES": "nginx.local"},
+		"proxy: todo Internet IPv4":      {"TRUSTED_PROXIES": "10.0.0.1, 0.0.0.0/0"},
+		"proxy: todo Internet IPv6":      {"TRUSTED_PROXIES": "::/0"},
+		"proxy: IP sin especificar":      {"TRUSTED_PROXIES": "0.0.0.0"},
 	}
 	for name, vars := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -64,4 +68,12 @@ func TestLoadProductionOK(t *testing.T) {
 	t.Setenv("SMTP_TLS", "starttls")
 	_, err := Load()
 	assert.NoError(t, err)
+}
+
+func TestLoadTrustedProxies(t *testing.T) {
+	base(t)
+	t.Setenv("TRUSTED_PROXIES", " 10.0.0.5 , 172.16.0.0/12,::1")
+	cfg, err := Load()
+	require.NoError(t, err)
+	assert.Equal(t, []string{"10.0.0.5", "172.16.0.0/12", "::1"}, cfg.HTTP.TrustedProxies)
 }
