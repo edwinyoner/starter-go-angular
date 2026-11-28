@@ -1,0 +1,40 @@
+.filters {
+  display: grid;
+  grid-template-columns: minmax(220px, 2fr) repeat(3, minmax(140px, 1fr));
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+@media (max-width: 900px) {
+  .filters {
+    grid-template-columns: 1fr 1fr;
+  }
+  .search {
+    grid-column: 1 / -1;
+  }
+}
+
+.user-cell {
+  flex-wrap: nowrap;
+  gap: var(--space-3);
+}
+.user-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-2);
+  min-width: 0;
+}
+.name {
+  font-weight: 600;
+  color: var(--text);
+}
+.email {
+  flex-basis: 100%;
+  font-size: var(--text-xs);
+}
+
+tr.busy {
+  opacity: 0.5;
+}
+

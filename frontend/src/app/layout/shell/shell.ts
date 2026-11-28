@@ -4,6 +4,7 @@ import { RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { SessionSync } from '../../core/auth/session-sync.service';
 import { BRAND } from '../../core/config/brand';
+import { Toasts } from '../../shared/ui/toast';
 import { Header } from '../header/header';
 import { Sidebar } from '../sidebar/sidebar';
 
@@ -21,7 +22,7 @@ const COLLAPSED_KEY = 'sidebar-collapsed';
  */
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, Sidebar, Header],
+  imports: [RouterOutlet, Sidebar, Header, Toasts],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,0 +1,129 @@
+<app-page-header
+  [title]="isEdit() ? 'Editar usuario' : 'Nuevo usuario'"
+  [icon]="isEdit() ? 'fa-solid fa-user-pen' : 'fa-solid fa-user-plus'"
+  [subtitle]="isEdit() ? (user()?.fullName ?? '') : 'Nacerá inactivo hasta que verifique su correo.'"
+/>
+
+@if (loadError(); as e) {
+  <div class="alert alert-danger" role="alert">
+    <i class="fa-solid fa-circle-xmark" aria-hidden="true"></i>
+    <span class="spacer">{{ e.message }}</span>
+    <a class="btn btn-sm" routerLink="/users">Volver a la lista</a>
+  </div>
+} @else if (loading()) {
+  <p class="row text-muted" role="status"><span class="spinner"></span> Cargando...</p>
+} @else {
+  <form class="card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="card-body stack">
+      @if (error()) {
+        <div class="alert alert-danger" role="alert"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> {{ error() }}</div>
+      }
+      @if (isSelf()) {
+        <div class="alert alert-info">
+          <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+          <span>Estás editando tu propio usuario: tu correo, estado y roles solo los puede cambiar otro administrador.</span>
+        </div>
+      }
+
+      <div class="grid-2">
+        <div class="field">
+          <label class="label" for="firstName">Nombres <span class="required">*</span></label>
+          <input id="firstName" class="input" formControlName="firstName" autocomplete="off" [class.is-invalid]="invalid('firstName')" />
+          @if (invalid('firstName')) {
+            <span class="field-error">{{ form.controls.firstName.errors?.['server'] ?? 'Ingresa los nombres.' }}</span>
+          }
+        </div>
+        <div class="field">
+          <label class="label" for="lastName">Apellidos <span class="required">*</span></label>
+          <input id="lastName" class="input" formControlName="lastName" autocomplete="off" [class.is-invalid]="invalid('lastName')" />
+          @if (invalid('lastName')) {
+            <span class="field-error">{{ form.controls.lastName.errors?.['server'] ?? 'Ingresa los apellidos.' }}</span>
+          }
+        </div>
+        <div class="field">
+          <label class="label" for="email">Correo <span class="required">*</span></label>
+          <input id="email" class="input" type="email" formControlName="email" autocomplete="off" [class.is-invalid]="invalid('email')" />
+          @if (invalid('email')) {
+            <span class="field-error">{{ form.controls.email.errors?.['server'] ?? 'Ingresa un correo válido.' }}</span>
+          } @else if (isEdit() && !isSelf()) {
+            <span class="field-hint">Si lo cambias, quedará sin verificar y se cerrarán sus sesiones.</span>
+          }
+        </div>
+        <div class="field">
+          <label class="label" for="phoneNumber">Celular</label>
+          <input id="phoneNumber" class="input" inputmode="numeric" maxlength="9" formControlName="phoneNumber" placeholder="987654321" [class.is-invalid]="invalid('phoneNumber')" />
+          @if (invalid('phoneNumber')) {
+            <span class="field-error">{{ form.controls.phoneNumber.errors?.['server'] ?? '9 dígitos que empiecen por 9.' }}</span>
+          } @else {
+            <span class="field-hint">Opcional.</span>
+          }
+        </div>
+
+        @if (!isEdit()) {
+          <div class="field">
+            <label class="label" for="password">Contraseña inicial <span class="required">*</span></label>
+            <div class="row" style="flex-wrap: nowrap">
+              <app-password-input
+                class="spacer"
+                inputId="password"
+                autocomplete="new-password"
+                [control]="form.controls.password"
+                [invalid]="invalid('password')"
+                describedBy="password-help"
+              />
+              <button type="button" class="btn" (click)="generate()" title="Generar una contraseña segura">
+                <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Generar
+              </button>
+            </div>
+            <span [class]="invalid('password') ? 'field-error' : 'field-hint'" id="password-help">
+              {{ form.controls.password.errors?.['server'] ?? policy }}
+            </span>
+          </div>
+        }
+      </div>
+
+      @if (isEdit()) {
+        <label class="checkbox">
+          <input type="checkbox" formControlName="status" />
+          Usuario activo (puede iniciar sesión)
+        </label>
+      }
+
+      <fieldset class="roles" [disabled]="form.controls.roles.disabled">
+        <legend class="label">Roles <span class="required">*</span></legend>
+        <div class="grid">
+          @for (r of roles(); track r.id) {
+            <label class="checkbox role">
+              <input
+                type="checkbox"
+                [checked]="form.controls.roles.value.includes(r.name)"
+                (change)="toggleRole(r.name, $any($event.target).checked)"
+              />
+              <span>
+                <strong>{{ r.name }}</strong>
+                @if (r.description) {
+                  <span class="text-muted role-desc">{{ r.description }}</span>
+                }
+              </span>
+            </label>
+          }
+        </div>
+        @if (invalid('roles')) {
+          <span class="field-error">{{ form.controls.roles.errors?.['server'] ?? 'Asigna al menos un rol.' }}</span>
+        }
+      </fieldset>
+    </div>
+
+    <div class="card-footer">
+      <a class="btn" [routerLink]="isEdit() ? ['/users', id()] : ['/users']">Cancelar</a>
+      <button type="submit" class="btn btn-create" [disabled]="saving()">
+        @if (saving()) {
+          <span class="spinner"></span> Guardando...
+        } @else {
+          <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> {{ isEdit() ? 'Guardar cambios' : 'Crear usuario' }}
+        }
+      </button>
+    </div>
+  </form>
+}
+

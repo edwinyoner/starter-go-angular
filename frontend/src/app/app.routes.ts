@@ -1,8 +1,7 @@
 import { Routes } from '@angular/router';
 
 import { environment } from '../environments/environment';
-import { authGuard, guestGuard } from './core/auth/guards';
-import { Shell } from './layout/shell/shell';
+import { authGuard, guestGuard, withPermissions } from './core/auth/guards';
 
 /**
  * Rutas. Las vistas se cargan bajo demanda (loadComponent): el navegador
@@ -11,8 +10,7 @@ import { Shell } from './layout/shell/shell';
  *   - Públicas: login (solo sin sesión), recuperar contraseña y verificar
  *     correo (estas dos sin guard: el enlace del correo debe abrir siempre).
  *   - Panel: todo lo que va dentro del Shell pide sesión (authGuard). Las
- *     vistas con permiso usan withPermissions(...) de core/auth/guards.ts
- *     (fase 5c: usuarios, roles, permisos).
+ *     vistas con permiso usan withPermissions(ruta, ...permisos).
  */
 export const routes: Routes = [
   {
@@ -38,7 +36,9 @@ export const routes: Routes = [
   },
   {
     path: '',
-    component: Shell,
+    // El Shell (menú, barra, diálogos) también se carga bajo demanda: el login
+    // no lo necesita y así la primera carga es más liviana.
+    loadComponent: () => import('./layout/shell/shell').then((m) => m.Shell),
     canActivate: [authGuard],
     canActivateChild: [authGuard],
     children: [
@@ -48,6 +48,38 @@ export const routes: Routes = [
         title: 'Dashboard',
         loadComponent: () => import('./views/dashboard/dashboard').then((m) => m.Dashboard),
       },
+      withPermissions(
+        {
+          path: 'users',
+          title: 'Usuarios',
+          loadComponent: () => import('./views/users/user-list/user-list').then((m) => m.UserList),
+        },
+        'users.read',
+      ),
+      withPermissions(
+        {
+          path: 'users/new',
+          title: 'Nuevo usuario',
+          loadComponent: () => import('./views/users/user-form/user-form').then((m) => m.UserForm),
+        },
+        'users.create',
+      ),
+      withPermissions(
+        {
+          path: 'users/:id',
+          title: 'Usuario',
+          loadComponent: () => import('./views/users/user-detail/user-detail').then((m) => m.UserDetail),
+        },
+        'users.read',
+      ),
+      withPermissions(
+        {
+          path: 'users/:id/edit',
+          title: 'Editar usuario',
+          loadComponent: () => import('./views/users/user-form/user-form').then((m) => m.UserForm),
+        },
+        'users.update',
+      ),
       {
         path: 'forbidden',
         title: 'Sin permiso',

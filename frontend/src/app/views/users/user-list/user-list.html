@@ -1,0 +1,170 @@
+<app-page-header title="Usuarios" icon="fa-solid fa-users" subtitle="Cuentas con acceso al panel.">
+  <a class="btn btn-create" routerLink="/users/new" *appHasPermission="'users.create'">
+    <i class="fa-solid fa-plus" aria-hidden="true"></i> Nuevo usuario
+  </a>
+</app-page-header>
+
+@if (canSeeTrash()) {
+  <div class="tabs" role="tablist" aria-label="Vista">
+    <button type="button" role="tab" class="tab" [class.active]="!query().deleted" [attr.aria-selected]="!query().deleted" (click)="patch({ deleted: false })">
+      <i class="fa-solid fa-users" aria-hidden="true"></i> Activos
+    </button>
+    <button type="button" role="tab" class="tab" [class.active]="query().deleted" [attr.aria-selected]="query().deleted" (click)="patch({ deleted: true })">
+      <i class="fa-solid fa-trash" aria-hidden="true"></i> Papelera
+    </button>
+  </div>
+}
+
+<div class="card">
+  <!-- Filtros -->
+  <div class="filters">
+    <div class="input-group search">
+      <input
+        class="input"
+        type="search"
+        placeholder="Buscar por nombre o correo"
+        aria-label="Buscar por nombre o correo"
+        [value]="search()"
+        (input)="search.set($any($event.target).value)"
+      />
+      <i class="fa-solid fa-magnifying-glass input-addon text-muted" aria-hidden="true"></i>
+    </div>
+    <select class="select" aria-label="Estado" (change)="patch({ status: boolFilter($any($event.target).value) })">
+      <option value="" [selected]="query().status === null">Todos los estados</option>
+      <option value="true" [selected]="query().status === true">Activos</option>
+      <option value="false" [selected]="query().status === false">Inactivos</option>
+    </select>
+    <select class="select" aria-label="Correo" (change)="patch({ emailVerified: boolFilter($any($event.target).value) })">
+      <option value="" [selected]="query().emailVerified === null">Correo: todos</option>
+      <option value="true" [selected]="query().emailVerified === true">Verificado</option>
+      <option value="false" [selected]="query().emailVerified === false">Sin verificar</option>
+    </select>
+    <select class="select" aria-label="Rol" (change)="patch({ roleId: +$any($event.target).value || null })">
+      <option value="" [selected]="query().roleId === null">Todos los roles</option>
+      @for (r of roles.data() ?? []; track r.id) {
+        <option [value]="r.id" [selected]="query().roleId === r.id">{{ r.name }}</option>
+      }
+    </select>
+  </div>
+
+  @if (users.error(); as e) {
+    <div class="card-body">
+      <div class="alert alert-danger" role="alert"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> {{ e.message }}</div>
+    </div>
+  }
+
+  <div class="table-wrap" [attr.aria-busy]="users.loading()">
+    <table class="table">
+      <thead>
+        <tr>
+          <th [attr.aria-sort]="ariaSort('firstName')">
+            <button type="button" class="sort" (click)="sort('firstName')">
+              Usuario <i class="fa-solid" [class]="sortIcon('firstName')" aria-hidden="true"></i>
+            </button>
+          </th>
+          <th>Roles</th>
+          <th>Estado</th>
+          <th [attr.aria-sort]="ariaSort('createdAt')">
+            <button type="button" class="sort" (click)="sort('createdAt')">
+              {{ query().deleted ? 'Eliminado' : 'Creado' }} <i class="fa-solid" [class]="sortIcon('createdAt')" aria-hidden="true"></i>
+            </button>
+          </th>
+          <th class="actions">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (users.loading() && !users.data()) {
+          <tr>
+            <td colspan="5" class="empty"><span class="spinner"></span> Cargando...</td>
+          </tr>
+        }
+        @for (u of users.data()?.content ?? []; track u.id) {
+          <tr [class.busy]="busyId() === u.id">
+            <td>
+              <div class="row user-cell">
+                <app-avatar [src]="u.profilePicture" [name]="u.fullName" size="sm" />
+                <div class="user-text">
+                  @if (query().deleted) {
+                    <span class="name">{{ u.fullName }}</span>
+                  } @else {
+                    <a class="name" [routerLink]="['/users', u.id]">{{ u.fullName }}</a>
+                  }
+                  @if (u.id === myId()) {
+                    <span class="badge badge-info">Tú</span>
+                  }
+                  <span class="text-muted email">{{ u.email }}</span>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div class="row">
+                @for (r of u.roles; track r.id) {
+                  <span class="badge badge-primary">{{ r.name }}</span>
+                }
+              </div>
+            </td>
+            <td>
+              <div class="row">
+                @if (u.status) {
+                  <span class="badge badge-success">Activo</span>
+                } @else {
+                  <span class="badge badge-danger">Inactivo</span>
+                }
+                @if (!u.emailVerified) {
+                  <span class="badge badge-warning" title="Aún no verifica su correo">Sin verificar</span>
+                }
+              </div>
+            </td>
+            <td class="text-muted">{{ (query().deleted ? u.deletedAt : u.createdAt) | date: 'short' }}</td>
+            <td class="actions">
+              @if (query().deleted) {
+                <button type="button" class="btn btn-sm btn-create" (click)="restore(u)" [disabled]="busyId() === u.id">
+                  <i class="fa-solid fa-trash-arrow-up" aria-hidden="true"></i> Restaurar
+                </button>
+              } @else {
+                <a class="btn btn-sm btn-icon btn-view" [routerLink]="['/users', u.id]" aria-label="Ver" title="Ver">
+                  <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                </a>
+                <a *appHasPermission="'users.update'" class="btn btn-sm btn-icon btn-edit" [routerLink]="['/users', u.id, 'edit']" aria-label="Editar" title="Editar">
+                  <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                </a>
+                @if (u.id !== myId()) {
+                  <button
+                    *appHasPermission="'users.delete'"
+                    type="button"
+                    class="btn btn-sm btn-icon btn-delete"
+                    (click)="remove(u)"
+                    [disabled]="busyId() === u.id"
+                    aria-label="Eliminar"
+                    title="Eliminar"
+                  >
+                    <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                  </button>
+                }
+              }
+            </td>
+          </tr>
+        } @empty {
+          @if (!users.loading()) {
+            <tr>
+              <td colspan="5" class="empty">
+                {{ query().deleted ? 'La papelera está vacía.' : 'No hay usuarios con estos filtros.' }}
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (users.data(); as p) {
+    <app-pagination
+      [page]="p.pageNumber"
+      [size]="p.pageSize"
+      [total]="p.totalElements"
+      [pages]="p.totalPages"
+      (pageChange)="patch({ page: $event })"
+      (sizeChange)="patch({ size: $event })"
+    />
+  }
+</div>

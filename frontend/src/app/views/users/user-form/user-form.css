@@ -1,0 +1,24 @@
+.roles {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.role {
+  align-items: flex-start;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.role input {
+  margin-top: 2px;
+}
+.role-desc {
+  display: block;
+  font-size: var(--text-xs);
+}
+fieldset:disabled .role {
+  opacity: 0.6;
+}
