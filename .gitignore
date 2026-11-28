@@ -1,0 +1,27 @@
+# Notas locales del asistente: no se publican
+CLAUDE.md
+.claude/
+
+# Secretos y configuración local
+.env
+.env.*
+!.env.example
+
+# Go
+bin/
+tmp/
+*.exe
+*.test
+*.out
+coverage.*
+
+# Angular / Node
+node_modules/
+dist/
+.angular/
+
+# IDE y sistema
+.idea/
+.vscode/
+*.swp
+.DS_Store

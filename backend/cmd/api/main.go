@@ -1,0 +1,93 @@
+// Punto de entrada de la API.
+//
+// Responsabilidad única: leer la configuración, crear las dependencias
+// (logger, base de datos), conectar los módulos y arrancar/detener el servidor.
+// Ninguna regla de negocio vive aquí.
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/config"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/database"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/logger"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/server"
+)
+
+func main() {
+	// run devuelve error en lugar de llamar a os.Exit en varios lugares: así los
+	// defer (cerrar la base, etc.) siempre se ejecutan antes de salir.
+	if err := run(); err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	cfg, err := config.Load()
+	if err != nil {
+		return err
+	}
+
+	log := logger.New(cfg.App.Env, cfg.Log.Level)
+	slog.SetDefault(log)
+
+	// El contexto se cancela con Ctrl+C (SIGINT) o con SIGTERM (lo que envían
+	// Docker y Kubernetes al detener un contenedor).
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	if cfg.Database.MigrateOnStartup {
+		if err := database.MigrateUp(cfg.Database.URL, log); err != nil {
+			return err
+		}
+	}
+
+	db, err := database.Connect(ctx, cfg.Database, log)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+
+	// Aquí se registrarán los módulos de negocio en las siguientes fases:
+	// server.NewRouter(cfg, log, db, authModule, usersModule, ...)
+	router := server.NewRouter(cfg, log, db)
+	srv := server.NewHTTPServer(cfg.HTTP, router)
+
+	// El servidor corre en otra goroutine para que esta pueda esperar la señal
+	// de apagado.
+	serverErr := make(chan error, 1)
+	go func() {
+		log.Info("API escuchando", "app", cfg.App.Name, "env", cfg.App.Env, "port", cfg.HTTP.Port)
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			serverErr <- err
+		}
+		close(serverErr)
+	}()
+
+	select {
+	case err := <-serverErr:
+		if err != nil {
+			return fmt.Errorf("servidor HTTP: %w", err)
+		}
+	case <-ctx.Done():
+	}
+
+	// Apagado ordenado: deja de aceptar conexiones nuevas y espera a que las
+	// peticiones en curso terminen (hasta HTTP_SHUTDOWN_TIMEOUT).
+	log.Info("apagando la API")
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.HTTP.ShutdownTimeout)
+	defer cancel()
+	if err := srv.Shutdown(shutdownCtx); err != nil {
+		return fmt.Errorf("apagado del servidor: %w", err)
+	}
+	log.Info("API detenida")
+	return nil
+}

@@ -1,0 +1,52 @@
+# Comandos frecuentes del proyecto. Ejecutar desde la raíz del repositorio.
+# Ver todos:  make help
+
+BACKEND := backend
+
+.PHONY: help up down logs run build migrate-up migrate-down migrate-version migrate-new sqlc test vet fmt tidy
+
+help: ## Muestra esta ayuda
+	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-18s %s\n", $$1, $$2}'
+
+up: ## Levanta PostgreSQL y Mailpit
+	docker compose up -d
+
+down: ## Detiene PostgreSQL y Mailpit (conserva los datos)
+	docker compose down
+
+logs: ## Muestra los logs de la infraestructura
+	docker compose logs -f
+
+run: ## Ejecuta la API en modo desarrollo
+	cd $(BACKEND) && go run ./cmd/api
+
+build: ## Compila la API en backend/bin/api
+	cd $(BACKEND) && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o bin/api ./cmd/api
+
+migrate-up: ## Aplica las migraciones pendientes
+	cd $(BACKEND) && go run ./cmd/migrate up
+
+migrate-down: ## Revierte la última migración (o n=3 para revertir 3)
+	cd $(BACKEND) && go run ./cmd/migrate down $(or $(n),1)
+
+migrate-version: ## Muestra la versión de migración actual
+	cd $(BACKEND) && go run ./cmd/migrate version
+
+migrate-new: ## Crea una migración nueva: make migrate-new name=create_users
+	@test -n "$(name)" || (echo "uso: make migrate-new name=descripcion" && exit 1)
+	cd $(BACKEND) && go run ./cmd/migrate new $(name)
+
+sqlc: ## Genera el código Go de las consultas SQL
+	cd $(BACKEND) && go tool sqlc generate
+
+test: ## Ejecuta las pruebas
+	cd $(BACKEND) && go test ./...
+
+vet: ## Análisis estático
+	cd $(BACKEND) && go vet ./...
+
+fmt: ## Formatea el código
+	cd $(BACKEND) && gofmt -w .
+
+tidy: ## Ordena go.mod y go.sum
+	cd $(BACKEND) && go mod tidy
