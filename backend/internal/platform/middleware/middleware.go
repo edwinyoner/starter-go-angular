@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"regexp"
 	"runtime/debug"
+	"strings"
 	"time"
 
 	"github.com/gin-contrib/cors"
@@ -91,6 +92,23 @@ func Logger(log *slog.Logger) gin.HandlerFunc {
 	}
 }
 
+// MaxJSONBody es el tope de una petición que no sea de subida de archivos.
+// Los formularios del panel pesan unos pocos KB; sin tope, alguien podría
+// mandar cientos de MB y agotar la memoria del servidor.
+const MaxJSONBody = 1 << 20 // 1 MB
+
+// BodyLimit corta las peticiones más grandes que MaxJSONBody. Las subidas
+// (multipart) se dejan pasar: cada handler de archivos aplica su propio tope
+// (foto y logo: 2 MB), y uno global más chico las rompería.
+func BodyLimit() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if c.Request.Body != nil && !strings.HasPrefix(c.ContentType(), "multipart/form-data") {
+			c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, MaxJSONBody)
+		}
+		c.Next()
+	}
+}
+
 // SecurityHeaders agrega cabeceras básicas de endurecimiento. La API solo
 // devuelve JSON, así que se puede ser estricto.
 func SecurityHeaders() gin.HandlerFunc {
@@ -100,6 +118,9 @@ func SecurityHeaders() gin.HandlerFunc {
 		h.Set("X-Frame-Options", "DENY")
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+		// HSTS: el navegador solo usará HTTPS con la API durante un año. Se
+		// ignora si la petición llegó por HTTP (como en desarrollo local).
+		h.Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
 		c.Next()
 	}
 }

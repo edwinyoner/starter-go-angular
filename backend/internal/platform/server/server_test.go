@@ -5,12 +5,15 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/config"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/httpx"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/middleware"
 )
 
 // ipModule expone la IP que ve la API (la misma que usan los límites por IP).
@@ -49,4 +52,28 @@ func TestClientIPBehindTrustedProxy(t *testing.T) {
 	assert.Equal(t, "198.51.100.20", clientIP(t, trusted, "10.0.0.5", "198.51.100.20"))
 	// Desde otra IP: la cabecera se ignora aunque venga.
 	assert.Equal(t, "203.0.113.7", clientIP(t, trusted, "203.0.113.7", "198.51.100.20"))
+}
+
+func TestBodyLimit(t *testing.T) {
+	r := gin.New()
+	r.Use(middleware.BodyLimit())
+	r.POST("/x", func(c *gin.Context) {
+		var v map[string]any
+		if !httpx.BindJSON(c, &v) {
+			return
+		}
+		c.Status(http.StatusOK)
+	})
+	big := `{"a":"` + strings.Repeat("x", middleware.MaxJSONBody) + `"}`
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/x", strings.NewReader(big))
+	req.Header.Set("Content-Type", "application/json")
+	r.ServeHTTP(w, req)
+	assert.Equal(t, http.StatusRequestEntityTooLarge, w.Code)
+
+	w = httptest.NewRecorder()
+	req = httptest.NewRequest(http.MethodPost, "/x", strings.NewReader(`{"a":"b"}`))
+	req.Header.Set("Content-Type", "application/json")
+	r.ServeHTTP(w, req)
+	assert.Equal(t, http.StatusOK, w.Code)
 }

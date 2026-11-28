@@ -144,7 +144,7 @@ func testConfig(dbURL, storageDir string) config.Config {
 		Account: config.AccountConfig{VerificationTTL: 24 * time.Hour, ResetTTL: time.Hour},
 		// Límites altos: las pruebas hacen muchos logins desde la misma IP.
 		// limits_test.go arma otra app con límites bajos.
-		Limits: config.LimitsConfig{LoginPerMinute: 100000, EmailPer15Minutes: 100000},
+		Limits: config.LimitsConfig{LoginPerMinute: 100000, EmailPer15Minutes: 100000, LoginFailuresPerAccount: 100000},
 	}
 }
 

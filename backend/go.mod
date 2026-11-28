@@ -1,6 +1,6 @@
 module github.com/edwinyoner/starter-go-angular/backend
 
-go 1.26.10
+go 1.26.11
 
 require (
 	github.com/Masterminds/squirrel v1.5.4

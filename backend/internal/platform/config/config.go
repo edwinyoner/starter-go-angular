@@ -72,6 +72,8 @@ type AccountConfig struct {
 type LimitsConfig struct {
 	LoginPerMinute    int // intentos de login por minuto
 	EmailPer15Minutes int // solicitudes que envían correo cada 15 minutos
+	// Fallos de contraseña por CUENTA cada 15 minutos (aunque cambie la IP).
+	LoginFailuresPerAccount int
 }
 
 // HTTPConfig controla el servidor HTTP.
@@ -219,8 +221,9 @@ func Load() (Config, error) {
 			ResetTTL:        p.duration("PASSWORD_RESET_TTL", time.Hour),
 		},
 		Limits: LimitsConfig{
-			LoginPerMinute:    p.int("RATE_LIMIT_LOGIN_PER_MINUTE", 10),
-			EmailPer15Minutes: p.int("RATE_LIMIT_EMAIL_PER_15M", 5),
+			LoginPerMinute:          p.int("RATE_LIMIT_LOGIN_PER_MINUTE", 10),
+			EmailPer15Minutes:       p.int("RATE_LIMIT_EMAIL_PER_15M", 5),
+			LoginFailuresPerAccount: p.int("RATE_LIMIT_LOGIN_FAILURES_PER_ACCOUNT", 10),
 		},
 	}
 	if cfg.Mail.FromName == "" {
@@ -257,14 +260,15 @@ func Load() (Config, error) {
 	}
 	errs = append(errs, validateMail(cfg)...)
 	errs = append(errs, validateTrustedProxies(cfg.HTTP.TrustedProxies)...)
+	errs = append(errs, validateProductionURLs(cfg)...)
 	if !isHTTPURL(cfg.App.FrontendURL) {
 		errs = append(errs, errors.New("FRONTEND_URL debe ser una URL http(s), p. ej. https://panel.cliente.com"))
 	}
 	if cfg.Account.VerificationTTL <= 0 || cfg.Account.ResetTTL <= 0 {
 		errs = append(errs, errors.New("EMAIL_VERIFICATION_TTL y PASSWORD_RESET_TTL deben ser mayores que cero"))
 	}
-	if cfg.Limits.LoginPerMinute < 1 || cfg.Limits.EmailPer15Minutes < 1 {
-		errs = append(errs, errors.New("RATE_LIMIT_LOGIN_PER_MINUTE y RATE_LIMIT_EMAIL_PER_15M deben ser al menos 1"))
+	if cfg.Limits.LoginPerMinute < 1 || cfg.Limits.EmailPer15Minutes < 1 || cfg.Limits.LoginFailuresPerAccount < 1 {
+		errs = append(errs, errors.New("RATE_LIMIT_LOGIN_PER_MINUTE, RATE_LIMIT_EMAIL_PER_15M y RATE_LIMIT_LOGIN_FAILURES_PER_ACCOUNT deben ser al menos 1"))
 	}
 	if cfg.Database.MinConns > cfg.Database.MaxConns {
 		errs = append(errs, errors.New("DATABASE_MIN_CONNS no puede ser mayor que DATABASE_MAX_CONNS"))
@@ -335,6 +339,35 @@ func validateTrustedProxies(entries []string) []error {
 		}
 	}
 	return errs
+}
+
+// validateProductionURLs: en producción el panel y los orígenes de CORS van
+// por HTTPS y nunca apuntan a localhost. Con HTTP, los tokens y las
+// contraseñas viajarían en claro; un origen localhost olvidado dejaría que
+// cualquier página servida en la máquina del usuario llame a la API.
+func validateProductionURLs(cfg Config) []error {
+	if !cfg.IsProduction() {
+		return nil
+	}
+	var errs []error
+	if !isPublicHTTPS(cfg.App.FrontendURL) {
+		errs = append(errs, errors.New("en producción FRONTEND_URL debe ser https y no localhost"))
+	}
+	for _, o := range cfg.HTTP.CORSOrigins {
+		if o == "*" || !isPublicHTTPS(o) {
+			errs = append(errs, fmt.Errorf("en producción CORS_ALLOWED_ORIGINS solo admite orígenes https públicos (no %q)", o))
+		}
+	}
+	return errs
+}
+
+func isPublicHTTPS(s string) bool {
+	u, err := url.Parse(s)
+	if err != nil || u.Scheme != "https" || u.Host == "" {
+		return false
+	}
+	h := u.Hostname()
+	return h != "localhost" && h != "127.0.0.1" && h != "::1"
 }
 
 func isHTTPURL(s string) bool {

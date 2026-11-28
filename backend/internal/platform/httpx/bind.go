@@ -3,6 +3,7 @@ package httpx
 import (
 	"errors"
 	"fmt"
+	"net/http"
 	"reflect"
 	"strings"
 
@@ -46,6 +47,11 @@ func bindError(err error) *AppError {
 			fields[fe.Field()] = validationMessage(fe)
 		}
 		return Validation(fields)
+	}
+	// Cuerpo más grande que el tope (middleware.BodyLimit): 413.
+	var tooBig *http.MaxBytesError
+	if errors.As(err, &tooBig) {
+		return newErr(http.StatusRequestEntityTooLarge, "Solicitud demasiado grande", "La solicitud supera el tamaño permitido")
 	}
 	// JSON mal formado o de tipo incorrecto: no se devuelve el detalle del
 	// parser porque no ayuda al usuario final.

@@ -42,6 +42,8 @@ func TestLoadRejects(t *testing.T) {
 		"FRONTEND_URL sin esquema":       {"FRONTEND_URL": "panel.cliente.com"},
 		"producción con MAIL_DRIVER=log": {"APP_ENV": "production", "MAIL_DRIVER": "log", "SMTP_TLS": "tls"},
 		"producción sin TLS":             {"APP_ENV": "production", "SMTP_HOST": "smtp.cliente.com"},
+		"producción con panel en http":   {"APP_ENV": "production", "SMTP_TLS": "tls", "CORS_ALLOWED_ORIGINS": "https://panel.cliente.com", "FRONTEND_URL": "http://panel.cliente.com"},
+		"producción con CORS localhost":  {"APP_ENV": "production", "SMTP_TLS": "tls", "FRONTEND_URL": "https://panel.cliente.com", "CORS_ALLOWED_ORIGINS": "https://panel.cliente.com,http://localhost:4200"},
 		"límite en cero":                 {"RATE_LIMIT_LOGIN_PER_MINUTE": "0"},
 		"duración inválida":              {"JWT_ACCESS_TTL": "media hora"},
 		"proxy que no es IP":             {"TRUSTED_PROXIES": "nginx.local"},
@@ -66,6 +68,8 @@ func TestLoadProductionOK(t *testing.T) {
 	t.Setenv("APP_ENV", "production")
 	t.Setenv("SMTP_HOST", "smtp.cliente.com")
 	t.Setenv("SMTP_TLS", "starttls")
+	t.Setenv("FRONTEND_URL", "https://panel.cliente.com")
+	t.Setenv("CORS_ALLOWED_ORIGINS", "https://panel.cliente.com")
 	_, err := Load()
 	assert.NoError(t, err)
 }

@@ -20,6 +20,7 @@ func TestRateLimits(t *testing.T) {
 	cfg := baseCfg
 	cfg.Limits.LoginPerMinute = 2
 	cfg.Limits.EmailPer15Minutes = 2
+	cfg.Limits.LoginFailuresPerAccount = 100000
 	a, err := app.Build(context.Background(), cfg, pool, mailbox, quiet)
 	require.NoError(t, err)
 	srv := httptest.NewServer(a.Router)
@@ -50,4 +51,36 @@ func TestRateLimits(t *testing.T) {
 	assert.Equal(t, 429, post("/auth/forgot-password", forgot).StatusCode)
 	// Cada ruta tiene su propio cupo.
 	assert.Equal(t, 200, post("/auth/resend-verification", forgot).StatusCode)
+}
+
+// TestLoginFailuresPerAccount: tras varios fallos, la cuenta queda bloqueada
+// aunque los intentos lleguen desde IPs distintas (el límite por IP no basta
+// contra una botnet), incluso con la contraseña correcta.
+func TestLoginFailuresPerAccount(t *testing.T) {
+	skipShort(t)
+	_, _ = activeUser(t, "bloqueo@test.local", "ADMIN")
+	cfg := baseCfg
+	cfg.Limits.LoginFailuresPerAccount = 3
+	a, err := app.Build(context.Background(), cfg, pool, mailbox, quiet)
+	require.NoError(t, err)
+	srv := httptest.NewServer(a.Router)
+	defer srv.Close()
+
+	login := func(password string) int {
+		body := `{"email":"BLOQUEO@test.local","password":"` + password + `","selectedRole":"ADMIN"}`
+		res, err := http.Post(srv.URL+"/api/v1/auth/login", "application/json", strings.NewReader(body))
+		require.NoError(t, err)
+		res.Body.Close()
+		return res.StatusCode
+	}
+	for range 3 {
+		assert.Equal(t, 401, login("Mala@Clave123"))
+	}
+	assert.Equal(t, 429, login(defaultPass), "bloqueada aun con la contraseña correcta")
+
+	other, err := http.Post(srv.URL+"/api/v1/auth/login", "application/json",
+		strings.NewReader(`{"email":"otra.cuenta@test.local","password":"Mala@Clave123","selectedRole":"ADMIN"}`))
+	require.NoError(t, err)
+	other.Body.Close()
+	assert.Equal(t, 401, other.StatusCode, "otras cuentas siguen intentando")
 }

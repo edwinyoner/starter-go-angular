@@ -8,6 +8,8 @@ export interface NavItem {
   label: string;
   icon: string; // clase de Font Awesome, p. ej. "fa-solid fa-user"
   route: string;
+  /** Color del ícono (cualquier color CSS). Sin él, el primario de la marca. */
+  color?: string;
   /** Permisos requeridos (todos). Sin permisos = visible para cualquier sesión. */
   permissions?: string[];
 }
@@ -20,28 +22,28 @@ export interface NavSection {
 export const NAV: NavSection[] = [
   {
     title: 'Panel principal',
-    items: [{ label: 'Dashboard', icon: 'fa-solid fa-gauge-high', route: '/dashboard' }],
+    items: [{ label: 'Dashboard', icon: 'fa-solid fa-gauge-high', route: '/dashboard', color: '#2563eb' }],
   },
   {
     title: 'Gestión de accesos',
     items: [
-      { label: 'Usuarios', icon: 'fa-solid fa-users', route: '/users', permissions: ['users.read'] },
-      { label: 'Roles', icon: 'fa-solid fa-shield-halved', route: '/roles', permissions: ['roles.read'] },
-      { label: 'Permisos', icon: 'fa-solid fa-lock', route: '/permissions', permissions: ['permissions.read'] },
+      { label: 'Usuarios', icon: 'fa-solid fa-users', route: '/users', color: '#0891b2', permissions: ['users.read'] },
+      { label: 'Roles', icon: 'fa-solid fa-shield-halved', route: '/roles', color: '#16a34a', permissions: ['roles.read'] },
+      { label: 'Permisos', icon: 'fa-solid fa-lock', route: '/permissions', color: '#d97706', permissions: ['permissions.read'] },
     ],
   },
   {
     title: 'Configuración',
-    items: [{ label: 'Empresa', icon: 'fa-solid fa-building', route: '/company', permissions: ['company.read'] }],
+    items: [{ label: 'Empresa', icon: 'fa-solid fa-building', route: '/company', color: '#64748b', permissions: ['company.read'] }],
   },
   {
     title: 'Mi cuenta',
-    items: [{ label: 'Mi perfil', icon: 'fa-solid fa-id-badge', route: '/profile' }],
+    items: [{ label: 'Mi perfil', icon: 'fa-solid fa-id-badge', route: '/profile', color: '#0ea5e9' }],
   },
 ];
 
 /** Opciones solo para desarrollo (no aparecen en producción). */
 export const DEV_NAV: NavSection = {
   title: 'Desarrollo',
-  items: [{ label: 'Guía de estilos', icon: 'fa-solid fa-palette', route: '/design-system' }],
+  items: [{ label: 'Guía de estilos', icon: 'fa-solid fa-palette', route: '/design-system', color: '#e11d48' }],
 };

@@ -39,9 +39,11 @@
           routerLinkActive="active"
           ariaCurrentWhenActive="page"
           [title]="collapsed() ? item.label : ''"
+          [style.--c]="item.color ?? 'var(--primary)'"
           (click)="navigate.emit()"
         >
-          <i [class]="item.icon + ' nav-icon'" aria-hidden="true"></i>
+          <!-- Ícono en una pastilla con el color de su opción (nav.ts). -->
+          <span class="nav-tile" aria-hidden="true"><i [class]="item.icon"></i></span>
           <span class="nav-label" [class.sr-only]="collapsed()">{{ item.label }}</span>
         </a>
       }

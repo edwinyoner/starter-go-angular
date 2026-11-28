@@ -203,7 +203,32 @@ Convenciones del panel:
 - `APP_ENV=production`. La API se niega a arrancar si:
   - `JWT_SECRET` es el valor de ejemplo;
   - `MAIL_DRIVER` no es `smtp`;
-  - el correo sale sin TLS hacia un servidor remoto.
+  - el correo sale sin TLS hacia un servidor remoto;
+  - `FRONTEND_URL` o algún origen de `CORS_ALLOWED_ORIGINS` no es `https` o apunta a `localhost`.
+- **Protecciones de la API:**
+  - Intentos de login limitados por IP (`RATE_LIMIT_LOGIN_PER_MINUTE`) y por cuenta: tras `RATE_LIMIT_LOGIN_FAILURES_PER_ACCOUNT` contraseñas fallidas, esa cuenta queda bloqueada 15 minutos aunque los intentos lleguen desde IPs distintas.
+  - Peticiones de más de 1 MB rechazadas con 413 (las fotos y el logo tienen su propio tope de 2 MB).
+  - Cabeceras de seguridad en todas las respuestas, incluida HSTS (el navegador usa solo HTTPS).
+- **HTTPS obligatorio:** la API y el panel se publican solo por HTTPS, con el certificado en el proxy inverso; el puerto HTTP solo redirige a HTTPS.
+- **Base de datos:** PostgreSQL no se expone a Internet (en `docker-compose.yml` escucha solo en `127.0.0.1`). Si la base está en otro servidor, usar `sslmode=require` o `verify-full` en `DATABASE_URL`.
+- **Cabeceras del panel:** el servidor web que entrega el panel debe enviar estas cabeceras (ejemplo para nginx):
+
+  ```nginx
+  add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+  add_header X-Content-Type-Options "nosniff" always;
+  add_header X-Frame-Options "DENY" always;
+  add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+  add_header Content-Security-Policy "default-src 'self'; script-src 'self' <hashes>; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" always;
+  ```
+
+  `<hashes>` son los de los dos scripts en línea de `index.html` (evitan el destello del tema y revisan la sesión). Se obtienen tras compilar con:
+
+  ```bash
+  python3 -c "import re,hashlib,base64;s=open('frontend/dist/frontend/browser/index.html').read();print(' '.join(\"'sha256-%s'\"%base64.b64encode(hashlib.sha256(m.encode()).digest()).decode() for m in re.findall(r'<script>(.*?)</script>',s,re.S)))"
+  ```
+
+  La CSP es la defensa principal contra XSS: los tokens de sesión viven en `localStorage`.
+- **Dependencias al día:** antes de cada despliegue, `govulncheck ./...` en `backend/` y `npm audit --omit=dev` en `frontend/`. Actualizar Go cuando salga un parche de seguridad (`go get go@<versión>`).
 - **Secretos** (`JWT_SECRET`, `POSTGRES_PASSWORD`, `SMTP_PASSWORD`, `ADMIN_PASSWORD`): se configuran como variables de entorno del servidor. El `.env` nunca se versiona.
 - **Despliegue del panel:**
   - El panel se compila con `npm run build` y llama a la API en la ruta relativa `/api/v1`.

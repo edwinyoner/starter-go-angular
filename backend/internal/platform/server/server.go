@@ -53,6 +53,7 @@ func NewRouter(cfg config.Config, log *slog.Logger, db *pgxpool.Pool, modules ..
 		middleware.Recovery(log),
 		middleware.Logger(log),
 		middleware.SecurityHeaders(),
+		middleware.BodyLimit(),
 		middleware.CORS(cfg.HTTP.CORSOrigins),
 	)
 	r.NoRoute(httpx.NoRoute)

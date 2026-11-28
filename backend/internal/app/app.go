@@ -107,7 +107,8 @@ func Build(ctx context.Context, cfg config.Config, db *pgxpool.Pool, sender mail
 		RefreshTTL:         cfg.Auth.RefreshTTL,
 		RefreshRememberTTL: cfg.Auth.RefreshRememberTTL,
 	}, log)
-	authHandler := auth.NewHandler(authSvc, pictureURL, loginLimit)
+	loginFailures := ratelimit.NewFailures(cfg.Limits.LoginFailuresPerAccount, 15*time.Minute)
+	authHandler := auth.NewHandler(authSvc, pictureURL, loginLimit, loginFailures)
 
 	// Módulo account: verificación de correo y recuperación de contraseña.
 	accountSvc := account.NewService(account.NewPostgresRepository(db), notifier, authSvc, hasher, account.Config{

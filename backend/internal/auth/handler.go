@@ -2,13 +2,16 @@ package auth
 
 import (
 	"errors"
+	"math"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/gin-gonic/gin"
 
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/authz"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/httpx"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/ratelimit"
 )
 
 // Handler expone el módulo por HTTP. Implementa server.Module.
@@ -16,13 +19,16 @@ type Handler struct {
 	svc        *Service
 	pictureURL func(*string) *string // clave de la foto -> URL pública
 	loginLimit gin.HandlerFunc       // límite de intentos de login por IP
+	failures   *ratelimit.Failures   // intentos fallidos por cuenta (correo)
 }
 
 // pictureURL convierte la foto guardada en URL pública (lo resuelve el
 // almacenamiento; auth no sabe dónde viven los archivos). loginLimit frena
 // los intentos de adivinar contraseñas por fuerza bruta.
-func NewHandler(svc *Service, pictureURL func(*string) *string, loginLimit gin.HandlerFunc) *Handler {
-	return &Handler{svc: svc, pictureURL: pictureURL, loginLimit: loginLimit}
+// failures bloquea por un tiempo una cuenta tras varios fallos seguidos,
+// aunque lleguen desde IPs distintas.
+func NewHandler(svc *Service, pictureURL func(*string) *string, loginLimit gin.HandlerFunc, failures *ratelimit.Failures) *Handler {
+	return &Handler{svc: svc, pictureURL: pictureURL, loginLimit: loginLimit, failures: failures}
 }
 
 // RegisterRoutes monta las rutas públicas de autenticación en /api/v1/auth.
@@ -109,6 +115,12 @@ func (h *Handler) login(c *gin.Context) {
 	if !httpx.BindJSON(c, &req) {
 		return
 	}
+	key := strings.ToLower(strings.TrimSpace(req.Email))
+	if blocked, retry := h.failures.Blocked(key); blocked {
+		c.Header("Retry-After", strconv.Itoa(int(math.Ceil(retry.Seconds()))))
+		httpx.Fail(c, httpx.TooManyRequests("Demasiados intentos fallidos. Espera unos minutos y vuelve a intentarlo.").WithCode("TOO_MANY_REQUESTS"))
+		return
+	}
 	s, err := h.svc.Login(c.Request.Context(), LoginInput{
 		Email:        strings.TrimSpace(req.Email),
 		Password:     req.Password,
@@ -118,9 +130,14 @@ func (h *Handler) login(c *gin.Context) {
 		IP:           c.ClientIP(),
 	})
 	if err != nil {
+		// Solo la contraseña equivocada cuenta como fallo (no un rol mal elegido).
+		if errors.Is(err, ErrInvalidCredentials) {
+			h.failures.Fail(key)
+		}
 		httpx.Fail(c, toHTTPError(err))
 		return
 	}
+	h.failures.Reset(key)
 	c.JSON(http.StatusOK, h.toSessionResponse(s))
 }
 
