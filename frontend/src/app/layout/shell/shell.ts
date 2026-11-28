@@ -1,6 +1,8 @@
-import { ChangeDetectionStrategy, Component, effect, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
+import { AuthService } from '../../core/auth/auth.service';
+import { SessionSync } from '../../core/auth/session-sync.service';
 import { BRAND } from '../../core/config/brand';
 import { Header } from '../header/header';
 import { Sidebar } from '../sidebar/sidebar';
@@ -14,6 +16,8 @@ const COLLAPSED_KEY = 'sidebar-collapsed';
  *     localStorage (como el panel de referencia).
  *   - Celular: el menú se oculta y se abre encima del contenido; se cierra al
  *     elegir una opción, al tocar fuera o con Esc.
+ *
+ * Mientras el Shell está abierto corre la sincronización de sesión.
  */
 @Component({
   selector: 'app-shell',
@@ -24,6 +28,7 @@ const COLLAPSED_KEY = 'sidebar-collapsed';
   host: { '(document:keydown.escape)': 'closeMobile()' },
 })
 export class Shell {
+  private readonly auth = inject(AuthService);
   protected readonly brand = BRAND;
   protected readonly year = new Date().getFullYear();
   protected readonly collapsed = signal(localStorage.getItem(COLLAPSED_KEY) === 'true');
@@ -31,6 +36,7 @@ export class Shell {
 
   constructor() {
     effect(() => localStorage.setItem(COLLAPSED_KEY, String(this.collapsed())));
+    inject(SessionSync).start(inject(DestroyRef));
   }
 
   protected toggleCollapsed(): void {
@@ -45,6 +51,7 @@ export class Shell {
     this.mobileOpen.set(false);
   }
 
-  /** Se conecta con la autenticación en la fase 5b. */
-  protected logout(): void {}
+  protected logout(): void {
+    this.auth.logout();
+  }
 }

@@ -1,12 +1,25 @@
 import { Injectable, computed, signal } from '@angular/core';
 
-/** Lo que el panel sabe del usuario con sesión (respuesta de GET /users/me). */
+/** Rol tal como lo devuelve la API dentro del usuario. */
+export interface UserRole {
+  id: number;
+  name: string;
+  displayName: string;
+  description: string | null;
+}
+
+/** Respuesta de GET /users/me: datos del usuario, rol activo y permisos actuales. */
 export interface CurrentUser {
   id: number;
   firstName: string;
   lastName: string;
+  fullName: string;
   email: string;
+  phoneNumber: string | null;
   profilePicture: string | null;
+  status: boolean;
+  emailVerified: boolean;
+  roles: UserRole[];
   activeRole: string;
   activePermissions: string[];
 }
@@ -16,8 +29,8 @@ export interface CurrentUser {
  * referencia. Menú, guards y directiva de permisos leen de aquí; nadie más
  * guarda una copia.
  *
- * Usa signals: cuando cambian los permisos (sincronización en vivo, fase 5b),
- * el menú y los botones se recalculan solos, sin recargar la página.
+ * Usa signals: cuando la sincronización trae permisos nuevos, el menú y los
+ * botones se recalculan solos, sin recargar la página.
  */
 @Injectable({ providedIn: 'root' })
 export class CurrentUserService {
@@ -57,4 +70,11 @@ export function initialsOf(name: string): string {
   const first = words[0][0];
   const last = words.length > 1 ? words[words.length - 1][0] : '';
   return (first + last).toUpperCase();
+}
+
+/** Mismos permisos, sin importar el orden. */
+export function samePermissions(a: readonly string[], b: readonly string[]): boolean {
+  if (a.length !== b.length) return false;
+  const set = new Set(a);
+  return b.every((p) => set.has(p));
 }
