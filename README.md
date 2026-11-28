@@ -13,7 +13,8 @@ módulos de negocio.
 
 **Autenticación**
 - Login con JWT: token de acceso corto y refresh con rotación, detección de reuso y revocación.
-- **Recordarme:** sin marcarlo, la sesión termina al cerrar el navegador; marcado, dura `JWT_REFRESH_REMEMBER_TTL` y el login recuerda el correo y el rol.
+- **Recordarme:** sin marcarlo, la sesión termina al cerrar el navegador; marcado, dura `JWT_REFRESH_REMEMBER_TTL` y el login recuerda el correo y el perfil (rol).
+- **Inactividad:** tras 15 minutos sin usar el panel (en ninguna pestaña), la sesión se cierra sola y en silencio, también con Recordarme. Al volver de una PC suspendida o un navegador cerrado pasado ese tiempo, la sesión no se recupera. Se ajusta por proyecto en `IDLE_TIMEOUT_MS` (`frontend/src/app/core/auth/idle.ts`).
 - Elección del **rol activo** al ingresar. Los permisos son los del rol activo y se leen en cada petición, así que un cambio se aplica sin volver a entrar.
 - Verificación de correo, recuperación de contraseña, cambio de contraseña y reenvío de credenciales por el administrador.
 - Cierre de sesión con motivo (cuenta desactivada o eliminada, contraseña o correo cambiados, rol quitado, sesión vencida). El panel muestra el mensaje que corresponde.

@@ -221,7 +221,7 @@ func toHTTPError(err error) error {
 	case errors.Is(err, ErrEmailNotVerified):
 		return httpx.Forbidden("Debes verificar tu correo antes de iniciar sesión. Revisa tu bandeja de entrada.").WithCode("EMAIL_NOT_VERIFIED")
 	case errors.Is(err, ErrRoleNotAssigned):
-		return httpx.Forbidden("No tienes el rol seleccionado").WithCode("ROLE_NOT_ASSIGNED")
+		return httpx.Forbidden("No tienes el perfil seleccionado").WithCode("ROLE_NOT_ASSIGNED")
 	default:
 		return err // httpx.Fail lo convierte en 500 y lo registra
 	}

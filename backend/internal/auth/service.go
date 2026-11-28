@@ -130,7 +130,7 @@ func (s *Service) Login(ctx context.Context, in LoginInput) (Session, error) {
 // nadie entre con permisos que no escogió.
 func (s *Service) resolveLoginRole(ctx context.Context, userID int64, selected string) (Role, error) {
 	if strings.TrimSpace(selected) == "" {
-		return Role{}, apperr.InvalidField("selectedRole", "Elige el rol con el que vas a ingresar")
+		return Role{}, apperr.InvalidField("selectedRole", "Elige el perfil con el que vas a ingresar")
 	}
 	role, err := s.repo.FindAssignedRoleByName(ctx, userID, selected)
 	if errors.Is(err, ErrNotFound) {

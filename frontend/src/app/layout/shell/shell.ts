@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, signal 
 import { RouterOutlet } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
+import { IdleWatch } from '../../core/auth/idle-watch.service';
 import { SessionSync } from '../../core/auth/session-sync.service';
 import { APP_VERSION } from '../../core/config/app-version';
 import { BrandService } from '../../core/config/brand.service';
@@ -40,6 +41,7 @@ export class Shell {
   constructor() {
     effect(() => localStorage.setItem(COLLAPSED_KEY, String(this.collapsed())));
     inject(SessionSync).start(inject(DestroyRef));
+    inject(IdleWatch).start(inject(DestroyRef));
   }
 
   protected toggleCollapsed(): void {

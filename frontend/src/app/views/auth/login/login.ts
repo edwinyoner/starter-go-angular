@@ -63,7 +63,7 @@ export class Login implements OnInit {
     // Mensajes que llegan por la URL: motivo del cierre, correo verificado
     // (redirección de la API) o contraseña restablecida.
     const reason = q.get('reason');
-    if (isSessionEndReason(reason)) {
+    if (isSessionEndReason(reason) && sessionEndMessage(reason)) {
       this.notice.set({ kind: isVoluntary(reason) ? 'success' : 'warning', text: sessionEndMessage(reason) });
     } else if (q.get('verified') === 'true') {
       this.notice.set({ kind: 'success', text: 'Tu correo fue verificado. Ya puedes iniciar sesión.' });
@@ -85,9 +85,10 @@ export class Login implements OnInit {
     this.auth.loginRoles().subscribe({
       next: (r) => {
         this.roles.set(r);
-        // El rol recordado solo se elige si sigue existiendo y activo.
-        if (remembered && r.includes(remembered.role) && !this.form.controls.selectedRole.value) {
-          this.form.controls.selectedRole.setValue(remembered.role);
+        // El select no tiene opción vacía: se elige el perfil recordado (si
+        // sigue existiendo y activo) o, si no, el primero de la lista.
+        if (!this.form.controls.selectedRole.value && r.length > 0) {
+          this.form.controls.selectedRole.setValue(remembered && r.includes(remembered.role) ? remembered.role : r[0]);
         }
       },
       error: () => this.roles.set([]),

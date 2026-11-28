@@ -12,7 +12,9 @@ export type SessionEndReason =
   | 'SESSION_EXPIRED'
   /** Motivos propios del panel (no vienen de la API). */
   | 'LOGGED_OUT'
-  | 'OTHER_TAB';
+  | 'OTHER_TAB'
+  /** Inactividad (idle.ts): se cierra en silencio, sin mensaje en el login. */
+  | 'IDLE';
 
 const MESSAGES: Record<SessionEndReason, string> = {
   ACCOUNT_DISABLED: 'Tu usuario fue desactivado. Comunícate con el administrador.',
@@ -23,6 +25,7 @@ const MESSAGES: Record<SessionEndReason, string> = {
   SESSION_EXPIRED: 'Tu sesión ha expirado. Por favor, inicia sesión nuevamente.',
   LOGGED_OUT: 'Cerraste sesión correctamente.',
   OTHER_TAB: 'La sesión se cerró en otra pestaña.',
+  IDLE: '',
 };
 
 export function isSessionEndReason(v: unknown): v is SessionEndReason {
@@ -31,6 +34,11 @@ export function isSessionEndReason(v: unknown): v is SessionEndReason {
 
 export function sessionEndMessage(reason: SessionEndReason): string {
   return MESSAGES[reason];
+}
+
+/** Motivos que no se muestran (ni van en la URL del login). */
+export function isSilent(reason: SessionEndReason): boolean {
+  return MESSAGES[reason] === '';
 }
 
 /** LOGGED_OUT es informativo; el resto son avisos. */

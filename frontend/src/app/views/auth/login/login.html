@@ -1,4 +1,4 @@
-<app-auth-layout title="Iniciar sesión" subtitle="Elige tu rol e ingresa con tu correo y contraseña.">
+<app-auth-layout title="Iniciar sesión" subtitle="Elige tu perfil e ingresa con tu correo y contraseña.">
   @if (notice(); as n) {
     <div [class]="'alert alert-' + n.kind" [attr.role]="n.kind === 'danger' ? 'alert' : 'status'">
       <i
@@ -24,9 +24,11 @@
   }
 
   <form class="stack" [formGroup]="form" (ngSubmit)="submit()" novalidate style="margin-top: var(--space-4)">
-    <!-- Rol activo (obligatorio, va primero): define qué permisos tendrá esta sesión. -->
+    <!-- Perfil = rol activo (obligatorio, va primero): define qué permisos tendrá
+         esta sesión. Se muestran solo los roles, sin opción vacía: al cargar
+         se elige el recordado o el primero (ver login.ts). -->
     <div class="field">
-      <label class="label" for="role">Rol</label>
+      <label class="label" for="role">Perfil</label>
       <select
         id="role"
         class="select"
@@ -35,14 +37,13 @@
         [attr.aria-invalid]="showError('selectedRole')"
         aria-describedby="role-help"
       >
-        <option value="" disabled>Selecciona tu rol</option>
         @for (r of roles(); track r) {
           <option [value]="r">{{ r }}</option>
         }
       </select>
       @if (showError('selectedRole')) {
         <span class="field-error" id="role-help">
-          {{ form.controls.selectedRole.errors?.['server'] ?? 'Elige el rol con el que vas a ingresar.' }}
+          {{ form.controls.selectedRole.errors?.['server'] ?? 'Elige el perfil con el que vas a ingresar.' }}
         </span>
       } @else {
         <span class="field-hint" id="role-help">Define los permisos que tendrás en esta sesión.</span>
@@ -84,7 +85,7 @@
     </div>
 
     <div class="row">
-      <label class="checkbox" title="Mantiene la sesión abierta aunque cierres el navegador y recuerda tu correo y rol.">
+      <label class="checkbox" title="Mantiene la sesión abierta aunque cierres el navegador y recuerda tu correo y perfil.">
         <input type="checkbox" formControlName="rememberMe" /> Recordarme
       </label>
       <span class="spacer"></span>

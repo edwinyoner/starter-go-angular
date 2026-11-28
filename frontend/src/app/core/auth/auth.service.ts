@@ -6,8 +6,9 @@ import { Observable, catchError, finalize, map, of, shareReplay, switchMap, tap,
 import { environment } from '../../../environments/environment';
 import { CurrentUserService } from './current-user.service';
 import { CurrentUser, LoginRequest, SessionResponse } from './auth.models';
-import { SessionEndReason, isSessionEndReason } from './session-end';
+import { SessionEndReason, isSessionEndReason, isSilent } from './session-end';
 import { TokenStorage } from './token-storage';
+import { isIdle, markActivity } from './idle';
 
 const API = environment.apiUrl;
 
@@ -49,7 +50,11 @@ export class AuthService {
 
   login(req: LoginRequest): Observable<CurrentUser> {
     return this.http.post<SessionResponse>(`${API}/auth/login`, req).pipe(
-      tap((s) => this.tokens.start(s.accessToken, s.refreshToken, req.rememberMe)),
+      tap((s) => {
+        this.tokens.start(s.accessToken, s.refreshToken, req.rememberMe);
+        // La inactividad se cuenta desde el inicio de sesión.
+        markActivity();
+      }),
       switchMap(() => this.loadMe()),
     );
   }
@@ -67,10 +72,11 @@ export class AuthService {
   restore(): Observable<void> {
     // Sesión sin "Recordarme" y el navegador se cerró: termina aquí, en
     // silencio (no es un error que haya que explicar), y se revoca en la API.
-    if (this.tokens.closedWithBrowser()) {
-      const refreshToken = this.tokens.refresh();
+    // Lo mismo si la última actividad fue hace más de 15 minutos (PC
+    // suspendida o navegador cerrado con "Recordarme"): ver idle.ts.
+    if (this.tokens.closedWithBrowser() || (this.tokens.refresh() && isIdle())) {
+      this.revoke();
       this.tokens.clear();
-      this.http.post(`${API}/auth/logout`, { refreshToken }).subscribe({ error: () => undefined });
       return of(undefined);
     }
     if (!this.tokens.refresh()) return of(undefined);
@@ -110,8 +116,19 @@ export class AuthService {
 
   /** Cierre voluntario: revoca el refresh en la API y limpia, aunque la API falle. */
   logout(): void {
-    const refreshToken = this.tokens.refresh();
+    this.revoke();
     this.endSession('LOGGED_OUT');
+  }
+
+  /** Cierre por inactividad (IdleWatch): igual que logout, pero sin mensaje. */
+  logoutIdle(): void {
+    this.revoke();
+    this.endSession('IDLE');
+  }
+
+  /** Revoca el refresh token en la API (sin esperar: si falla, vence solo). */
+  private revoke(): void {
+    const refreshToken = this.tokens.refresh();
     if (refreshToken) {
       this.http.post(`${API}/auth/logout`, { refreshToken }).subscribe({ error: () => undefined });
     }
@@ -123,10 +140,12 @@ export class AuthService {
     this.tokens.clear();
     this.currentUser.set(null);
     if (!wasLoggedIn) return;
+    // Un motivo silencioso (inactividad) no viaja en la URL: el login no muestra nada.
+    const shown = isSilent(reason) ? null : reason;
     if (this.router.navigated) {
-      void this.router.navigate(['/login'], { queryParams: { reason } });
+      void this.router.navigate(['/login'], { queryParams: { reason: shown } });
     } else {
-      this.pendingReason = reason;
+      this.pendingReason = shown;
     }
   }
 
@@ -142,7 +161,8 @@ export class AuthService {
     const hasSession = this.tokens.refresh() !== null;
     if (!hasSession && this.currentUser.isLoggedIn()) {
       this.currentUser.set(null);
-      void this.router.navigate(['/login'], { queryParams: { reason: 'OTHER_TAB' } });
+      // Si la cerró la inactividad (en otra pestaña), tampoco se muestra nada.
+      void this.router.navigate(['/login'], { queryParams: { reason: isIdle() ? null : 'OTHER_TAB' } });
     } else if (hasSession && !this.currentUser.isLoggedIn()) {
       // Otra pestaña inició sesión: esta entra también.
       this.loadMe().subscribe({
