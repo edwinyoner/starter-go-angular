@@ -52,6 +52,28 @@
     [attr.aria-label]="collapsed() ? 'Expandir menú' : 'Minimizar menú'"
     [title]="collapsed() ? 'Expandir menú' : 'Minimizar menú'"
   >
-    <i class="fa-solid" [class.fa-angles-right]="collapsed()" [class.fa-angles-left]="!collapsed()" aria-hidden="true"></i>
+    <!--
+      Solo ícono (el nombre lo dan aria-label y title). Íconos panel-left-open y
+      panel-left-close de Lucide (licencia ISC), en SVG para no sumar otra
+      librería; stroke="currentColor" toma el color del botón y del tema.
+    -->
+    <svg
+      class="toggle-icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <rect width="18" height="18" x="3" y="3" rx="2" />
+      <path d="M9 3v18" />
+      @if (collapsed()) {
+        <path d="m14 9 3 3-3 3" />
+      } @else {
+        <path d="m16 15-3-3 3-3" />
+      }
+    </svg>
   </button>
 </aside>

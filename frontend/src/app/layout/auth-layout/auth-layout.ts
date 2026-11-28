@@ -19,10 +19,13 @@ import { BRAND } from '../../core/config/brand';
           </div>
         </div>
         <div class="card-body">
-          <h1 class="auth-title">{{ title() }}</h1>
-          @if (subtitle()) {
-            <p class="text-muted">{{ subtitle() }}</p>
-          }
+          <!-- Encabezado centrado; el formulario de debajo queda alineado a la izquierda. -->
+          <header class="auth-head">
+            <h1 class="auth-title">{{ title() }}</h1>
+            @if (subtitle()) {
+              <p class="text-muted">{{ subtitle() }}</p>
+            }
+          </header>
           <ng-content />
         </div>
       </div>
@@ -48,6 +51,7 @@ import { BRAND } from '../../core/config/brand';
     .auth-brand {
       display: flex;
       align-items: center;
+      justify-content: center; /* marca centrada, igual que el título */
       gap: var(--space-3);
       padding: var(--space-4) var(--space-5);
       background: var(--brand-band-bg);
@@ -71,6 +75,9 @@ import { BRAND } from '../../core/config/brand';
     .auth-tagline {
       font-size: var(--text-xs);
       color: var(--brand-band-muted);
+    }
+    .auth-head {
+      text-align: center;
     }
     .auth-title {
       font-size: var(--text-xl);

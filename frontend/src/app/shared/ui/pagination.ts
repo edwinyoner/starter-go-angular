@@ -53,7 +53,8 @@ import { PAGE_SIZES } from '../data/page';
     .size {
       width: auto;
       min-height: 30px;
-      padding: 0 var(--space-2);
+      /* El derecho deja sitio a la flecha que dibuja .select. */
+      padding: 0 calc(var(--space-2) + 1.5rem) 0 var(--space-2);
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

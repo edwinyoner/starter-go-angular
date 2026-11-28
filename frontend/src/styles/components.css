@@ -165,9 +165,25 @@
   border-color: var(--brand-500);
   box-shadow: var(--focus-ring);
 }
+/* Flecha propia del selector: la nativa queda pegada al borde derecho y cada
+   navegador la dibuja distinto. Se dibuja con dos degradados (no con una
+   imagen SVG) para poder usar variables de color y seguir el modo oscuro. */
+.select:not([multiple]) {
+  appearance: none;
+  padding-right: calc(var(--space-3) + 1.5rem);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--text-muted) 50%),
+    linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
+  background-position:
+    calc(100% - 1.125rem) 50%,
+    calc(100% - 0.8125rem) 50%;
+  background-size: 0.3125rem 0.3125rem;
+  background-repeat: no-repeat;
+}
 .input:disabled,
 .select:disabled {
-  background: var(--surface-2);
+  /* background-color (no background) para conservar la flecha del selector. */
+  background-color: var(--surface-2);
   color: var(--text-muted);
 }
 /* Un campo inválido se marca solo después de que el usuario lo tocó. */

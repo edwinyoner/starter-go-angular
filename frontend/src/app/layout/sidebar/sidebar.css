@@ -21,9 +21,16 @@
 .brand {
   display: flex;
   flex-direction: column;
+  align-items: center; /* marca centrada, como en la tarjeta del login */
   justify-content: center;
-  min-height: var(--header-height);
-  padding: var(--space-3) var(--space-5);
+  text-align: center;
+  /* Alto FIJO igual al de la barra superior (no mínimo): expandido, nombre y
+     subtítulo con relleno lo hacían crecer y no coincidía con la barra. */
+  box-sizing: border-box;
+  height: var(--header-height);
+  flex-shrink: 0;
+  padding: 0 var(--space-5);
+  line-height: 1.25;
   border-bottom: 1px solid var(--sidebar-border);
   color: var(--sidebar-text-strong);
   text-decoration: none;
@@ -32,8 +39,7 @@
   text-decoration: none;
 }
 .collapsed .brand {
-  align-items: center;
-  padding: var(--space-3) 0;
+  padding: 0;
 }
 .brand-name {
   font-size: var(--text-lg);
@@ -52,11 +58,14 @@
 }
 
 .user {
+  /* Usuario centrado: foto arriba, nombre y rol debajo. */
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
   padding: var(--space-4) var(--space-5);
   border-bottom: 1px solid var(--sidebar-border);
+  text-align: center;
 }
 .collapsed .user {
   justify-content: center;
@@ -65,9 +74,12 @@
 .user-text {
   display: flex;
   flex-direction: column;
+  align-items: center;
+  max-width: 100%;
   min-width: 0;
 }
 .user-name {
+  max-width: 100%;
   font-weight: 600;
   color: var(--sidebar-text-strong);
   white-space: nowrap;
@@ -139,19 +151,31 @@
 }
 
 .collapse-toggle {
+  /* Botón redondo con solo el ícono, centrado al pie del menú. */
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 44px;
-  border: 0;
-  border-top: 1px solid var(--sidebar-border);
-  background: transparent;
+  width: 40px;
+  height: 40px;
+  margin: var(--space-3) auto;
+  padding: 0;
   color: var(--sidebar-text);
+  background: transparent;
+  border: 1px solid var(--sidebar-border);
+  border-radius: var(--radius-full);
   cursor: pointer;
+  transition:
+    background var(--transition),
+    color var(--transition);
+}
+.toggle-icon {
+  width: 20px;
+  height: 20px;
 }
 .collapse-toggle:hover {
-  color: var(--sidebar-text-strong);
-  background: var(--sidebar-bg-hover);
+  color: var(--sidebar-active-text);
+  background: var(--sidebar-active);
+  border-color: transparent;
 }
 
 /* En celular el menú se abre completo encima del contenido: minimizar no aplica. */

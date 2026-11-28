@@ -12,6 +12,22 @@ import { PasswordInput } from '../../../shared/ui/password-input';
 
 type Notice = { kind: 'success' | 'warning' | 'danger' | 'info'; text: string };
 
+/**
+ * Con "Recordarme" el formulario recuerda el correo y el rol en este
+ * navegador (nunca la contraseña). Al ingresar sin marcarlo se olvidan.
+ */
+const REMEMBERED_KEY = 'login_remembered';
+type Remembered = { email: string; role: string };
+
+function readRemembered(): Remembered | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(REMEMBERED_KEY) ?? 'null') as Partial<Remembered> | null;
+    return typeof v?.email === 'string' && typeof v.role === 'string' ? { email: v.email, role: v.role } : null;
+  } catch {
+    return null; // valor dañado: se ignora
+  }
+}
+
 @Component({
   selector: 'app-login',
   imports: [ReactiveFormsModule, RouterLink, AuthLayout, PasswordInput],
@@ -62,7 +78,20 @@ export class Login implements OnInit {
       });
     }
 
-    this.auth.loginRoles().subscribe({ next: (r) => this.roles.set(r), error: () => this.roles.set([]) });
+    const remembered = readRemembered();
+    if (remembered) {
+      this.form.patchValue({ email: remembered.email, rememberMe: true });
+    }
+    this.auth.loginRoles().subscribe({
+      next: (r) => {
+        this.roles.set(r);
+        // El rol recordado solo se elige si sigue existiendo y activo.
+        if (remembered && r.includes(remembered.role) && !this.form.controls.selectedRole.value) {
+          this.form.controls.selectedRole.setValue(remembered.role);
+        }
+      },
+      error: () => this.roles.set([]),
+    });
   }
 
   protected submit(): void {
@@ -74,8 +103,16 @@ export class Login implements OnInit {
     this.notice.set(null);
     this.canResend.set(false);
     const v = this.form.getRawValue();
-    this.auth.login({ ...v, email: v.email.trim() }).subscribe({
-      next: () => void this.router.navigateByUrl(this.returnUrl),
+    const email = v.email.trim();
+    this.auth.login({ ...v, email }).subscribe({
+      next: () => {
+        if (v.rememberMe) {
+          localStorage.setItem(REMEMBERED_KEY, JSON.stringify({ email, role: v.selectedRole } satisfies Remembered));
+        } else {
+          localStorage.removeItem(REMEMBERED_KEY);
+        }
+        void this.router.navigateByUrl(this.returnUrl);
+      },
       error: (err: unknown) => {
         const e = toApiError(err);
         this.loading.set(false);

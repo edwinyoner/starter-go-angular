@@ -13,6 +13,7 @@ export interface LoginRequest {
   password: string;
   /** Obligatorio: el rol con el que se entra (la API rechaza el vacío). */
   selectedRole: string;
+  /** true: sesión larga (JWT_REFRESH_REMEMBER_TTL) que sobrevive al cierre del navegador. */
   rememberMe: boolean;
 }
 
@@ -65,7 +66,7 @@ export class AuthService {
 
   login(req: LoginRequest): Observable<CurrentUser> {
     return this.http.post<SessionResponse>(`${API}/auth/login`, req).pipe(
-      tap((s) => this.tokens.save(s.accessToken, s.refreshToken)),
+      tap((s) => this.tokens.start(s.accessToken, s.refreshToken, req.rememberMe)),
       switchMap(() => this.loadMe()),
     );
   }
@@ -81,6 +82,14 @@ export class AuthService {
    * usuario (el guard llevará al login con el motivo).
    */
   restore(): Observable<void> {
+    // Sesión sin "Recordarme" y el navegador se cerró: termina aquí, en
+    // silencio (no es un error que haya que explicar), y se revoca en la API.
+    if (this.tokens.closedWithBrowser()) {
+      const refreshToken = this.tokens.refresh();
+      this.tokens.clear();
+      this.http.post(`${API}/auth/logout`, { refreshToken }).subscribe({ error: () => undefined });
+      return of(undefined);
+    }
     if (!this.tokens.refresh()) return of(undefined);
     return this.loadMe().pipe(
       map(() => undefined),
