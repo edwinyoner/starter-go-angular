@@ -31,7 +31,8 @@ const EMAIL_CODES = new Set(['EMAIL_TAKEN', 'EMAIL_IN_TRASH']);
  * Al guardar: POST /users y, si "Enviar credenciales" está marcado, POST
  * /users/:id/resend-credentials con esa misma contraseña (pide users.update).
  * Si el correo falla, el usuario igual queda creado (inactivo y sin
- * verificar) y desde su ficha se le pueden reenviar.
+ * verificar) y desde Editar se le pueden reenviar. Al terminar vuelve a la
+ * lista con un aviso de éxito.
  */
 @Component({
   selector: 'app-user-create',
@@ -129,7 +130,7 @@ export class UserCreate implements OnInit {
     const v = this.form.getRawValue();
     const password = this.password();
     const send = this.willSend();
-    let createdId = 0;
+    const createdName = `${v.firstName.trim()} ${v.lastName.trim()}`;
 
     this.api
       .create({
@@ -142,14 +143,13 @@ export class UserCreate implements OnInit {
       })
       .pipe(
         switchMap((u) => {
-          createdId = u.id;
           if (!send) return of('created');
           // Creado: si el correo falla, no se deshace el alta; se avisa.
           return this.api.resendCredentials(u.id, password).pipe(
             switchMap(() => of('sent')),
             catchError((err: unknown) => {
-              this.toast.error(`Usuario creado, pero no se pudo enviar el correo: ${toApiError(err).message} Reenvíalo desde su ficha.`);
-              void this.router.navigate(['/users', u.id]);
+              this.toast.error(`Usuario creado, pero no se pudo enviar el correo: ${toApiError(err).message} Reenvíalo desde Editar.`);
+              void this.router.navigate(['/users']);
               return EMPTY;
             }),
           );
@@ -159,10 +159,11 @@ export class UserCreate implements OnInit {
         next: (result) => {
           this.toast.success(
             result === 'sent'
-              ? `Usuario creado. Las credenciales se enviaron a ${v.email.trim()}.`
-              : 'Usuario creado. Envíale las credenciales desde su ficha para que active su cuenta.',
+              ? `Usuario ${createdName} creado. Las credenciales se enviaron a ${v.email.trim()}.`
+              : `Usuario ${createdName} creado. Envíale las credenciales desde Editar para que active su cuenta.`,
           );
-          void this.router.navigate(['/users', createdId]);
+          // Tras guardar se vuelve a la lista; el aviso sobrevive a la navegación.
+          void this.router.navigate(['/users']);
         },
         error: (err: unknown) => {
           const e = toApiError(err);

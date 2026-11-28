@@ -1,7 +1,7 @@
 <app-page-header
   title="Permisos"
   icon="fa-solid fa-lock"
-  subtitle="Lo que se puede hacer en cada parte del sistema. Los permisos son fijos: para darlos o quitarlos, edita un rol."
+  subtitle="Lo que se puede hacer en cada parte del sistema."
 >
   @if (canOpenRoles()) {
     <a class="btn" routerLink="/roles"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Ir a roles</a>
@@ -83,7 +83,7 @@
             <span [style.width.%]="coverage()"></span>
           </div>
         </div>
-        @if (canEditRoles() && !r.systemRole) {
+        @if (canEditRoles() && editable(r)) {
           <a class="btn btn-edit" [routerLink]="['/roles', r.id, 'edit']"><i class="fa-solid fa-pen" aria-hidden="true"></i> Editar permisos</a>
         }
       </div>
@@ -116,7 +116,7 @@
             @let on = view() === 'role' ? granted(p) : true;
             <li class="perm" [class.off]="!on">
               <span class="perm-icon" [class]="'tone-' + a.tone"><i [class]="a.icon" aria-hidden="true"></i></span>
-              <div class="perm-text">
+              <div class="perm-text" [title]="p.description ? p.name + ': ' + p.description : p.name">
                 <span class="perm-title">{{ label(p) }} <code>{{ p.name }}</code></span>
                 @if (p.description) {
                   <span class="perm-desc text-muted">{{ p.description }}</span>
@@ -129,11 +129,16 @@
                   <span class="state no"><i class="fa-solid fa-circle-minus" aria-hidden="true"></i> No permitido</span>
                 }
               } @else if (canSeeRoles()) {
+                <!-- Hasta 2 roles a la vista y "+n" con el resto en el title: así la fila no crece. -->
+                @let holders = rolesWith(p);
                 <div class="holders">
-                  @for (r of rolesWith(p); track r.id) {
+                  @for (r of holders.slice(0, 2); track r.id) {
                     <span class="badge" [class.badge-primary]="r.systemRole">{{ r.name }}</span>
                   } @empty {
                     <span class="text-muted none">Ningún rol</span>
+                  }
+                  @if (holders.length > 2) {
+                    <span class="badge more" [title]="names(holders.slice(2))">+{{ holders.length - 2 }}</span>
                   }
                 </div>
               }

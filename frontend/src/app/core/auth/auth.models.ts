@@ -42,4 +42,7 @@ export interface CurrentUser {
   roles: UserRole[];
   activeRole: string;
   activePermissions: string[];
+  /** Fechas ISO de la cuenta (GET /users/me ya las enviaba). */
+  createdAt: string;
+  updatedAt: string;
 }

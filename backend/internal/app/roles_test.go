@@ -2,10 +2,15 @@ package app_test
 
 import (
 	"fmt"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/edwinyoner/starter-go-angular/backend/internal/permissions"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/password"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/seed"
 )
 
 // adminRoleID busca el id del rol ADMIN en la lista de roles activos.
@@ -85,9 +90,9 @@ func TestSystemRoleIsProtected(t *testing.T) {
 	path := fmt.Sprintf("/roles/%d", id)
 
 	for name, body := range map[string]obj{
-		"renombrar":        {"name": "SUPERADMIN"},
-		"desactivar":       {"status": false},
-		"cambiar permisos": {"permissionIds": permIDs(t, admin, "users.read")},
+		"renombrar":   {"name": "SUPERADMIN"},
+		"descripción": {"description": "Otra"},
+		"desactivar":  {"status": false},
 	} {
 		s, b := call("PUT", path, admin, body)
 		assert.Equal(t, 403, s, name)
@@ -96,6 +101,49 @@ func TestSystemRoleIsProtected(t *testing.T) {
 	s, b := call("DELETE", path, admin, nil)
 	assert.Equal(t, 403, s)
 	assert.Equal(t, "SYSTEM_ROLE", code(b))
+}
+
+// Los permisos de ADMIN sí se editan, menos los de usuarios, roles y permisos;
+// y el seeder no le devuelve en el siguiente arranque lo que se le quitó.
+func TestAdminRolePermissions(t *testing.T) {
+	skipShort(t)
+	admin := adminToken(t)
+	path := fmt.Sprintf("/roles/%d", adminRoleID(t, admin))
+	all := make([]string, 0, len(permissions.Catalog))
+	for _, p := range permissions.Catalog {
+		all = append(all, p.Name)
+	}
+	without := func(drop string) []int64 {
+		return permIDs(t, admin, slices.DeleteFunc(slices.Clone(all), func(n string) bool { return n == drop })...)
+	}
+
+	s, b := call("PUT", path, admin, obj{"permissionIds": without("users.read")})
+	assert.Equal(t, 403, s)
+	assert.Equal(t, "CORE_PERMISSION", code(b))
+
+	s, b = call("PUT", path, admin, obj{"permissionIds": without("company.update")})
+	require.Equal(t, 200, s, "%v", b)
+	assert.Len(t, b["permissions"], len(all)-1)
+	assert.Contains(t, b["lockedPermissions"], "roles.update")
+	assert.NotContains(t, b["lockedPermissions"], "company.read")
+
+	// Un nuevo arranque (seeder) no le devuelve company.update.
+	hasher, err := password.NewHasher(4)
+	require.NoError(t, err)
+	_, err = seed.Run(t.Context(), pool, baseCfg.Seed, hasher, quiet)
+	require.NoError(t, err)
+	_, b = call("GET", path, admin, nil)
+	assert.Len(t, b["permissions"], len(all)-1, "el seeder respeta lo quitado")
+
+	// Sin ADMIN activo no se tocan los permisos de ADMIN.
+	newRole(t, admin, "admin_perm_gestor", "roles.read", "roles.update")
+	_, gestor := activeUser(t, "admin.perm.gestor@test.local", "ADMIN_PERM_GESTOR")
+	s, b = call("PUT", path, gestor, obj{"permissionIds": permIDs(t, admin, all...)})
+	assert.Equal(t, 403, s)
+	assert.Equal(t, "ADMIN_PROTECTED", code(b))
+
+	s, _ = call("PUT", path, admin, obj{"permissionIds": permIDs(t, admin, all...)})
+	require.Equal(t, 200, s)
 }
 
 func TestRoleInUse(t *testing.T) {

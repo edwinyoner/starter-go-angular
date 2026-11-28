@@ -227,7 +227,8 @@ func (s *Service) Restore(ctx context.Context, actor authz.Principal, id int64) 
 // applyPermissions valida que los ids existan y aplica la regla de dominio
 // (incluida la anti-escalada con los permisos de quien hace el cambio).
 func (s *Service) applyPermissions(ctx context.Context, tx Repository, role *Role, ids []int64, actor authz.Principal) error {
-	names, err := tx.PermissionNames(ctx, ids)
+	// Nombres de los nuevos y de los actuales (para saber qué se quita).
+	names, err := tx.PermissionNames(ctx, append(slices.Clone(ids), role.PermissionIDs...))
 	if err != nil {
 		return err
 	}
@@ -238,7 +239,7 @@ func (s *Service) applyPermissions(ctx context.Context, tx Repository, role *Rol
 	}
 	return role.ReplacePermissions(ids, actor.IsActiveAdmin(), func(id int64) bool {
 		return slices.Contains(actor.Permissions, names[id])
-	})
+	}, func(id int64) string { return names[id] })
 }
 
 // ensureNameAvailable aplica la unicidad incluyendo la papelera, con un

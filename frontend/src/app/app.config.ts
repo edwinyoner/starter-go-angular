@@ -19,8 +19,8 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     // withComponentInputBinding: ?token= llega como input() del componente.
-    // withInMemoryScrolling: /profile#permissions baja a esa sección (menú de
-    // usuario) y cada vista nueva empieza arriba.
+    // withInMemoryScrolling: cada vista nueva empieza arriba y los enlaces
+    // con #ancla bajan a esa sección.
     provideRouter(
       routes,
       withComponentInputBinding(),

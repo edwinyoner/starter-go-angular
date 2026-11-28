@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { Observable, concat, defer, last, of, switchMap } from 'rxjs';
+import { Observable, concat, defer, filter, last, of, switchMap } from 'rxjs';
 
 import { AuthService } from '../../../core/auth/auth.service';
 import { CurrentUserService } from '../../../core/auth/current-user.service';
@@ -11,11 +11,14 @@ import { applyServerErrors } from '../../../shared/forms/validators';
 import { Avatar } from '../../../shared/ui/avatar';
 import { PageHeader } from '../../../shared/ui/page-header';
 import { PICTURE_TYPES, checkPicture } from '../../../shared/ui/picture-editor';
+import { ConfirmService } from '../../../shared/ui/confirm-dialog';
 import { ToastService } from '../../../shared/ui/toast';
 import { ProfileService } from '../profile.service';
 
 /** Mismo formato que el backend: celular de Perú, 9 dígitos que empiezan por 9. */
 const PHONE_PATTERN = /^9\d{8}$/;
+/** Errores de la API que pertenecen al campo de correo. */
+const EMAIL_CODES = new Set(['EMAIL_TAKEN', 'EMAIL_IN_TRASH']);
 
 /** Cambio de foto pendiente: nada se envía hasta pulsar "Guardar cambios". */
 type PictureChange = { kind: 'none' } | { kind: 'upload'; file: File; preview: string } | { kind: 'remove' };
@@ -29,8 +32,10 @@ type PictureChange = { kind: 'none' } | { kind: 'upload'; file: File; preview: s
  *   - Orden al guardar: primero la foto (el servidor revisa el contenido real
  *     del archivo, es lo que más puede fallar), luego los datos y al final se
  *     recarga /users/me: el menú lateral y la barra se actualizan solos.
- *   - El correo y los roles no se editan aquí: solo los cambia un
- *     administrador (la API no los acepta en /auth/profile).
+ *   - El correo propio se edita aquí con cualquier rol activo (decisión del
+ *     proyecto). Cambiarlo deja
+ *     la cuenta sin verificar y cierra la sesión: se confirma antes y luego
+ *     se termina la sesión con EMAIL_CHANGED. Los roles no se editan aquí.
  */
 @Component({
   selector: 'app-profile-edit',
@@ -45,6 +50,7 @@ export class ProfileEdit implements OnInit {
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly currentUser = inject(CurrentUserService);
+  private readonly confirm = inject(ConfirmService);
 
   protected readonly user = this.currentUser.user;
   protected readonly acceptPicture = PICTURE_TYPES.join(',');
@@ -53,6 +59,7 @@ export class ProfileEdit implements OnInit {
     firstName: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(2), Validators.maxLength(100)] }),
     lastName: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(2), Validators.maxLength(100)] }),
     phoneNumber: new FormControl('', { nonNullable: true, validators: [Validators.pattern(PHONE_PATTERN)] }),
+    email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email, Validators.maxLength(255)] }),
   });
 
   protected readonly saving = signal(false);
@@ -74,7 +81,13 @@ export class ProfileEdit implements OnInit {
 
   ngOnInit(): void {
     const u = this.user();
-    if (u) this.form.setValue({ firstName: u.firstName, lastName: u.lastName, phoneNumber: u.phoneNumber ?? '' });
+    if (u) this.form.setValue({ firstName: u.firstName, lastName: u.lastName, phoneNumber: u.phoneNumber ?? '', email: u.email });
+  }
+
+  /** ¿Cambió el correo? Sin distinguir mayúsculas, como la API. */
+  private emailChanged(): boolean {
+    const c = this.form.controls.email;
+    return c.value.trim().toLowerCase() !== (this.user()?.email ?? '').toLowerCase();
   }
 
   protected invalid(name: keyof typeof this.form.controls): boolean {
@@ -115,6 +128,22 @@ export class ProfileEdit implements OnInit {
       this.form.markAllAsTouched();
       return;
     }
+    const emailChanged = this.emailChanged();
+    const newEmail = this.form.controls.email.value.trim();
+    // Cambiar el correo propio cierra la sesión: primero se confirma.
+    const go: Observable<boolean> = emailChanged
+      ? this.confirm.ask({
+          title: 'Cambiar tu correo',
+          message: `Se cerrará tu sesión y te enviaremos un enlace a ${newEmail}. Hasta verificarlo no podrás entrar: revisa que esté bien escrito.`,
+          confirmText: 'Cambiar y cerrar sesión',
+          kind: 'edit',
+          icon: 'fa-solid fa-envelope',
+        })
+      : of(true);
+    go.pipe(filter(Boolean)).subscribe(() => this.save(emailChanged, newEmail));
+  }
+
+  private save(emailChanged: boolean, newEmail: string): void {
     this.saving.set(true);
     this.error.set(null);
 
@@ -130,16 +159,26 @@ export class ProfileEdit implements OnInit {
         // La foto ya quedó guardada: si los datos fallan, no se reenvía.
         this.setPicture({ kind: 'none' });
         return this.form.dirty
-          ? this.api.update({ firstName: v.firstName.trim(), lastName: v.lastName.trim(), phoneNumber: v.phoneNumber.trim() })
+          ? this.api.update({
+              firstName: v.firstName.trim(),
+              lastName: v.lastName.trim(),
+              phoneNumber: v.phoneNumber.trim(),
+              ...(emailChanged ? { email: newEmail } : {}),
+            })
           : of(null);
       }),
     )
       .pipe(
         last(),
-        switchMap(() => this.auth.loadMe()),
+        // Con el correo cambiado la sesión ya no vale: no se recarga /users/me.
+        switchMap(() => (emailChanged ? of(null) : this.auth.loadMe())),
       )
       .subscribe({
         next: () => {
+          if (emailChanged) {
+            this.auth.endSession('EMAIL_CHANGED');
+            return;
+          }
           this.toast.success('Tu perfil fue actualizado.');
           void this.router.navigate(['/profile']);
         },
@@ -147,6 +186,10 @@ export class ProfileEdit implements OnInit {
           const e = toApiError(err);
           this.saving.set(false);
           if (e.validationErrors?.['file']) this.error.set(`Foto: ${e.validationErrors['file']}`);
+          else if (e.code && EMAIL_CODES.has(e.code)) {
+            this.form.controls.email.setErrors({ server: e.message });
+            this.form.controls.email.markAsTouched();
+          }
           else if (!applyServerErrors(this.form, e.validationErrors)) this.error.set(e.message);
         },
       });

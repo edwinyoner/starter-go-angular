@@ -61,6 +61,7 @@ type roleResponse struct {
 	Status              bool                   `json:"status"`
 	SystemRole          bool                   `json:"systemRole"`
 	PermissionsEditable bool                   `json:"permissionsEditable"`
+	LockedPermissions   []string               `json:"lockedPermissions"` // los que no se pueden quitar (ADMIN)
 	UserCount           int64                  `json:"userCount"`
 	Permissions         []permissions.Response `json:"permissions"`
 	CreatedAt           time.Time              `json:"createdAt"`
@@ -77,9 +78,15 @@ func toResponse(v View) roleResponse {
 		perms[i] = permissions.ToResponse(p)
 	}
 	r := v.Role
+	locked := []string{}
+	for _, p := range v.Permissions {
+		if r.LockedPermission(p.Name) {
+			locked = append(locked, p.Name)
+		}
+	}
 	return roleResponse{
 		ID: r.ID, Name: r.Name, Description: r.Description, Status: r.Active,
-		SystemRole: r.IsSystem, PermissionsEditable: r.PermissionsEditable(),
+		SystemRole: r.IsSystem, PermissionsEditable: r.PermissionsEditable(), LockedPermissions: locked,
 		UserCount: v.UserCount, Permissions: perms,
 		CreatedAt: r.CreatedAt, CreatedBy: r.CreatedBy, UpdatedAt: r.UpdatedAt, UpdatedBy: r.UpdatedBy,
 		DeletedAt: r.DeletedAt, DeletedBy: r.DeletedBy,

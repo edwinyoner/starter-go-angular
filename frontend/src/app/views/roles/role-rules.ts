@@ -6,14 +6,20 @@ import { Role } from './roles.models';
  * evita botones que no llevan a nada.
  */
 
-/** Hay algo que editar: el nombre (si no es del sistema) o los permisos. */
-export function canEditRole(r: Role): boolean {
-  return !r.systemRole || r.permissionsEditable;
+/** El rol con acceso total; sus permisos solo los cambia quien entró con él. */
+export const ADMIN_ROLE = 'ADMIN';
+
+/**
+ * ¿Se puede editar? Todos los roles, incluidos los del sistema (en ellos solo
+ * cambian los permisos). El rol ADMIN, solo con ADMIN como rol activo.
+ */
+export function canEditRole(r: Role, activeRole: string): boolean {
+  return r.name !== ADMIN_ROLE || activeRole === ADMIN_ROLE;
 }
 
 /** Por qué no se puede editar (para el título del botón deshabilitado). */
-export function editBlockedReason(r: Role): string | null {
-  return canEditRole(r) ? null : 'Es un rol del sistema: no se puede editar';
+export function editBlockedReason(r: Role, activeRole: string): string | null {
+  return canEditRole(r, activeRole) ? null : 'No tienes permiso suficiente para editar este rol';
 }
 
 /** Ni roles del sistema ni roles con usuarios. */

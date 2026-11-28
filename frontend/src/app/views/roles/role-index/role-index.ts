@@ -49,10 +49,10 @@ export class RoleIndex {
   protected readonly canEdit = computed(() => this.currentUser.has('roles.update'));
   protected readonly canDelete = computed(() => this.currentUser.has('roles.delete'));
 
-  protected readonly editable = canEditRole;
+  protected readonly editable = (r: Role) => canEditRole(r, this.currentUser.activeRole());
   protected readonly deletable = canDeleteRole;
   protected readonly blockedReason = deleteBlockedReason;
-  protected readonly editReason = editBlockedReason;
+  protected readonly editReason = (r: Role) => editBlockedReason(r, this.currentUser.activeRole());
 
   constructor() {
     toObservable(this.search)

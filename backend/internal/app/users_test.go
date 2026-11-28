@@ -92,9 +92,19 @@ func TestUserProtections(t *testing.T) {
 		assert.Equal(t, tc.code, code(b), tc.name)
 	}
 
+	// Con ADMIN activo puede sumarse roles, pero nunca quitarse ADMIN.
+	s, b := call("PUT", fmt.Sprintf("/users/%d", adminID), admin, obj{"roles": []string{"PROT_GESTOR"}})
+	assert.Equal(t, 403, s)
+	assert.Equal(t, "ADMIN_ROLE_LOCKED", code(b))
+	s, b = call("PUT", fmt.Sprintf("/users/%d", adminID), admin, obj{"roles": []string{"ADMIN", "PROT_GESTOR"}})
+	require.Equal(t, 200, s, "%v", b)
+	assert.Len(t, b["roles"], 2)
+	s, _ = call("PUT", fmt.Sprintf("/users/%d", adminID), admin, obj{"roles": []string{"ADMIN"}})
+	require.Equal(t, 200, s)
+
 	// Editar el nombre propio sí se permite, aunque el formulario reenvíe los
 	// mismos roles y estado.
-	s, b := call("PUT", fmt.Sprintf("/users/%d", gestorID), gestor, obj{"firstName": "Gestor Editado", "roles": []string{"PROT_GESTOR"}, "status": true})
+	s, b = call("PUT", fmt.Sprintf("/users/%d", gestorID), gestor, obj{"firstName": "Gestor Editado", "roles": []string{"PROT_GESTOR"}, "status": true})
 	assert.Equal(t, 200, s, "%v", b)
 	assert.Equal(t, "Gestor Editado", b["firstName"])
 }
@@ -139,6 +149,24 @@ func TestProfileAndPassword(t *testing.T) {
 	assert.Equal(t, "Dani", b["firstName"])
 	assert.Nil(t, b["profilePicture"], "la foto no se cambia por URL")
 
+	// Con cualquier rol activo, el correo propio se cambia desde el perfil.
+	admin := adminToken(t)
+	newRole(t, admin, "perfil_lector", "users.read")
+	_, lector := activeUser(t, "perfil.lector@test.local", "PERFIL_LECTOR")
+	// Mismo correo (otras mayúsculas): no es un cambio, la sesión sigue.
+	s, _ = call("PUT", "/auth/profile", lector, obj{"firstName": "Leo", "lastName": "Lector", "email": "PERFIL.LECTOR@test.local"})
+	assert.Equal(t, 200, s)
+	// Un correo de otra cuenta no se acepta.
+	s, b = call("PUT", "/auth/profile", lector, obj{"firstName": "Leo", "lastName": "Lector", "email": adminEmail})
+	assert.Equal(t, 409, s)
+	assert.Equal(t, "EMAIL_TAKEN", code(b))
+	s, b = call("PUT", "/auth/profile", lector, obj{"firstName": "Leo", "lastName": "Lector", "email": "otro.lector@test.local"})
+	require.Equal(t, 200, s, "%v", b)
+	assert.Equal(t, false, b["emailVerified"])
+	s, b = call("GET", "/users/me", lector, nil)
+	assert.Equal(t, 401, s)
+	assert.Equal(t, "EMAIL_CHANGED", code(b))
+
 	s, b = call("POST", "/auth/change-password", token, obj{"currentPassword": "Mala@Clave123", "newPassword": "Nueva@Clave123", "confirmPassword": "Nueva@Clave123"})
 	assert.Equal(t, 400, s)
 	assert.Contains(t, b["validationErrors"], "currentPassword")
@@ -148,9 +176,20 @@ func TestProfileAndPassword(t *testing.T) {
 	s, b = call("GET", "/users/me", token, nil)
 	assert.Equal(t, 401, s)
 	assert.Equal(t, "PASSWORD_CHANGED", code(b))
-	login(t, "perfil.dani@test.local", "Nueva@Clave123")
+	token = login(t, "perfil.dani@test.local", "Nueva@Clave123")["accessToken"].(string)
 	_, ok := mailbox.waitFor("perfil.dani@test.local", "password_changed")
 	assert.True(t, ok, "aviso de contraseña cambiada")
+
+	// También con ADMIN activo cambia su propio correo: queda sin verificar y la sesión se cierra.
+	s, b = call("PUT", "/auth/profile", token, obj{"firstName": "Dani", "lastName": "Perfil", "email": "perfil.dani2@test.local"})
+	require.Equal(t, 200, s, "%v", b)
+	assert.Equal(t, "perfil.dani2@test.local", b["email"])
+	assert.Equal(t, false, b["emailVerified"])
+	s, b = call("GET", "/users/me", token, nil)
+	assert.Equal(t, 401, s)
+	assert.Equal(t, "EMAIL_CHANGED", code(b))
+	_, ok = mailbox.waitFor("perfil.dani@test.local", "email_changed")
+	assert.True(t, ok, "aviso al correo anterior")
 }
 
 func pngBytes(w, h int) []byte {

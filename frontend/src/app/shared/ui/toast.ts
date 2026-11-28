@@ -4,9 +4,12 @@ export interface Toast {
   id: number;
   kind: 'success' | 'danger' | 'info';
   text: string;
+  /** Duración en ms (la barra inferior la muestra corriendo). */
+  ms: number;
 }
 
-const DURATION_MS = 4_500;
+/** Éxito e información: 5 s. Los errores duran el doble: hay que leerlos con calma. */
+const DURATION_MS = 5_000;
 
 /**
  * Avisos breves ("Usuario creado", "No se pudo eliminar...").
@@ -38,12 +41,18 @@ export class ToastService {
 
   private push(kind: Toast['kind'], text: string): void {
     const id = ++this.seq;
-    this.toasts.update((list) => [...list.slice(-3), { id, kind, text }]);
-    setTimeout(() => this.dismiss(id), kind === 'danger' ? DURATION_MS * 2 : DURATION_MS);
+    const ms = kind === 'danger' ? DURATION_MS * 2 : DURATION_MS;
+    this.toasts.update((list) => [...list.slice(-3), { id, kind, text, ms }]);
+    setTimeout(() => this.dismiss(id), ms);
   }
 }
 
-/** Contenedor de avisos (uno solo, en el Shell). aria-live: los lectores de pantalla los leen. */
+/**
+ * Contenedor de avisos (uno solo, en el Shell), arriba y al centro, justo bajo
+ * la barra superior: es donde se mira primero. Entran deslizándose y una
+ * barra fina muestra cuánto falta para que se cierren.
+ * aria-live: los lectores de pantalla los leen.
+ */
 @Component({
   selector: 'app-toasts',
   template: `
@@ -61,6 +70,7 @@ export class ToastService {
           <button type="button" class="btn btn-ghost btn-icon btn-sm" (click)="dismiss(t.id)" aria-label="Cerrar aviso">
             <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           </button>
+          <span class="timer" [style.animation-duration.ms]="t.ms" aria-hidden="true"></span>
         </div>
       }
     </div>
@@ -68,20 +78,53 @@ export class ToastService {
   styles: `
     .toasts {
       position: fixed;
-      right: var(--space-4);
-      bottom: var(--space-4);
+      top: calc(var(--header-height) + var(--space-3));
+      left: 50%;
+      transform: translateX(-50%);
       z-index: 1100;
       display: flex;
       flex-direction: column;
       gap: var(--space-2);
-      width: min(400px, calc(100vw - 2rem));
+      width: min(440px, calc(100vw - 2rem));
     }
     .toast {
+      position: relative;
+      overflow: hidden;
       align-items: center;
+      animation: drop 0.25s ease-out;
       box-shadow: var(--shadow-md);
       border-color: var(--border);
       background-color: var(--surface);
       background-image: linear-gradient(var(--toast-tint), var(--toast-tint));
+    }
+    @keyframes drop {
+      from {
+        opacity: 0;
+        transform: translateY(-12px);
+      }
+    }
+    /* Barra que se vacía durante la duración del aviso. */
+    .timer {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 3px;
+      width: 100%;
+      background: currentColor;
+      opacity: 0.45;
+      transform-origin: left;
+      animation: shrink linear forwards;
+    }
+    @keyframes shrink {
+      to {
+        transform: scaleX(0);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .toast,
+      .timer {
+        animation: none;
+      }
     }
     .alert-success.toast {
       --toast-tint: var(--success-soft);

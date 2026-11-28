@@ -27,6 +27,11 @@
   --action-edit-hover: #e0a800;
   --action-view: #17a2b8; /* turquesa: ver */
   --action-view-hover: #138496;
+  /* Cancelar: gris "secondary" de Bootstrap. Neutro a propósito: no es rojo
+     para no confundirse con eliminar (sobre todo en los diálogos, donde
+     Cancelar y Eliminar van juntos). */
+  --action-cancel: #6c757d;
+  --action-cancel-hover: #5a6268;
 
   /* Insignias de rol y avatar con iniciales: colores de Bootstrap 4.1
      (primary #007bff y dark #343a40, gris pizarra corporativo), distintos

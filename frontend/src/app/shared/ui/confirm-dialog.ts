@@ -29,7 +29,7 @@ export interface ConfirmOptions {
         <p id="confirm-message">{{ data.message }}</p>
       </div>
       <div class="card-footer">
-        <button type="button" class="btn" (click)="ref.close(false)" cdkFocusInitial>Cancelar</button>
+        <button type="button" class="btn btn-cancel" (click)="ref.close(false)" cdkFocusInitial><i class="fa-solid fa-xmark" aria-hidden="true"></i> Cancelar</button>
         <button type="button" [class]="'btn btn-' + data.kind" (click)="ref.close(true)">{{ data.confirmText }}</button>
       </div>
     </div>

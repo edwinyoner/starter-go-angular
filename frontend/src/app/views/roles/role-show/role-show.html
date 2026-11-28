@@ -6,77 +6,90 @@
     <a class="btn btn-sm" routerLink="/roles">Volver a la lista</a>
   </div>
 } @else if (role.data(); as r) {
-  <app-page-header [title]="r.name" icon="fa-solid fa-shield-halved" [subtitle]="r.description ?? 'Sin descripción'">
+  <app-page-header title="Detalle del rol" icon="fa-solid fa-shield-halved">
+    <!-- Solo lectura: editar y eliminar viven en la lista. -->
     <a class="btn" routerLink="/roles"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Volver</a>
-    @if (canEdit()) {
-      <a class="btn btn-edit" [routerLink]="['/roles', r.id, 'edit']"><i class="fa-solid fa-pen" aria-hidden="true"></i> Editar</a>
-    }
-    @if (canDeleteAtAll()) {
-      <button type="button" class="btn btn-delete" (click)="remove(r)" [disabled]="!deletable()" [title]="blockedReason(r) ?? 'Eliminar'">
-        <i class="fa-solid fa-trash" aria-hidden="true"></i> Eliminar
-      </button>
-    }
   </app-page-header>
 
+  <!-- Portada -->
+  <section class="card hero">
+    <span class="shield" [class.system]="r.systemRole" aria-hidden="true">
+      <i class="fa-solid" [class]="r.systemRole ? 'fa-shield-halved' : 'fa-shield'"></i>
+    </span>
+    <div class="hero-text">
+      <h2>{{ r.name }}</h2>
+      <span class="text-muted">{{ r.description || 'Sin descripción.' }}</span>
+      <div class="row badges">
+        @if (r.status) {
+          <span class="badge badge-success"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Activo</span>
+        } @else {
+          <span class="badge badge-danger"><i class="fa-solid fa-ban" aria-hidden="true"></i> Inactivo</span>
+        }
+        @if (r.systemRole) {
+          <span class="badge badge-primary"><i class="fa-solid fa-lock" aria-hidden="true"></i> Rol del sistema</span>
+        }
+        @if (isMyRole()) {
+          <span class="badge badge-info"><i class="fa-solid fa-user-check" aria-hidden="true"></i> Tu rol activo</span>
+        }
+      </div>
+    </div>
+    <dl class="stats">
+      <div>
+        <dt>N.° de rol</dt>
+        <dd>#{{ r.id }}</dd>
+      </div>
+      <div>
+        <dt>Usuarios</dt>
+        <dd>{{ r.userCount }}</dd>
+      </div>
+      <div>
+        <dt>Creado el</dt>
+        <dd>{{ r.createdAt | date: 'dd/MM/yyyy' }} <small>{{ r.createdAt | date: 'h:mm a' }}</small></dd>
+      </div>
+    </dl>
+    <!-- Anillo de cobertura: qué parte de los permisos del sistema tiene. -->
+    <div class="ring" [style.--pct]="coverage()" role="img" [attr.aria-label]="r.permissions.length + ' de ' + total() + ' permisos'">
+      <span class="ring-value">
+        <strong>{{ r.permissions.length }}</strong>
+        <small>de {{ total() }}</small>
+      </span>
+    </div>
+  </section>
+
   @if (isMyRole()) {
-    <div class="alert alert-info" style="margin-bottom: var(--space-4)">
+    <div class="alert alert-info note">
       <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
       <span>Es tu rol activo: si cambian sus permisos, tu menú se ajusta solo.</span>
     </div>
   }
 
-  <div class="detail">
-    <section class="card">
-      <div class="card-header"><h2>Resumen</h2></div>
-      <dl class="card-body facts">
-        <dt>Estado</dt>
-        <dd>
-          @if (r.status) {
-            <span class="badge badge-success">Activo</span>
-          } @else {
-            <span class="badge badge-danger">Inactivo</span>
-          }
-          @if (r.systemRole) {
-            <span class="badge badge-primary"><i class="fa-solid fa-lock" aria-hidden="true"></i> Sistema</span>
-          }
-        </dd>
-        <dt>Usuarios</dt>
-        <dd>
-          @if (canSeeUsers() && r.userCount > 0) {
-            <a [routerLink]="['/users']" [queryParams]="{ roleId: r.id }">{{ usersLabel(r.userCount) }}</a>
-          } @else {
-            {{ r.userCount === 0 ? 'Ninguno' : usersLabel(r.userCount) }}
-          }
-        </dd>
-        <dt>Permisos</dt>
-        <dd>{{ r.permissions.length }}</dd>
-        <dt>Creado</dt>
-        <dd>{{ r.createdAt | date: 'medium' }}</dd>
-        <dt>Última modificación</dt>
-        <dd>{{ r.updatedAt | date: 'medium' }}</dd>
-      </dl>
-    </section>
+  <!-- Permisos por módulo: mismo diseño que Permisos > Por rol -->
+  <div class="section-head">
+    <h2><i class="fa-solid fa-layer-group" aria-hidden="true"></i> Permisos por módulo</h2>
+    <span class="text-muted">{{ r.permissions.length }} de {{ total() }} permisos</span>
+  </div>
+  <app-role-modules [role]="r" [catalog]="catalog()" />
 
+  <div class="board">
+    <!-- Actividad -->
     <section class="card">
-      <div class="card-header"><h2>Permisos por módulo</h2></div>
-      <div class="card-body modules">
-        @for (g of groups(); track g.module) {
-          <div class="module">
-            <h3><i [class]="g.icon" aria-hidden="true"></i> {{ g.label }}</h3>
-            <ul>
-              @for (p of g.permissions; track p.id) {
-                <li [title]="p.description ?? p.name">
-                  <i class="fa-solid fa-check" aria-hidden="true"></i>
-                  {{ label(p) }}
-                  <code>{{ p.name }}</code>
-                </li>
-              }
-            </ul>
-          </div>
-        } @empty {
-          <span class="text-muted">Sin permisos.</span>
-        }
-      </div>
+      <header class="card-header"><i class="fa-solid fa-clock-rotate-left head-icon" aria-hidden="true"></i><h2>Actividad</h2></header>
+      <ol class="card-body timeline">
+        <li>
+          <span class="dot edit"><i class="fa-solid fa-pen" aria-hidden="true"></i></span>
+          <span class="tl-text">
+            <strong>Última modificación</strong>
+            <small class="text-muted">{{ r.updatedAt | date: "dd/MM/yyyy 'a las' h:mm a" }}</small>
+          </span>
+        </li>
+        <li>
+          <span class="dot create"><i class="fa-solid fa-plus" aria-hidden="true"></i></span>
+          <span class="tl-text">
+            <strong>Rol creado</strong>
+            <small class="text-muted">{{ r.createdAt | date: "dd/MM/yyyy 'a las' h:mm a" }}</small>
+          </span>
+        </li>
+      </ol>
     </section>
   </div>
 } @else {

@@ -33,7 +33,7 @@
             @if (invalid('description')) {
               <span class="field-error">{{ form.controls.description.errors?.['server'] ?? 'Máximo 255 caracteres.' }}</span>
             } @else {
-              <span class="field-hint">Opcional. Ayuda a elegir el rol al asignarlo.</span>
+              <span class="field-hint">Opcional.</span>
             }
           </div>
         </div>
@@ -67,7 +67,7 @@
     </section>
 
     <div class="actions-bar">
-      <a class="btn" routerLink="/roles">Cancelar</a>
+      <a class="btn btn-cancel" routerLink="/roles"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Cancelar</a>
       <button type="submit" class="btn btn-create" [disabled]="saving()">
         @if (saving()) {
           <span class="spinner"></span> Guardando...

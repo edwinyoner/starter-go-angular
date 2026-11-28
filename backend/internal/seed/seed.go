@@ -41,21 +41,38 @@ func Run(ctx context.Context, pool *pgxpool.Pool, cfg config.SeedConfig, hasher 
 		q := db.New(tx)
 
 		// 1. Permisos del catálogo (agrega los nuevos, actualiza descripciones).
+		// Se recuerdan los que ADMIN debe recibir: los nuevos (módulo recién
+		// agregado) y los centrales, que nunca se le pueden quitar.
+		var grant []int64
 		for _, p := range permissions.Catalog {
 			desc := p.Description
-			if err := q.UpsertPermission(ctx, db.UpsertPermissionParams{Name: p.Name, Description: &desc}); err != nil {
+			row, err := q.UpsertPermission(ctx, db.UpsertPermissionParams{Name: p.Name, Description: &desc})
+			if err != nil {
 				return fmt.Errorf("sembrando permiso %s: %w", p.Name, err)
+			}
+			if row.Inserted || permissions.IsCore(p.Name) {
+				grant = append(grant, row.ID)
 			}
 		}
 
-		// 2. Rol ADMIN del sistema, siempre con TODOS los permisos.
+		// 2. Rol ADMIN del sistema. Al crearlo recibe todos los permisos; en
+		// los arranques siguientes solo los nuevos y los centrales. Así un
+		// permiso que el administrador le quitó desde el panel no vuelve solo.
 		adminDesc := "Acceso completo al sistema"
-		adminRoleID, err := q.EnsureSystemRole(ctx, db.EnsureSystemRoleParams{Name: authz.AdminRole, Description: &adminDesc})
+		adminRole, err := q.EnsureSystemRole(ctx, db.EnsureSystemRoleParams{Name: authz.AdminRole, Description: &adminDesc})
 		if err != nil {
 			return fmt.Errorf("sembrando rol ADMIN: %w", err)
 		}
-		if err := q.GrantAllPermissions(ctx, adminRoleID); err != nil {
-			return fmt.Errorf("concediendo permisos a ADMIN: %w", err)
+		adminRoleID := adminRole.ID
+		if adminRole.Inserted {
+			if err := q.GrantAllPermissions(ctx, adminRoleID); err != nil {
+				return fmt.Errorf("concediendo permisos a ADMIN: %w", err)
+			}
+		}
+		for _, id := range grant {
+			if err := q.GrantPermission(ctx, db.GrantPermissionParams{RoleID: adminRoleID, PermissionID: id}); err != nil {
+				return fmt.Errorf("concediendo permiso a ADMIN: %w", err)
+			}
 		}
 
 		// 3. Empresa: se crea una sola vez con los datos del entorno; después

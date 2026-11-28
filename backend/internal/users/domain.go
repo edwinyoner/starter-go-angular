@@ -87,6 +87,15 @@ func (u User) ensureNotSelf(a Actor, msg string) error {
 	return nil
 }
 
+// ensureNotSelfUnlessActiveAdmin: sobre su propia cuenta, solo quien entró
+// con ADMIN como rol activo puede hacer esta operación (correo y roles).
+func (u User) ensureNotSelfUnlessActiveAdmin(a Actor, msg string) error {
+	if u.ID == a.UserID && !a.IsActiveAdmin() {
+		return protected("SELF_ACTION", msg)
+	}
+	return nil
+}
+
 func (u User) EnsureCanBeEditedBy(a Actor) error {
 	if u.ID == a.UserID {
 		return nil // los datos propios (nombre, teléfono) sí se pueden editar
@@ -115,8 +124,10 @@ func (u User) EnsureCanBeRestoredBy(a Actor) error {
 	return u.ensureAdminManagedByAdmin(a)
 }
 
+// EnsureEmailCanBeChangedBy: el correo propio solo lo cambia quien tiene ADMIN
+// como rol activo (queda sin verificar y se cierran sus sesiones).
 func (u User) EnsureEmailCanBeChangedBy(a Actor) error {
-	if err := u.ensureNotSelf(a, "Tu propio correo debe cambiarlo otro administrador"); err != nil {
+	if err := u.ensureNotSelfUnlessActiveAdmin(a, "Tu propio correo solo lo puedes cambiar con el rol ADMIN activo"); err != nil {
 		return err
 	}
 	return u.ensureAdminManagedByAdmin(a)
@@ -131,16 +142,30 @@ func (u User) EnsureCredentialsCanBeResetBy(a Actor) error {
 	return u.ensureAdminManagedByAdmin(a)
 }
 
-// EnsureRolesCanBeChangedBy: nadie cambia sus propios roles (podría darse
-// más poder), y el ADMIN se protege igual que en el resto de operaciones.
+// EnsureRolesCanBeChangedBy: los roles propios solo los cambia quien tiene
+// ADMIN como rol activo (otro podría darse más poder), y nunca puede quitarse
+// el rol ADMIN (el sistema se quedaría sin quien lo administre). Sobre otras
+// cuentas, el ADMIN se protege igual que en el resto de operaciones.
 func (u User) EnsureRolesCanBeChangedBy(a Actor, newRoles []RoleRef) error {
-	if err := u.ensureNotSelf(a, "No puedes cambiar tus propios roles"); err != nil {
+	if err := u.ensureNotSelfUnlessActiveAdmin(a, "Tus propios roles solo los puedes cambiar con el rol ADMIN activo"); err != nil {
 		return err
+	}
+	if u.ID == a.UserID && !hasRoleNamed(newRoles, authz.AdminRole) {
+		return protected("ADMIN_ROLE_LOCKED", "No puedes quitarte el rol ADMIN")
 	}
 	if err := u.ensureAdminManagedByAdmin(a); err != nil {
 		return err
 	}
 	return EnsureRolesCanBeGrantedBy(a, newRoles)
+}
+
+func hasRoleNamed(roles []RoleRef, name string) bool {
+	for _, r := range roles {
+		if strings.EqualFold(r.Name, name) {
+			return true
+		}
+	}
+	return false
 }
 
 // EnsureRolesCanBeGrantedBy: solo quien tiene ADMIN activo concede ADMIN.

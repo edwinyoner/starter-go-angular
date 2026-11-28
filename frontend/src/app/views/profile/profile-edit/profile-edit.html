@@ -1,5 +1,5 @@
-<app-page-header title="Editar mi perfil" icon="fa-solid fa-user-pen" subtitle="Tus datos personales y tu foto.">
-  <a class="btn" routerLink="/profile">Cancelar</a>
+<app-page-header title="Editar mi perfil" icon="fa-solid fa-user-pen" subtitle="Tus datos personales, tu correo y tu foto.">
+  <a class="btn btn-cancel" routerLink="/profile"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Cancelar</a>
   <!-- Fuera del <form>: form="profile-form" lo une igual al formulario. -->
   <button type="submit" form="profile-form" class="btn btn-create" [disabled]="saving()">
     @if (saving()) {
@@ -66,8 +66,12 @@
         </div>
         <label class="label" for="email">Correo</label>
         <div class="cell">
-          <input id="email" class="input" [value]="u.email" disabled />
-          <span class="field-hint">Solo un administrador puede cambiarlo.</span>
+          <input id="email" class="input" type="email" formControlName="email" maxlength="255" autocomplete="email" [class.is-invalid]="invalid('email')" />
+          @if (invalid('email')) {
+            <span class="field-error">{{ form.controls.email.errors?.['server'] ?? 'Ingresa un correo válido.' }}</span>
+          } @else {
+            <span class="field-hint">Si lo cambias, deberás verificarlo y se cerrará tu sesión.</span>
+          }
         </div>
         <label class="label" for="phoneNumber">Celular</label>
         <div class="cell">

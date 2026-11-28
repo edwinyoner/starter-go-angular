@@ -1,5 +1,10 @@
 package permissions
 
+import (
+	"slices"
+	"strings"
+)
+
 // Catálogo de permisos del sistema. Es la ÚNICA fuente de permisos: no se
 // crean ni editan desde la interfaz (son de solo lectura). El seeder los
 // sincroniza con la base en cada arranque.
@@ -11,6 +16,17 @@ package permissions
 //  4. Proteger sus rutas con authz.Require("productos.read"), etc.
 //
 // Convención de nombres: "<modulo>.<accion>", en minúsculas.
+
+// CoreModules son los módulos que administran el acceso al sistema. Sus
+// permisos no se le pueden quitar al rol ADMIN: sin ellos nadie podría volver
+// a dar ni quitar acceso (decisión del proyecto).
+var CoreModules = []string{"users", "roles", "permissions"}
+
+// IsCore indica si un permiso ("<modulo>.<accion>") es de un módulo central.
+func IsCore(name string) bool {
+	module, _, _ := strings.Cut(name, ".")
+	return slices.Contains(CoreModules, module)
+}
 
 // Definition es un permiso del catálogo.
 type Definition struct {

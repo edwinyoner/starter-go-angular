@@ -15,19 +15,20 @@ import { Permission } from '../../permissions/permissions.models';
 import { PermissionSelector } from '../permission-selector/permission-selector';
 import { RolesService } from '../roles.service';
 import { Role, UpdateRole } from '../roles.models';
-import { deactivateBlockedReason, normalizeRoleName } from '../role-rules';
+import { ADMIN_ROLE, deactivateBlockedReason, normalizeRoleName } from '../role-rules';
 
 /** Mismo formato que el backend (roles.NormalizeName). */
 const NAME_PATTERN = /^[A-Za-zÑñ][A-Za-zÑñ0-9_ ]*$/;
 /** Errores de la API que pertenecen al campo de nombre. */
 const NAME_CODES = new Set(['ROLE_NAME_TAKEN', 'ROLE_NAME_IN_TRASH']);
-const ADMIN_ROLE = 'ADMIN';
 
 /**
  * Edición de un rol (GET /roles/:id/edit).
  *
- *   - Rol del sistema (ADMIN): nombre y descripción bloqueados; sus permisos
- *     tampoco se editan porque el seeder le concede siempre todos.
+ *   - Rol del sistema: nombre, descripción y estado bloqueados; sus permisos
+ *     sí se editan. En ADMIN, los de usuarios, roles y permisos quedan fijos
+ *     (con candado) y solo lo edita quien entró con ADMIN (decisión del
+ *     proyecto; la API aplica la misma regla).
  *   - El estado no se puede apagar si el rol tiene usuarios: se explica aquí
  *     en lugar de esperar el 409 de la API.
  *   - Solo viajan los campos que cambiaron.
@@ -80,7 +81,10 @@ export class RoleEdit implements OnInit {
     const me = this.currentUser.user();
     return !me || me.activeRole === ADMIN_ROLE ? null : new Set(me.activePermissions);
   });
-  protected readonly permissionsLocked = computed(() => this.role()?.permissionsEditable === false);
+  protected readonly isAdminRole = computed(() => this.role()?.name === ADMIN_ROLE);
+  /** Sin ADMIN activo, el rol ADMIN se ve pero no se cambia. */
+  protected readonly permissionsLocked = computed(() => this.isAdminRole() && this.currentUser.activeRole() !== ADMIN_ROLE);
+  protected readonly required = computed(() => this.role()?.lockedPermissions ?? []);
   protected readonly statusBlocked = computed(() => {
     const r = this.role();
     // Solo importa si hoy está activo: activar siempre se puede.
@@ -114,7 +118,7 @@ export class RoleEdit implements OnInit {
       this.form.controls.description.disable();
     }
     if (this.statusBlocked()) this.form.controls.status.disable();
-    if (!r.permissionsEditable) this.form.controls.permissionIds.disable();
+    if (this.permissionsLocked()) this.form.controls.permissionIds.disable();
   }
 
   protected setPermissions(ids: number[]): void {
@@ -151,7 +155,8 @@ export class RoleEdit implements OnInit {
         // Si cambié los permisos de mi propio rol activo, el menú se ajusta ya
         // (sin esperar a la sincronización de 10 s).
         if (r.name === this.currentUser.activeRole()) this.auth.loadMe().subscribe({ error: () => undefined });
-        void this.router.navigate(['/roles', r.id]);
+        // Como en usuarios: tras guardar se vuelve a la lista con el aviso.
+        void this.router.navigate(['/roles']);
       },
       error: (err: unknown) => {
         const e = toApiError(err);

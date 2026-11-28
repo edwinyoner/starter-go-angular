@@ -11,6 +11,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/edwinyoner/starter-go-angular/backend/internal/permissions"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/apperr"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/authz"
 )
@@ -20,7 +21,7 @@ type Role struct {
 	ID            int64
 	Name          string
 	Description   *string
-	IsSystem      bool // ADMIN y los que se definan: no se renombran, desactivan ni eliminan
+	IsSystem      bool // ADMIN y los que se definan: no se renombran, desactivan ni eliminan (sus permisos sí se editan)
 	Active        bool
 	PermissionIDs []int64
 	CreatedAt     time.Time
@@ -36,9 +37,15 @@ func (r Role) IsDeleted() bool { return r.DeletedAt != nil }
 // IsAdmin identifica el rol con acceso total.
 func (r Role) IsAdmin() bool { return strings.EqualFold(r.Name, authz.AdminRole) }
 
-// PermissionsEditable: los permisos de ADMIN no se tocan, porque el seeder le
-// concede siempre todos (incluidos los de módulos nuevos).
-func (r Role) PermissionsEditable() bool { return !r.IsAdmin() }
+// PermissionsEditable: todos los roles, incluidos los del sistema, pueden
+// cambiar sus permisos. En ADMIN hay límites (ver ReplacePermissions).
+func (r Role) PermissionsEditable() bool { return true }
+
+// LockedPermission indica si un permiso no se le puede quitar a este rol:
+// en ADMIN, los de los módulos centrales (usuarios, roles y permisos).
+func (r Role) LockedPermission(name string) bool {
+	return r.IsAdmin() && permissions.IsCore(name)
+}
 
 // Nombre: letras sin tilde, números, espacios y guion bajo; empieza con letra.
 // Se guarda normalizado (mayúsculas, espacios -> "_"), p. ej. "jefe de caja" -> "JEFE_DE_CAJA".
@@ -115,17 +122,28 @@ func (r *Role) ChangeStatus(active bool, userCount int64) error {
 
 // ReplacePermissions reemplaza el conjunto de permisos del rol.
 //
-// granterIsAdmin y granterPermissions son de quien hace el cambio: si no entró
-// con ADMIN, solo puede conceder permisos que él mismo tiene. Sin esta regla,
+// granterIsAdmin y granterHas son de quien hace el cambio: si no entró con
+// ADMIN, solo puede conceder permisos que él mismo tiene. Sin esta regla,
 // alguien con "roles.update" podría darse a sí mismo cualquier permiso
-// (escalada de privilegios).
-func (r *Role) ReplacePermissions(ids []int64, granterIsAdmin bool, granterHas func(id int64) bool) error {
+// (escalada de privilegios). nameOf traduce id a nombre ("users.read").
+//
+// El rol ADMIN además: solo lo cambia quien entró con ADMIN, y nunca pierde
+// los permisos de usuarios, roles y permisos (LockedPermission).
+func (r *Role) ReplacePermissions(ids []int64, granterIsAdmin bool, granterHas func(id int64) bool, nameOf func(id int64) string) error {
 	ids = uniqueIDs(ids)
 	if sameIDs(ids, r.PermissionIDs) {
 		return nil
 	}
-	if !r.PermissionsEditable() {
-		return apperr.Forbidden("Los permisos del rol %s no se pueden cambiar", r.Name).WithCode("SYSTEM_ROLE")
+	if r.IsAdmin() {
+		if !granterIsAdmin {
+			return apperr.Forbidden("Solo con el rol ADMIN activo se cambian los permisos de ADMIN").WithCode("ADMIN_PROTECTED")
+		}
+		next := toSet(ids)
+		for _, id := range r.PermissionIDs {
+			if !next[id] && r.LockedPermission(nameOf(id)) {
+				return apperr.Forbidden("Al rol ADMIN no se le pueden quitar los permisos de usuarios, roles y permisos").WithCode("CORE_PERMISSION")
+			}
+		}
 	}
 	if len(ids) == 0 {
 		return apperr.InvalidField("permissionIds", "El rol debe tener al menos un permiso")

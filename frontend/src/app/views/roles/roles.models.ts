@@ -9,10 +9,11 @@ export interface Role {
   name: string; // normalizado por el backend: "JEFE_DE_CAJA"
   description: string | null;
   status: boolean;
-  /** Rol del sistema (ADMIN): no se renombra, desactiva ni elimina. */
+  /** Rol del sistema (ADMIN): no se renombra, desactiva ni elimina (sus permisos sí se editan). */
   systemRole: boolean;
-  /** false solo en ADMIN: el seeder le concede siempre todos los permisos. */
   permissionsEditable: boolean;
+  /** Permisos que no se le pueden quitar (en ADMIN: usuarios, roles y permisos). */
+  lockedPermissions: string[];
   userCount: number;
   permissions: Permission[];
   createdAt: string;

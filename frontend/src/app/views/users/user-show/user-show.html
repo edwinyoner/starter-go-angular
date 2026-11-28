@@ -6,22 +6,9 @@
     <a class="btn btn-sm" routerLink="/users">Volver a la lista</a>
   </div>
 } @else if (user.data(); as u) {
-  <app-page-header title="Ficha del usuario" icon="fa-solid fa-id-card" subtitle="Se actualiza sola si alguien más lo modifica.">
+  <app-page-header title="Detalle del usuario" icon="fa-solid fa-id-card">
+    <!-- Solo lectura: editar, eliminar y reenviar credenciales viven en la lista y en Editar. -->
     <a class="btn" routerLink="/users"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Volver</a>
-    @if (canSendCredentials()) {
-      <button type="button" class="btn btn-primary" (click)="sendCredentials(u)">
-        <i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Enviar credenciales
-      </button>
-    }
-    @if (canEdit()) {
-      <a class="btn btn-edit" [routerLink]="['/users', u.id, 'edit']"><i class="fa-solid fa-pen" aria-hidden="true"></i> Editar</a>
-    }
-    @if (canDelete()) {
-      <!-- Uno mismo: visible pero deshabilitado, con el motivo al pasar el mouse. -->
-      <button type="button" class="btn btn-delete" (click)="remove(u)" [disabled]="isSelf()" [title]="isSelf() ? SELF_DELETE : 'Eliminar'">
-        <i class="fa-solid fa-trash" aria-hidden="true"></i> Eliminar
-      </button>
-    }
   </app-page-header>
 
   <!-- Portada: foto, nombre, estado y cifras rápidas -->
@@ -50,9 +37,6 @@
             <span class="badge badge-info"><i class="fa-solid fa-envelope-circle-check" aria-hidden="true"></i> Correo verificado</span>
           } @else {
             <span class="badge badge-warning"><i class="fa-solid fa-envelope" aria-hidden="true"></i> Sin verificar</span>
-          }
-          @if (isSelf()) {
-            <a class="btn btn-sm" routerLink="/profile/edit"><i class="fa-solid fa-camera" aria-hidden="true"></i> Cambiar mi foto</a>
           }
         </div>
       </div>
@@ -110,13 +94,7 @@
     <!-- Acceso al panel -->
     <section class="card">
       <header class="card-header"><i class="fa-solid fa-key head-icon" aria-hidden="true"></i><h2>Acceso al panel</h2></header>
-      <app-user-access
-        class="card-body"
-        [user]="u"
-        [canEdit]="canEdit()"
-        [canSendCredentials]="canSendCredentials()"
-        (sendCredentials)="sendCredentials(u)"
-      />
+      <app-user-access class="card-body" [user]="u" />
     </section>
 
     <!-- Roles -->

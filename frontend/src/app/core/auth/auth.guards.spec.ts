@@ -32,6 +32,8 @@ function user(permissions: string[]): CurrentUser {
     roles: [],
     activeRole: 'GESTOR',
     activePermissions: permissions,
+    createdAt: '2026-01-01T00:00:00Z',
+    updatedAt: '2026-01-01T00:00:00Z',
   };
 }
 

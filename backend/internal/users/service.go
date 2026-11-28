@@ -121,6 +121,9 @@ type ProfileInput struct {
 	FirstName   string
 	LastName    string
 	PhoneNumber *string
+	// Email: opcional. Nil = no se cambia. Desde su perfil cualquier usuario
+	// cambia su propio correo, con cualquier rol activo (decisión del proyecto).
+	Email *string
 }
 
 func (s *Service) List(ctx context.Context, f Filter, p pagination.Params) ([]User, int64, error) {
@@ -446,11 +449,16 @@ func (s *Service) ResendCredentials(ctx context.Context, actor Actor, id int64, 
 // UpdateProfile: el propio usuario cambia solo sus datos personales; correo,
 // estado y roles quedan fuera de su alcance.
 func (s *Service) UpdateProfile(ctx context.Context, actor Actor, in ProfileInput) (User, error) {
+	var (
+		mailboxChanged bool
+		before, after  User
+	)
 	err := s.repo.WithTx(ctx, func(tx Repository) error {
 		u, err := tx.GetForUpdate(ctx, actor.UserID)
 		if err != nil {
 			return err
 		}
+		before = u
 		if u.FirstName, err = NormalizeName("firstName", in.FirstName); err != nil {
 			return err
 		}
@@ -460,11 +468,29 @@ func (s *Service) UpdateProfile(ctx context.Context, actor Actor, in ProfileInpu
 		if u.PhoneNumber, err = NormalizePhone(in.PhoneNumber); err != nil {
 			return err
 		}
+		if in.Email != nil {
+			email, err := NormalizeEmail(*in.Email)
+			if err != nil {
+				return err
+			}
+			// Sin EnsureEmailCanBeChangedBy: es la propia cuenta y el cambio
+			// obliga a verificar el correo nuevo, así que no da acceso a nadie más.
+			if !equalFold(email, u.Email) {
+				if err := ensureEmailAvailable(ctx, tx, email, u.ID); err != nil {
+					return err
+				}
+			}
+			mailboxChanged = u.ChangeEmail(email, s.now())
+		}
+		after = u
 		return tx.Update(ctx, u, actor.UserID)
 	})
 	if err != nil {
 		return User{}, err
 	}
+	// Igual que al editar un usuario: correo nuevo = sin verificar, sesiones
+	// cerradas, enlace al nuevo y aviso al anterior.
+	s.afterUpdate(ctx, actor, before, after, mailboxChanged, false, false)
 	return s.repo.Get(ctx, actor.UserID)
 }
 

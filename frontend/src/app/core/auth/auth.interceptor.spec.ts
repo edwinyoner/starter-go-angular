@@ -25,6 +25,8 @@ const me: CurrentUser = {
   roles: [],
   activeRole: 'ADMIN',
   activePermissions: ['users.read'],
+  createdAt: '2026-01-01T00:00:00Z',
+  updatedAt: '2026-01-01T00:00:00Z',
 };
 
 function session(access: string, refresh: string) {

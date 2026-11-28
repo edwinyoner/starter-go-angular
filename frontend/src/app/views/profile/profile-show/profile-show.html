@@ -1,71 +1,125 @@
-<app-page-header title="Mi perfil" icon="fa-solid fa-id-badge" subtitle="Tus datos, tu rol y lo que puedes hacer en el sistema.">
-  <a class="btn" routerLink="/profile/password"><i class="fa-solid fa-key" aria-hidden="true"></i> Cambiar contraseña</a>
-  <a class="btn btn-edit" routerLink="/profile/edit"><i class="fa-solid fa-pen" aria-hidden="true"></i> Editar</a>
+<app-page-header title="Mi perfil" icon="fa-solid fa-id-badge" subtitle="Tus datos, tus roles y tu seguridad.">
+  <a class="btn btn-edit" routerLink="/profile/edit"><i class="fa-solid fa-pen" aria-hidden="true"></i> Editar perfil</a>
 </app-page-header>
 
 @if (user(); as u) {
-  <div class="profile">
-    <!-- Columna izquierda: foto y resumen -->
-    <section class="card card-body summary">
+  <!-- Portada: saludo, foto e insignias -->
+  <section class="card hero">
+    <div class="photo">
       <app-avatar [src]="u.profilePicture" [name]="u.fullName" size="lg" />
-      <h2 class="name">{{ u.fullName }}</h2>
-      <span class="text-muted email">{{ u.email }}</span>
+      <a class="photo-edit" routerLink="/profile/edit" title="Cambiar mi foto" aria-label="Cambiar mi foto">
+        <i class="fa-solid fa-camera" aria-hidden="true"></i>
+      </a>
+    </div>
+    <div class="hero-text">
+      <span class="text-muted hello">{{ greeting() }},</span>
+      <h2>{{ u.fullName }}</h2>
+      <span class="text-muted">{{ u.email }}</span>
       <div class="row badges">
-        <span class="badge badge-primary"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> {{ activeRole() }}</span>
         @if (u.emailVerified) {
           <span class="badge badge-info"><i class="fa-solid fa-envelope-circle-check" aria-hidden="true"></i> Correo verificado</span>
+        } @else {
+          <span class="badge badge-warning"><i class="fa-solid fa-envelope" aria-hidden="true"></i> Correo sin verificar</span>
         }
       </div>
+    </div>
+    <!-- Mis roles: el que estoy usando resaltado; para usar otro hay que
+         cerrar sesión y elegirlo al ingresar (lo dice el title). -->
+    <div class="my-roles">
+      <span class="my-roles-label">{{ u.roles.length === 1 ? 'Mi rol' : 'Mis roles' }}</span>
+      <div class="role-chips">
+        @for (r of u.roles; track r.id) {
+          @let active = r.name === activeRole();
+          <span class="role-chip" [class.active]="active" [title]="(r.description || r.name) + (active ? ' (en uso)' : '. Para usarlo, elígelo al iniciar sesión.')">
+            <i class="fa-solid" [class]="active ? 'fa-circle-check' : 'fa-shield-halved'" aria-hidden="true"></i>
+            {{ r.name }}
+            @if (active) {
+              <small>En uso</small>
+            }
+          </span>
+        }
+      </div>
+    </div>
+    <dl class="stats">
+      <div>
+        <dt>En {{ brand().name }} desde</dt>
+        <dd>{{ u.createdAt | date: 'dd/MM/yyyy' }} <small>{{ u.createdAt | date: 'h:mm a' }}</small></dd>
+      </div>
+    </dl>
+  </section>
+
+  <div class="board">
+    <!-- Información personal -->
+    <section class="card">
+      <header class="card-header"><i class="fa-solid fa-address-card head-icon" aria-hidden="true"></i><h2>Información personal</h2></header>
+      <ul class="card-body info">
+        <li>
+          <span class="info-icon"><i class="fa-solid fa-user" aria-hidden="true"></i></span>
+          <span class="info-text"><small>Nombres</small>{{ u.firstName }}</span>
+        </li>
+        <li>
+          <span class="info-icon"><i class="fa-solid fa-signature" aria-hidden="true"></i></span>
+          <span class="info-text"><small>Apellidos</small>{{ u.lastName }}</span>
+        </li>
+        <li>
+          <span class="info-icon"><i class="fa-solid fa-envelope" aria-hidden="true"></i></span>
+          <span class="info-text"><small>Correo</small>{{ u.email }}</span>
+          <button type="button" class="btn btn-sm btn-ghost btn-icon" (click)="copy('email', u.email)" [title]="copied() === 'email' ? 'Copiado' : 'Copiar correo'" aria-label="Copiar correo">
+            <i class="fa-solid" [class]="copied() === 'email' ? 'fa-check copied' : 'fa-copy'" aria-hidden="true"></i>
+          </button>
+        </li>
+        <li>
+          <span class="info-icon"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i></span>
+          <span class="info-text">
+            <small>Celular</small>
+            @if (u.phoneNumber) {
+              {{ formatPhone(u.phoneNumber) }}
+            } @else {
+              <span class="text-muted">Sin registrar</span>
+            }
+          </span>
+          @if (u.phoneNumber) {
+            <button type="button" class="btn btn-sm btn-ghost btn-icon" (click)="copy('phone', u.phoneNumber)" [title]="copied() === 'phone' ? 'Copiado' : 'Copiar celular'" aria-label="Copiar celular">
+              <i class="fa-solid" [class]="copied() === 'phone' ? 'fa-check copied' : 'fa-copy'" aria-hidden="true"></i>
+            </button>
+          }
+        </li>
+      </ul>
     </section>
 
-    <div class="stack">
-      <section class="card">
-        <div class="card-header"><h2>Datos personales</h2></div>
-        <dl class="card-body facts">
-          <dt>Nombres</dt>
-          <dd>{{ u.firstName }}</dd>
-          <dt>Apellidos</dt>
-          <dd>{{ u.lastName }}</dd>
-          <dt>Correo</dt>
-          <dd>{{ u.email }} <span class="text-muted note">(solo lo cambia un administrador)</span></dd>
-          <dt>Celular</dt>
-          <dd>{{ u.phoneNumber ?? 'Sin registrar' }}</dd>
-        </dl>
-      </section>
+    <!-- Avance del perfil -->
+    <section class="card">
+      <header class="card-header"><i class="fa-solid fa-list-check head-icon" aria-hidden="true"></i><h2>Tu perfil</h2></header>
+      <app-profile-progress class="card-body" [user]="u" />
+    </section>
 
-      <!-- Destino de "Mis permisos" del menú de usuario (/profile#permissions) -->
-      <section id="permissions" class="card anchor">
-        <div class="card-header"><h2>Roles y permisos</h2></div>
-        <div class="card-body stack">
-          <div class="row">
-            @for (r of u.roles; track r.id) {
-              <span class="badge" [class.badge-primary]="r.name === activeRole()" [title]="r.description ?? ''">
-                {{ r.name }}
-                @if (r.name === activeRole()) {
-                  (activo)
-                }
-              </span>
-            }
-          </div>
-          @if (u.roles.length > 1) {
-            <span class="field-hint">Para usar otro rol, cierra sesión y elígelo al ingresar.</span>
-          }
-          <div class="modules">
-            @for (g of permissionGroups(); track g.module) {
-              <div class="module">
-                <h3><i [class]="g.icon" aria-hidden="true"></i> {{ g.label }}</h3>
-                <ul>
-                  @for (p of g.permissions; track p.name) {
-                    <li><i class="fa-solid fa-check" aria-hidden="true"></i> {{ label(p) }}</li>
-                  }
-                </ul>
-              </div>
-            } @empty {
-              <span class="text-muted">Tu rol activo no tiene permisos.</span>
-            }
-          </div>
+    <!-- Seguridad -->
+    <section class="card security">
+      <header class="card-header"><i class="fa-solid fa-user-shield head-icon" aria-hidden="true"></i><h2>Seguridad</h2></header>
+      <div class="card-body sec">
+        <div class="sec-item">
+          <span class="sec-icon key"><i class="fa-solid fa-key" aria-hidden="true"></i></span>
+          <span class="info-text">
+            <strong>Contraseña</strong>
+            <small class="text-muted">Al cambiarla se cierran tus sesiones abiertas en otros equipos.</small>
+          </span>
+          <a class="btn btn-sm" routerLink="/profile/password">Cambiar</a>
         </div>
-      </section>
-    </div>
+        <div class="sec-item">
+          <span class="sec-icon role"><i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i></span>
+          <span class="info-text">
+            <strong>Sesión actual</strong>
+            <small class="text-muted">Ingresaste con el rol {{ activeRole() }}.</small>
+          </span>
+        </div>
+        <div class="sec-item">
+          <span class="sec-icon time"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i></span>
+          <span class="info-text">
+            <strong>Última actualización de tu cuenta</strong>
+            <small class="text-muted">{{ u.updatedAt | date: "dd/MM/yyyy 'a las' h:mm a" }}</small>
+          </span>
+        </div>
+      </div>
+    </section>
   </div>
 }

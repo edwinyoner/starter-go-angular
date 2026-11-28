@@ -1,14 +1,4 @@
-<app-page-header title="Editar usuario" icon="fa-solid fa-user-pen" [subtitle]="user()?.fullName ?? ''">
-  <a class="btn" [routerLink]="['/users', id()]">Cancelar</a>
-  <!-- Fuera del <form>: form="user-form" lo une igual al formulario. -->
-  <button type="submit" form="user-form" class="btn btn-create" [disabled]="saving() || loading() || !!loadError() || !changes().length">
-    @if (saving()) {
-      <span class="spinner"></span> Guardando...
-    } @else {
-      <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Guardar cambios
-    }
-  </button>
-</app-page-header>
+<app-page-header title="Editar usuario" icon="fa-solid fa-user-pen" [subtitle]="user()?.fullName ?? ''" />
 
 @if (loadError(); as e) {
   <div class="alert alert-danger" role="alert">
@@ -18,25 +8,43 @@
   </div>
 } @else if (loading()) {
   <p class="row text-muted" role="status"><span class="spinner"></span> Cargando...</p>
+} @else if (blocked(); as reason) {
+  <div class="alert alert-warning" role="alert">
+    <i class="fa-solid fa-lock" aria-hidden="true"></i>
+    <span class="spacer">{{ reason }}.</span>
+    <a class="btn btn-sm" routerLink="/users">Volver a la lista</a>
+  </div>
 } @else if (user(); as u) {
-  <form id="user-form" class="board" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-    @if (error()) {
-      <div class="alert alert-danger board-full" role="alert"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> {{ error() }}</div>
-    }
-    @if (isSelf()) {
-      <div class="alert alert-info board-full">
-        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-        <span>Estás editando tu propio usuario: tu correo, estado y roles solo los puede cambiar otro administrador.</span>
-      </div>
-    }
+  @if (isSelf()) {
+    <div class="alert alert-info top">
+      <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+      @if (activeAdmin()) {
+        <span>Estás editando tu propio usuario: puedes cambiar tu correo y sumar o quitar roles, salvo ADMIN. Tu estado solo lo puede cambiar otro administrador.</span>
+      } @else {
+        <span>Estás editando tu propio usuario: tu correo, estado y roles solo los puede cambiar un administrador con el rol ADMIN.</span>
+      }
+    </div>
+  }
 
-    <!-- 1. Datos del usuario -->
-    <section class="card">
+  <div class="board">
+    <!-- 1. Datos del usuario: el ÚNICO formulario. Sus botones guardan solo esto. -->
+    <form class="card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <header class="card-header">
         <i class="fa-solid fa-address-card head-icon" aria-hidden="true"></i>
-        <h2>Datos del usuario</h2>
+        <h2 class="spacer">Datos del usuario</h2>
+        <a class="btn btn-sm btn-cancel" routerLink="/users"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Cancelar</a>
+        <button type="submit" class="btn btn-sm btn-create" [disabled]="saving() || !changes().length">
+          @if (saving()) {
+            <span class="spinner"></span> Guardando...
+          } @else {
+            <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Guardar cambios
+          }
+        </button>
       </header>
       <div class="card-body stack">
+        @if (error()) {
+          <div class="alert alert-danger" role="alert"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> {{ error() }}</div>
+        }
         <div class="grid-2">
           <div class="field">
             <label class="label" for="firstName">Nombres <span class="required">*</span></label>
@@ -57,8 +65,10 @@
             <input id="email" class="input" type="email" formControlName="email" maxlength="255" autocomplete="off" [class.is-invalid]="invalid('email')" />
             @if (invalid('email')) {
               <span class="field-error">{{ form.controls.email.errors?.['server'] ?? 'Ingresa un correo válido.' }}</span>
+            } @else if (isSelf() && form.controls.email.enabled) {
+              <span class="field-hint">Si lo cambias, se cerrará tu sesión hasta que verifiques el nuevo.</span>
             } @else if (isSelf()) {
-              <span class="field-hint">Solo otro administrador puede cambiarlo.</span>
+              <span class="field-hint">Solo un administrador con el rol ADMIN puede cambiarlo.</span>
             }
           </div>
           <div class="field">
@@ -70,48 +80,6 @@
               <span class="field-hint">Opcional. Solo números.</span>
             }
           </div>
-        </div>
-
-        <fieldset class="roles" [disabled]="form.controls.roles.disabled">
-          <legend class="label">Roles <span class="required">*</span></legend>
-          <div class="role-grid">
-            @for (r of roles(); track r.id) {
-              @let on = form.controls.roles.value.includes(r.name);
-              <label class="role" [class.on]="on">
-                <input type="checkbox" class="sr-only" [checked]="on" (change)="toggleRole(r.name, $any($event.target).checked)" />
-                <span class="role-check"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
-                <span class="role-text">
-                  <strong>{{ r.name }}</strong>
-                  <span class="text-muted">{{ r.description || 'Sin descripción' }}</span>
-                </span>
-              </label>
-            }
-          </div>
-          @if (invalid('roles')) {
-            <span class="field-error">{{ form.controls.roles.errors?.['server'] ?? 'Asigna al menos un rol.' }}</span>
-          }
-        </fieldset>
-      </div>
-    </section>
-
-    <!-- 2. Estado y cambios -->
-    <section class="card">
-      <header class="card-header">
-        <i class="fa-solid fa-sliders head-icon" aria-hidden="true"></i>
-        <h2>Estado y cambios</h2>
-      </header>
-      <div class="card-body stack">
-        <div class="who">
-          <app-avatar [src]="u.profilePicture" [name]="u.fullName" />
-          <span class="who-text">
-            <strong>{{ u.fullName }}</strong>
-            <span class="text-muted">{{ u.email }}</span>
-          </span>
-          @if (u.emailVerified) {
-            <span class="badge badge-info"><i class="fa-solid fa-envelope-circle-check" aria-hidden="true"></i> Verificado</span>
-          } @else {
-            <span class="badge badge-warning">Sin verificar</span>
-          }
         </div>
 
         @let active = form.controls.status.value;
@@ -131,14 +99,34 @@
           <input type="checkbox" class="switch" [checked]="active" [disabled]="form.controls.status.disabled" (change)="setStatus($any($event.target).checked)" />
         </label>
 
+        <fieldset class="roles" [disabled]="form.controls.roles.disabled">
+          <legend class="label">Roles <span class="required">*</span></legend>
+          <div class="role-grid">
+            @for (r of roles(); track r.id) {
+              @let on = form.controls.roles.value.includes(r.name);
+              @let locked = on && r.name === lockedRole();
+              <label class="role" [class.on]="on" [class.locked]="locked" [title]="locked ? 'No puedes quitarte el rol ADMIN' : ''">
+                <input type="checkbox" class="sr-only" [checked]="on" [disabled]="locked" (change)="toggleRole(r.name, $any($event.target).checked)" />
+                <span class="role-check"><i class="fa-solid" [class]="locked ? 'fa-lock' : 'fa-check'" aria-hidden="true"></i></span>
+                <span class="role-text">
+                  <strong>{{ r.name }}</strong>
+                  <span class="text-muted">{{ r.description || 'Sin descripción' }}</span>
+                </span>
+              </label>
+            }
+          </div>
+          @if (invalid('roles')) {
+            <span class="field-error">{{ form.controls.roles.errors?.['server'] ?? 'Asigna al menos un rol.' }}</span>
+          }
+        </fieldset>
+
         <!-- Resumen en vivo: antes → después -->
-        <div class="diff">
+        @if (changes().length) {
+          <div class="diff">
           <div class="diff-head">
             <strong>Cambios sin guardar</strong>
-            @if (changes().length) {
-              <span class="badge badge-warning">{{ changes().length }}</span>
-              <button type="button" class="btn btn-sm btn-ghost undo" (click)="reset()"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Deshacer todo</button>
-            }
+            <span class="badge badge-warning">{{ changes().length }}</span>
+            <button type="button" class="btn btn-sm btn-ghost undo" (click)="reset()"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Deshacer todo</button>
           </div>
           @for (c of changes(); track c.label) {
             <div class="diff-row">
@@ -147,10 +135,9 @@
               <i class="fa-solid fa-arrow-right text-muted" aria-hidden="true"></i>
               <span class="diff-to">{{ c.to }}</span>
             </div>
-          } @empty {
-            <p class="text-muted empty"><i class="fa-regular fa-circle-check" aria-hidden="true"></i> Todo está igual a lo guardado.</p>
           }
         </div>
+        }
 
         @if (effects().length) {
           <div class="effects">
@@ -161,6 +148,38 @@
           </div>
         }
       </div>
+    </form>
+
+    <!-- 2. Contraseña y credenciales: fuera del formulario, acción aparte. -->
+    <section class="card">
+      <header class="card-header">
+        <i class="fa-solid fa-key head-icon" aria-hidden="true"></i>
+        <h2>Contraseña y credenciales</h2>
+      </header>
+      <div class="card-body stack">
+        <div class="who">
+          <app-avatar [src]="u.profilePicture" [name]="u.fullName" />
+          <span class="who-text">
+            <strong>{{ u.fullName }}</strong>
+            <span class="text-muted">{{ u.email }}</span>
+          </span>
+          @if (u.emailVerified) {
+            <span class="badge badge-info"><i class="fa-solid fa-envelope-circle-check" aria-hidden="true"></i> Verificado</span>
+          } @else {
+            <span class="badge badge-warning">Sin verificar</span>
+          }
+        </div>
+
+        @if (isSelf()) {
+          <p class="text-muted self-note">
+            Tu propia contraseña la cambias desde Mi perfil, ingresando la actual.
+          </p>
+          <a class="btn" routerLink="/profile/password"><i class="fa-solid fa-key" aria-hidden="true"></i> Cambiar mi contraseña</a>
+        } @else {
+          <!-- Genera una contraseña nueva, la guarda y la envía por correo, en un solo paso. -->
+          <app-user-credentials [user]="u" (sent)="reloadUser()" />
+        }
+      </div>
     </section>
-  </form>
+  </div>
 }

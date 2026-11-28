@@ -6,6 +6,8 @@ export interface UpdateProfile {
   lastName: string;
   /** Cadena vacía = quitar el celular. */
   phoneNumber: string;
+  /** Solo si cambió (y con ADMIN activo): deja el correo sin verificar y cierra la sesión. */
+  email?: string;
 }
 
 export interface ChangePassword {

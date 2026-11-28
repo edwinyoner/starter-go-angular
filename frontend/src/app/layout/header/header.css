@@ -1,3 +1,9 @@
+/* Sin caja propia: así .header queda pegado arriba al desplazar la página
+   (con el host como caja, sticky solo duraba la altura del propio header). */
+:host {
+  display: contents;
+}
+
 .header {
   position: sticky;
   top: 0;
@@ -108,3 +114,18 @@
   justify-content: center;
 }
 
+
+/* Íconos del tema con color: sol ámbar, luna azul, sistema turquesa. */
+.theme-light {
+  color: var(--warning);
+}
+.theme-dark {
+  color: var(--primary-text);
+}
+.theme-system {
+  color: var(--info);
+}
+.theme-icon {
+  width: 1.1em;
+  text-align: center;
+}

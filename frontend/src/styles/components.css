@@ -72,6 +72,12 @@
   --btn-text: var(--action-contrast);
   --btn-border: transparent;
 }
+.btn-cancel {
+  --btn-bg: var(--action-cancel);
+  --btn-bg-hover: var(--action-cancel-hover);
+  --btn-text: var(--action-contrast);
+  --btn-border: transparent;
+}
 .btn-ghost {
   --btn-bg: transparent;
   --btn-border: transparent;

@@ -22,9 +22,9 @@ módulos de negocio.
 **Usuarios, roles y permisos**
 - No hay registro público: los usuarios los crea un administrador.
 - Papelera (eliminación lógica y restauración) en usuarios y roles.
-- Roles dinámicos creados desde el panel. ADMIN es rol del sistema: no se renombra, desactiva ni elimina, y siempre tiene todos los permisos.
+- Roles dinámicos creados desde el panel. ADMIN es rol del sistema: no se renombra, desactiva ni elimina. Sus permisos sí se editan (solo con ADMIN como rol activo), salvo los de usuarios, roles y permisos, que son fijos para no perder el control del acceso. Nace con todos y el seeder solo le suma los permisos nuevos: no repone los que se le quitaron.
 - Protecciones:
-  - Nadie cambia su propio estado o roles, ni se elimina a sí mismo.
+  - Nadie cambia su propio estado ni se elimina a sí mismo. Los roles propios solo los cambia quien tiene ADMIN como rol activo, y nunca puede quitarse ADMIN. El correo propio lo cambia cualquiera desde Mi perfil (queda sin verificar y se cierra la sesión).
   - A un ADMIN solo lo administra quien entró con ADMIN.
   - Sin ADMIN activo solo se conceden permisos propios (anti-escalada).
 - Permisos de solo lectura, definidos en el código. Las rutas se protegen por **permiso**, nunca por nombre de rol.
@@ -161,7 +161,7 @@ Ejemplo con `productos`:
 **Backend**
 1. **Permisos.**
    - En `internal/permissions/catalog.go`, agregar `productos.read`, `productos.create`, `productos.update` y `productos.delete`, más `productos.restore` si el módulo tiene papelera.
-   - Al reiniciar la API, el seeder los crea y se los concede a ADMIN.
+   - Al reiniciar la API, el seeder los crea y se los concede a ADMIN (solo los nuevos).
 2. **Tabla:** `make migrate-new name=create_productos` y escribir el SQL `up` y `down`.
 3. **Consultas:** crear `queries/productos.sql` y ejecutar `make sqlc`.
 4. **Código del módulo.**
@@ -188,7 +188,7 @@ Ejemplo con `productos`:
 4. **Vista de permisos:** agregar nombre e ícono del módulo en `src/app/views/permissions/permission-groups.ts`. Si se omite, igual aparece, con un nombre genérico.
 
 Convenciones del panel:
-- **Botones según la acción:** verde (`#28a745`) para crear, guardar y restaurar; rojo (`#dc3545`) para eliminar; ámbar (`#ffc107`) para editar; turquesa (`#17a2b8`) para ver (paleta de Bootstrap 4.1). Los colores son los mismos en ambos temas; solo cambian el texto y el ícono: blancos en claro, oscuros en oscuro. El botón principal (azul marino) siempre lleva texto blanco.
+- **Botones según la acción:** verde (`#28a745`) para crear, guardar y restaurar; rojo (`#dc3545`) para eliminar; ámbar (`#ffc107`) para editar; turquesa (`#17a2b8`) para ver; gris (`#6c757d`) con ícono de cerrar para cancelar, nunca rojo, para no confundirlo con eliminar (paleta de Bootstrap 4.1). Los colores son los mismos en ambos temas; solo cambian el texto y el ícono: blancos en claro, oscuros en oscuro. El botón principal (azul marino) siempre lleva texto blanco.
 - **Colores:** siempre mediante variables de `tokens.css`, nunca fijos, para que el modo oscuro funcione.
 
 ## Pruebas

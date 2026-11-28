@@ -45,7 +45,7 @@ const ensureSystemRole = `-- name: EnsureSystemRole :one
 INSERT INTO roles (name, description, is_system, status)
 VALUES ($1, $2, true, true)
 ON CONFLICT ((lower(name))) DO UPDATE SET is_system = true
-RETURNING id
+RETURNING id, (xmax = 0)::boolean AS inserted
 `
 
 type EnsureSystemRoleParams struct {
@@ -53,11 +53,16 @@ type EnsureSystemRoleParams struct {
 	Description *string
 }
 
-func (q *Queries) EnsureSystemRole(ctx context.Context, arg EnsureSystemRoleParams) (int64, error) {
+type EnsureSystemRoleRow struct {
+	ID       int64
+	Inserted bool
+}
+
+func (q *Queries) EnsureSystemRole(ctx context.Context, arg EnsureSystemRoleParams) (EnsureSystemRoleRow, error) {
 	row := q.db.QueryRow(ctx, ensureSystemRole, arg.Name, arg.Description)
-	var id int64
-	err := row.Scan(&id)
-	return id, err
+	var i EnsureSystemRoleRow
+	err := row.Scan(&i.ID, &i.Inserted)
+	return i, err
 }
 
 const findUserIDByEmail = `-- name: FindUserIDByEmail :one
@@ -78,9 +83,26 @@ SELECT $1, id FROM permissions
 ON CONFLICT DO NOTHING
 `
 
-// ADMIN siempre tiene todos los permisos, incluidos los de módulos nuevos.
+// Al crear el rol ADMIN por primera vez: todos los permisos.
 func (q *Queries) GrantAllPermissions(ctx context.Context, roleID int64) error {
 	_, err := q.db.Exec(ctx, grantAllPermissions, roleID)
+	return err
+}
+
+const grantPermission = `-- name: GrantPermission :exec
+INSERT INTO role_permissions (role_id, permission_id)
+VALUES ($1, $2)
+ON CONFLICT DO NOTHING
+`
+
+type GrantPermissionParams struct {
+	RoleID       int64
+	PermissionID int64
+}
+
+// Concede un permiso (si ya lo tenía, no hace nada).
+func (q *Queries) GrantPermission(ctx context.Context, arg GrantPermissionParams) error {
+	_, err := q.db.Exec(ctx, grantPermission, arg.RoleID, arg.PermissionID)
 	return err
 }
 
@@ -111,11 +133,12 @@ func (q *Queries) InsertSeedUser(ctx context.Context, arg InsertSeedUserParams) 
 	return id, err
 }
 
-const upsertPermission = `-- name: UpsertPermission :exec
+const upsertPermission = `-- name: UpsertPermission :one
 
 INSERT INTO permissions (name, description)
 VALUES ($1, $2)
 ON CONFLICT (name) DO UPDATE SET description = EXCLUDED.description
+RETURNING id, (xmax = 0)::boolean AS inserted
 `
 
 type UpsertPermissionParams struct {
@@ -123,11 +146,19 @@ type UpsertPermissionParams struct {
 	Description *string
 }
 
+type UpsertPermissionRow struct {
+	ID       int64
+	Inserted bool
+}
+
 // Consultas del seeder (internal/seed). Todas son idempotentes: se pueden
 // ejecutar en cada arranque sin duplicar nada.
 // La descripción se actualiza desde el catálogo; así corregir un texto en el
 // código se refleja en la base en el siguiente arranque.
-func (q *Queries) UpsertPermission(ctx context.Context, arg UpsertPermissionParams) error {
-	_, err := q.db.Exec(ctx, upsertPermission, arg.Name, arg.Description)
-	return err
+// inserted = true si el permiso es nuevo (xmax = 0 solo en filas insertadas).
+func (q *Queries) UpsertPermission(ctx context.Context, arg UpsertPermissionParams) (UpsertPermissionRow, error) {
+	row := q.db.QueryRow(ctx, upsertPermission, arg.Name, arg.Description)
+	var i UpsertPermissionRow
+	err := row.Scan(&i.ID, &i.Inserted)
+	return i, err
 }

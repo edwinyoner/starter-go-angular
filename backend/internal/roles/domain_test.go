@@ -81,31 +81,38 @@ func TestReplacePermissions(t *testing.T) {
 		set := toSet(owned)
 		return func(id int64) bool { return set[id] }
 	}
+	names := func(id int64) string {
+		return map[int64]string{1: "users.read", 2: "company.read", 3: "company.update"}[id]
+	}
 
-	t.Run("los permisos de ADMIN no se editan", func(t *testing.T) {
-		r := Role{Name: "ADMIN", IsSystem: true, PermissionIDs: []int64{1, 2}}
-		apperrtest.Require(t, r.ReplacePermissions([]int64{1}, true, granterHas()), apperr.KindForbidden, "SYSTEM_ROLE")
+	t.Run("ADMIN: se editan sus permisos, salvo los centrales y solo con ADMIN activo", func(t *testing.T) {
+		// 1 = users.read (central), 2 = company.read, 3 = company.update.
+		r := Role{Name: "ADMIN", IsSystem: true, PermissionIDs: []int64{1, 2, 3}}
+		apperrtest.Require(t, r.ReplacePermissions([]int64{1, 2}, false, granterHas(1, 2, 3), names), apperr.KindForbidden, "ADMIN_PROTECTED")
+		apperrtest.Require(t, r.ReplacePermissions([]int64{2, 3}, true, granterHas(), names), apperr.KindForbidden, "CORE_PERMISSION")
+		require.NoError(t, r.ReplacePermissions([]int64{1, 2}, true, granterHas(), names), "quitar company.update sí")
+		assert.Equal(t, []int64{1, 2}, r.PermissionIDs)
 		// El mismo conjunto (aunque llegue duplicado o en otro orden) no es un cambio.
-		assert.NoError(t, r.ReplacePermissions([]int64{2, 1, 1}, true, granterHas()))
+		assert.NoError(t, r.ReplacePermissions([]int64{2, 1, 1}, false, granterHas(), names))
 	})
 	t.Run("al menos un permiso", func(t *testing.T) {
 		r := Role{Name: "CAJA", PermissionIDs: []int64{1}}
-		apperrtest.Field(t, r.ReplacePermissions(nil, true, granterHas()), "permissionIds")
+		apperrtest.Field(t, r.ReplacePermissions(nil, true, granterHas(), names), "permissionIds")
 	})
 	t.Run("sin ADMIN activo no concede permisos ajenos", func(t *testing.T) {
 		r := Role{Name: "CAJA", PermissionIDs: []int64{1}}
-		err := r.ReplacePermissions([]int64{1, 9}, false, granterHas(1, 2))
+		err := r.ReplacePermissions([]int64{1, 9}, false, granterHas(1, 2), names)
 		apperrtest.Require(t, err, apperr.KindForbidden, "PERMISSION_ESCALATION")
 		assert.Equal(t, []int64{1}, r.PermissionIDs, "no se modifica si falla")
 	})
 	t.Run("conservar un permiso que el rol ya tenía no es concederlo", func(t *testing.T) {
 		r := Role{Name: "CAJA", PermissionIDs: []int64{1, 9}}
-		require.NoError(t, r.ReplacePermissions([]int64{9, 2}, false, granterHas(2)))
+		require.NoError(t, r.ReplacePermissions([]int64{9, 2}, false, granterHas(2), names))
 		assert.ElementsMatch(t, []int64{9, 2}, r.PermissionIDs)
 	})
 	t.Run("con ADMIN activo concede cualquiera", func(t *testing.T) {
 		r := Role{Name: "CAJA", PermissionIDs: []int64{1}}
-		require.NoError(t, r.ReplacePermissions([]int64{7, 8, 8}, true, granterHas()))
+		require.NoError(t, r.ReplacePermissions([]int64{7, 8, 8}, true, granterHas(), names))
 		assert.Equal(t, []int64{7, 8}, r.PermissionIDs, "sin duplicados")
 	})
 }

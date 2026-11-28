@@ -1,6 +1,6 @@
 <app-page-header title="Editar empresa" icon="fa-solid fa-building" [subtitle]="company()?.tradeName ?? ''">
   @if (!loading() && !loadError()) {
-    <a class="btn" routerLink="/company">Cancelar</a>
+    <a class="btn btn-cancel" routerLink="/company"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Cancelar</a>
     <!-- Fuera del <form>: form="company-form" lo une igual al formulario. -->
     <button type="submit" form="company-form" class="btn btn-create" [disabled]="saving()">
       @if (saving()) {

@@ -1,0 +1,38 @@
+<div class="modules">
+  @for (g of groups(); track g.module) {
+    @let n = grantedIn(g);
+    <section class="card module">
+      <header class="module-head">
+        <span class="module-icon"><i [class]="g.icon" aria-hidden="true"></i></span>
+        <h2>{{ g.label }}</h2>
+        <span class="badge" [class.badge-success]="n === g.permissions.length" [class.badge-primary]="n > 0 && n < g.permissions.length">
+          {{ n }} de {{ g.permissions.length }}
+        </span>
+      </header>
+      <ul class="perms">
+        @for (p of g.permissions; track p.id) {
+          @let a = action(p);
+          @let on = isGranted(p);
+          <li class="perm" [class.off]="!on">
+            <span class="perm-icon" [class]="'tone-' + a.tone"><i [class]="a.icon" aria-hidden="true"></i></span>
+            <div class="perm-text" [title]="p.description ? p.name + ': ' + p.description : p.name">
+              <span class="perm-title">{{ label(p) }} <code>{{ p.name }}</code></span>
+              @if (p.description) {
+                <span class="perm-desc text-muted">{{ p.description }}</span>
+              }
+            </div>
+            @if (on && isLocked(p)) {
+              <span class="state yes" title="No se le puede quitar"><i class="fa-solid fa-lock" aria-hidden="true"></i> Fijo</span>
+            } @else if (on) {
+              <span class="state yes"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Permitido</span>
+            } @else {
+              <span class="state no"><i class="fa-solid fa-circle-minus" aria-hidden="true"></i> No permitido</span>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  } @empty {
+    <div class="card card-body empty">Este rol no tiene permisos.</div>
+  }
+</div>

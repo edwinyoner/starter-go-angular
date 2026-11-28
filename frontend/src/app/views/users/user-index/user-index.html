@@ -136,27 +136,35 @@
             </td>
             <td class="actions">
               @if (query().deleted) {
-                <button type="button" class="btn btn-sm btn-create" (click)="restore(u)" [disabled]="busyId() === u.id">
+                <button type="button" class="btn btn-sm btn-create" (click)="restore(u)" [disabled]="busyId() === u.id || !!restoreReason(u)" [title]="restoreReason(u) ?? 'Restaurar'">
                   <i class="fa-solid fa-trash-arrow-up" aria-hidden="true"></i> Restaurar
                 </button>
               } @else {
                 <a class="btn btn-sm btn-icon btn-view" [routerLink]="['/users', u.id]" aria-label="Ver" title="Ver">
                   <i class="fa-solid fa-eye" aria-hidden="true"></i>
                 </a>
-                <a *appHasPermission="'users.update'" class="btn btn-sm btn-icon btn-edit" [routerLink]="['/users', u.id, 'edit']" aria-label="Editar" title="Editar">
-                  <i class="fa-solid fa-pen" aria-hidden="true"></i>
-                </a>
-                <!-- En el propio registro el botón se ve, pero deshabilitado y
-                     con el motivo (como los roles con usuarios): la fila
-                     mantiene los mismos botones que las demás. -->
+                <!-- Bloqueados (cuenta ADMIN sin ADMIN activo, o eliminarse a sí
+                     mismo): el botón se ve deshabilitado y con el motivo, así
+                     todas las filas tienen los mismos botones. -->
+                <ng-container *appHasPermission="'users.update'">
+                  @if (editReason(u); as reason) {
+                    <button type="button" class="btn btn-sm btn-icon btn-edit" disabled aria-label="Editar" [title]="reason">
+                      <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                    </button>
+                  } @else {
+                    <a class="btn btn-sm btn-icon btn-edit" [routerLink]="['/users', u.id, 'edit']" aria-label="Editar" title="Editar">
+                      <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                    </a>
+                  }
+                </ng-container>
                 <button
                   *appHasPermission="'users.delete'"
                   type="button"
                   class="btn btn-sm btn-icon btn-delete"
                   (click)="remove(u)"
-                  [disabled]="busyId() === u.id || u.id === myId()"
+                  [disabled]="busyId() === u.id || !!deleteReason(u)"
                   aria-label="Eliminar"
-                  [title]="u.id === myId() ? SELF_DELETE : 'Eliminar'"
+                  [title]="deleteReason(u) ?? 'Eliminar'"
                 >
                   <i class="fa-solid fa-trash" aria-hidden="true"></i>
                 </button>

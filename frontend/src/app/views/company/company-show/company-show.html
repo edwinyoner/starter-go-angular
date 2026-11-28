@@ -5,7 +5,7 @@
     <span class="spacer">{{ e.message }}</span>
   </div>
 } @else if (company.data(); as c) {
-  <app-page-header title="Empresa" icon="fa-solid fa-building" subtitle="Datos de la empresa que usa el sistema: login, menú y correos.">
+  <app-page-header title="Empresa" icon="fa-solid fa-building">
     @if (canEdit()) {
       <a class="btn btn-edit" routerLink="/company/edit"><i class="fa-solid fa-pen" aria-hidden="true"></i> Editar</a>
     }

@@ -1,85 +1,223 @@
-.profile {
-  display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
-  gap: var(--space-4);
-  align-items: start;
+/* ---------- Portada ---------- */
+.hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-5);
+  padding: var(--space-5);
+  margin-bottom: var(--space-4);
 }
-@media (max-width: 900px) {
-  .profile {
+.photo {
+  position: relative;
+  flex: none;
+  /* Flex: sin esto la foto queda en una línea de texto y sobra espacio abajo
+     (el hueco de las letras con cola), y el aro se ve más grueso abajo. */
+  display: flex;
+  padding: 2px;
+  border-radius: 50%;
+  /* Aro delgado gris pizarra, el mismo tono del avatar (sobrio y corporativo). */
+  background: var(--avatar-bg);
+}
+.photo app-avatar {
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+}
+.photo-edit {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 0.8rem;
+  color: var(--action-contrast);
+  background: var(--action-edit);
+  border: 3px solid var(--surface);
+}
+.hero-text {
+  flex: 1 1 220px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.hello {
+  font-size: var(--text-sm);
+}
+.hero-text h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+.badges {
+  margin-top: var(--space-2);
+}
+.stats {
+  display: flex;
+  margin: 0;
+}
+.stats > div {
+  padding: 0 var(--space-5);
+  text-align: center;
+}
+.stats > div + div {
+  border-left: 1px solid var(--border);
+}
+.stats dt {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.stats dd {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.stats small {
+  font-size: var(--text-xs);
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+/* Mis roles en la portada */
+.my-roles {
+  flex: 0 1 300px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 0 var(--space-5);
+  border-left: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+}
+.my-roles-label {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.role-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.role-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  cursor: default;
+}
+.role-chip i {
+  color: var(--text-muted);
+}
+.role-chip.active {
+  color: var(--action-primary-text);
+  background: var(--action-primary);
+  border-color: var(--action-primary);
+}
+.role-chip.active i {
+  color: inherit;
+}
+.role-chip small {
+  font-size: var(--text-xs);
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+/* ---------- Tablero: 3 tarjetas de igual altura ---------- */
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+@media (max-width: 1100px) {
+  .board {
+    grid-template-columns: 1fr 1fr;
+  }
+  .security {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 700px) {
+  .board {
     grid-template-columns: 1fr;
   }
 }
-
-.summary {
+.board > .card {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: var(--space-2);
 }
-.name {
-  margin: var(--space-2) 0 0;
-  font-size: var(--text-lg);
+.board .card-body {
+  flex: 1;
 }
-.email {
-  word-break: break-all;
+.head-icon,
+.count {
+  color: var(--text-muted);
   font-size: var(--text-sm);
 }
-.badges {
-  justify-content: center;
-  margin-top: var(--space-2);
-}
 
-.facts {
-  display: grid;
-  grid-template-columns: 8.5rem minmax(0, 1fr);
-  gap: var(--space-3) var(--space-5);
-  margin: 0;
-}
-.facts dt {
-  color: var(--text-muted);
-}
-.facts dd {
-  margin: 0;
-  word-break: break-word;
-}
-.note {
-  font-size: var(--text-xs);
-}
-
-.modules {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: var(--space-4);
-}
-.module h3 {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0 0 var(--space-2);
-  font-size: var(--text-md);
-}
-.module h3 i {
-  color: var(--primary-text);
-}
-.module ul {
+/* Información personal */
+.info {
   list-style: none;
   margin: 0;
-  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  font-size: var(--text-sm);
+  gap: var(--space-4);
 }
-.module li i {
+.info li,
+.sec-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.info-icon,
+.sec-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius);
+  color: var(--primary-text);
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+}
+.info-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+.info-text > small {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.copied {
   color: var(--success);
-  margin-right: var(--space-1);
 }
 
-/* Destino de "Mis permisos" del menú de usuario. El
-   espacio para la barra superior lo deja el router (ViewportScroller en
-   app.config.ts); esto cubre el salto nativo del navegador al recargar. */
-.anchor {
-  scroll-margin-top: calc(var(--header-height) + var(--space-4));
+/* Seguridad */
+.sec {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.sec-icon.key {
+  color: var(--warning);
+  background: var(--warning-soft);
+}
+.sec-icon.role {
+  color: var(--badge-role-text);
+  background: var(--badge-role-bg);
+}
+.sec-icon.time {
+  color: var(--info);
+  background: var(--info-soft);
 }
 

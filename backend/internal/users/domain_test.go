@@ -40,6 +40,15 @@ func TestProtections(t *testing.T) {
 		})
 	}
 
+	t.Run("el ADMIN activo cambia su propio correo y roles, sin quitarse ADMIN", func(t *testing.T) {
+		me := User{ID: adminActor.UserID, Roles: []RoleRef{{Name: "ADMIN"}}}
+		assert.NoError(t, me.EnsureEmailCanBeChangedBy(adminActor))
+		assert.NoError(t, me.EnsureRolesCanBeChangedBy(adminActor, []RoleRef{{Name: "ADMIN"}, {Name: "CAJA"}}))
+		apperrtest.Require(t, me.EnsureRolesCanBeChangedBy(adminActor, []RoleRef{{Name: "CAJA"}}), apperr.KindForbidden, "ADMIN_ROLE_LOCKED")
+		// El estado propio y eliminarse siguen prohibidos aun con ADMIN activo.
+		apperrtest.Require(t, me.EnsureStatusCanBeChangedBy(adminActor), apperr.KindForbidden, "SELF_ACTION")
+		apperrtest.Require(t, me.EnsureCanBeDeletedBy(adminActor), apperr.KindForbidden, "SELF_ACTION")
+	})
 	t.Run("editar datos propios siempre se permite", func(t *testing.T) {
 		assert.NoError(t, self.EnsureCanBeEditedBy(gestorActor))
 		apperrtest.Require(t, adminUserNormal.EnsureCanBeEditedBy(gestorActor), apperr.KindForbidden, "ADMIN_PROTECTED")

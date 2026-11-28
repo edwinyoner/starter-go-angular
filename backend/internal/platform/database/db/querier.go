@@ -30,7 +30,7 @@ type Querier interface {
 	// Solo en el primer arranque: si la fila ya existe, no se toca (los datos
 	// editados desde el panel nunca se sobrescriben con los del entorno).
 	EnsureCompany(ctx context.Context, arg EnsureCompanyParams) error
-	EnsureSystemRole(ctx context.Context, arg EnsureSystemRoleParams) (int64, error)
+	EnsureSystemRole(ctx context.Context, arg EnsureSystemRoleParams) (EnsureSystemRoleRow, error)
 	// Solo usuarios vigentes: a uno en la papelera no se le envía nada.
 	FindAccountUserByEmail(ctx context.Context, email string) (FindAccountUserByEmailRow, error)
 	// Incluye eliminados: la unicidad del nombre también los cubre.
@@ -75,8 +75,10 @@ type Querier interface {
 	// Incluye eliminados: el servicio decide si es "no encontrado" o "en la papelera".
 	GetUser(ctx context.Context, id int64) (User, error)
 	GetUserForUpdate(ctx context.Context, id int64) (User, error)
-	// ADMIN siempre tiene todos los permisos, incluidos los de módulos nuevos.
+	// Al crear el rol ADMIN por primera vez: todos los permisos.
 	GrantAllPermissions(ctx context.Context, roleID int64) error
+	// Concede un permiso (si ya lo tenía, no hace nada).
+	GrantPermission(ctx context.Context, arg GrantPermissionParams) error
 	InsertAccountToken(ctx context.Context, arg InsertAccountTokenParams) error
 	InsertRefreshToken(ctx context.Context, arg InsertRefreshTokenParams) (int64, error)
 	InsertRole(ctx context.Context, arg InsertRoleParams) (int64, error)
@@ -129,7 +131,8 @@ type Querier interface {
 	// ejecutar en cada arranque sin duplicar nada.
 	// La descripción se actualiza desde el catálogo; así corregir un texto en el
 	// código se refleja en la base en el siguiente arranque.
-	UpsertPermission(ctx context.Context, arg UpsertPermissionParams) error
+	// inserted = true si el permiso es nuevo (xmax = 0 solo en filas insertadas).
+	UpsertPermission(ctx context.Context, arg UpsertPermissionParams) (UpsertPermissionRow, error)
 }
 
 var _ Querier = (*Queries)(nil)

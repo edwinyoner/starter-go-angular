@@ -1,31 +1,41 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
-import { filter, switchMap } from 'rxjs';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { catchError, of } from 'rxjs';
 
-import { toApiError } from '../../../core/http/api-error';
 import { CurrentUserService } from '../../../core/auth/current-user.service';
 import { liveQuery } from '../../../shared/data/live-query';
-import { ConfirmService } from '../../../shared/ui/confirm-dialog';
 import { PageHeader } from '../../../shared/ui/page-header';
-import { ToastService } from '../../../shared/ui/toast';
-import { actionLabel, groupByModule } from '../../permissions/permission-groups';
+import { PermissionsService } from '../../permissions/permissions.service';
 import { RolesService } from '../roles.service';
-import { Role } from '../roles.models';
-import { canDeleteRole, canEditRole, deleteBlockedReason, usersLabel } from '../role-rules';
+import { RoleModules } from './role-modules';
 
+
+/**
+ * Detalle de un rol (/roles/:id), SOLO LECTURA y en vivo, como la de usuarios:
+ * las acciones (editar, eliminar) viven en la lista (decisión del proyecto).
+ *
+ *   - Portada: escudo, nombre, descripción, insignias, cifras y un anillo con
+ *     la cobertura (cuántos permisos del sistema tiene).
+ *   - Permisos por módulo con el diseño de Permisos > Por rol
+ *     (app-role-modules): permitido, no permitido y fijo (candado de ADMIN).
+ *   - Actividad (creación y última modificación). La cifra de usuarios va en la
+ *     portada; la lista de usuarios no se muestra aquí (decisión del proyecto).
+ *
+ * El catálogo completo pide permissions.read; sin él, la tabla muestra solo
+ * lo que el rol tiene.
+ */
 @Component({
   selector: 'app-role-show',
-  imports: [RouterLink, DatePipe, PageHeader],
+  imports: [RouterLink, DatePipe, PageHeader, RoleModules],
   templateUrl: './role-show.html',
   styleUrl: './role-show.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RoleShow {
   private readonly api = inject(RolesService);
-  private readonly router = inject(Router);
-  private readonly confirm = inject(ConfirmService);
-  private readonly toast = inject(ToastService);
+  private readonly permissionsApi = inject(PermissionsService);
   private readonly currentUser = inject(CurrentUserService);
 
   readonly id = input.required<string>();
@@ -35,46 +45,19 @@ export class RoleShow {
     computed(() => Number(this.id())),
     (id) => this.api.get(id),
   );
-  protected readonly groups = computed(() => groupByModule(this.role.data()?.permissions ?? []));
-  protected readonly label = actionLabel;
-  protected readonly usersLabel = usersLabel;
-  protected readonly blockedReason = deleteBlockedReason;
 
-  // El formulario de edición necesita el catálogo de permisos (permissions.read).
-  protected readonly canEdit = computed(() => {
-    const r = this.role.data();
-    return !!r && canEditRole(r) && this.currentUser.has('roles.update', 'permissions.read');
-  });
-  protected readonly canDeleteAtAll = computed(() => this.currentUser.has('roles.delete') && !this.role.data()?.systemRole);
-  protected readonly deletable = computed(() => {
-    const r = this.role.data();
-    return !!r && canDeleteRole(r);
-  });
-  protected readonly canSeeUsers = computed(() => this.currentUser.has('users.read'));
+  protected readonly catalog = toSignal(
+    this.currentUser.has('permissions.read') ? this.permissionsApi.all().pipe(catchError(() => of(null))) : of(null),
+    { initialValue: null },
+  );
+
   protected readonly isMyRole = computed(() => this.role.data()?.name === this.currentUser.activeRole());
 
-  protected remove(r: Role): void {
-    this.confirm
-      .ask({
-        title: 'Eliminar rol',
-        message: `El rol ${r.name} irá a la papelera. Podrás restaurarlo después.`,
-        confirmText: 'Eliminar',
-        kind: 'delete',
-        icon: 'fa-solid fa-trash',
-      })
-      .pipe(
-        filter(Boolean),
-        switchMap(() => this.api.delete(r.id)),
-      )
-      .subscribe({
-        next: () => {
-          this.toast.success(`El rol ${r.name} fue enviado a la papelera.`);
-          void this.router.navigate(['/roles']);
-        },
-        error: (err: unknown) => {
-          this.toast.error(toApiError(err).message);
-          this.role.reload();
-        },
-      });
-  }
+  /** Total de permisos del sistema (o, sin catálogo, solo los del rol). */
+  protected readonly total = computed(() => this.catalog()?.length ?? this.role.data()?.permissions.length ?? 0);
+  protected readonly coverage = computed(() => {
+    const total = this.total();
+    return total ? Math.round(((this.role.data()?.permissions.length ?? 0) / total) * 100) : 0;
+  });
+
 }

@@ -25,11 +25,12 @@
   @for (g of groups(); track g.module) {
     <fieldset class="module" [disabled]="disabled()" [class.full]="allOn(g.permissions)">
       <legend class="module-head">
-        <label class="checkbox">
+        <label class="checkbox" [title]="groupLocked(g) ? 'Módulo bloqueado: no se puede cambiar' : ''">
           <input
             type="checkbox"
             [checked]="allOn(g.permissions)"
             [indeterminate]="someOn(g.permissions) && !allOn(g.permissions)"
+            [disabled]="groupLocked(g)"
             (change)="toggleGroup(g)"
             [attr.aria-label]="'Todos los permisos de ' + g.label"
           />
@@ -45,7 +46,7 @@
               class="perm"
               [class.on]="isSelected(p)"
               [class.locked]="isLocked(p)"
-              [title]="isLocked(p) ? 'Solo puedes conceder permisos que tú mismo tienes' : p.name"
+              [title]="isLocked(p) ? lockReason(p) : p.name"
             >
               <input type="checkbox" [checked]="isSelected(p)" [disabled]="isLocked(p)" (change)="toggle(p)" [attr.data-perm]="p.name" />
               <span class="perm-text">

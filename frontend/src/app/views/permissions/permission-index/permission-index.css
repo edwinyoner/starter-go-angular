@@ -107,7 +107,8 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
   gap: var(--space-4);
-  align-items: start;
+  /* Tarjetas de una misma fila con el mismo alto. */
+  align-items: stretch;
 }
 @media (max-width: 560px) {
   .modules {
@@ -149,7 +150,11 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  /* Alto fijo: todos los permisos miden lo mismo en todas las tarjetas.
+     Título y descripción van en una línea cada uno (el texto completo, en el title). */
+  box-sizing: border-box;
+  height: 64px;
+  padding: 0 var(--space-4);
 }
 .perm + .perm {
   border-top: 1px solid var(--border);
@@ -198,6 +203,12 @@
   flex-direction: column;
   min-width: 0;
 }
+.perm-title,
+.perm-desc {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .perm-title {
   font-weight: 600;
 }
@@ -213,11 +224,13 @@
 }
 
 .holders {
+  flex: none;
   display: flex;
-  flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-1);
-  max-width: 45%;
+}
+.more {
+  cursor: default;
 }
 .none {
   font-size: var(--text-xs);

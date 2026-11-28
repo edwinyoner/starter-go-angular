@@ -75,6 +75,7 @@ type profileRequest struct {
 	FirstName   string  `json:"firstName" binding:"required"`
 	LastName    string  `json:"lastName" binding:"required"`
 	PhoneNumber *string `json:"phoneNumber"`
+	Email       *string `json:"email"`
 }
 
 type resendCredentialsRequest struct {
@@ -358,7 +359,7 @@ func (h *Handler) updateProfile(c *gin.Context) {
 	}
 	actor, _ := authz.FromContext(c)
 	u, err := h.svc.UpdateProfile(c.Request.Context(), actor, ProfileInput{
-		FirstName: req.FirstName, LastName: req.LastName, PhoneNumber: req.PhoneNumber,
+		FirstName: req.FirstName, LastName: req.LastName, PhoneNumber: req.PhoneNumber, Email: req.Email,
 	})
 	if err != nil {
 		httpx.Fail(c, err)

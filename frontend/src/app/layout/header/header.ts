@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, output } from '@angular/core';
 import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { RouterLink } from '@angular/router';
 
@@ -26,13 +26,15 @@ export class Header {
   protected readonly fullName = this.currentUser.fullName;
   protected readonly activeRole = this.currentUser.activeRole;
   protected readonly mode = this.theme.mode;
-  protected readonly effective = this.theme.effective;
 
   protected readonly themes: { mode: ThemeMode; label: string; icon: string }[] = [
     { mode: 'light', label: 'Claro', icon: 'fa-solid fa-sun' },
     { mode: 'dark', label: 'Oscuro', icon: 'fa-solid fa-moon' },
     { mode: 'system', label: 'Según el sistema', icon: 'fa-solid fa-desktop' },
   ];
+
+  /** Opción elegida: su ícono va en la barra. */
+  protected readonly current = computed(() => this.themes.find((t) => t.mode === this.mode()) ?? this.themes[2]);
 
   protected setTheme(mode: ThemeMode): void {
     this.theme.set(mode);

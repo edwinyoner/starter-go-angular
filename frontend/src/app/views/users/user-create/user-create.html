@@ -1,5 +1,5 @@
 <app-page-header title="Nuevo usuario" icon="fa-solid fa-user-plus" subtitle="Completa sus datos; la contraseña se genera sola y le llega por correo.">
-  <a class="btn" routerLink="/users">Cancelar</a>
+  <a class="btn btn-cancel" routerLink="/users"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Cancelar</a>
   <!-- Fuera del <form>: form="user-form" lo une igual al formulario. -->
   <button type="submit" form="user-form" class="btn btn-create" [disabled]="saving() || !!loadError()">
     @if (saving()) {
@@ -124,7 +124,7 @@
               } @else if (send()) {
                 Recibirá su contraseña y el enlace para activar la cuenta.
               } @else {
-                Podrás enviarlas después desde su ficha. Mientras tanto no podrá ingresar.
+                Podrás enviarlas después desde Editar. Mientras tanto no podrá ingresar.
               }
             </span>
           </span>

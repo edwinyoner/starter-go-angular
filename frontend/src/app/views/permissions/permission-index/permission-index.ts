@@ -7,6 +7,7 @@ import { liveQueryOnce } from '../../../shared/data/live-query';
 import { PageHeader } from '../../../shared/ui/page-header';
 import { RolesService } from '../../roles/roles.service';
 import { Role } from '../../roles/roles.models';
+import { canEditRole } from '../../roles/role-rules';
 import { PermissionGroup, actionLabel, actionOf, groupByModule, matches } from '../permission-groups';
 import { PermissionsService } from '../permissions.service';
 import { Permission } from '../permissions.models';
@@ -54,6 +55,8 @@ export class PermissionIndex {
   protected readonly canSeeRoles = computed(() => this.currentUser.hasAny('roles.read', 'users.read'));
   protected readonly canOpenRoles = computed(() => this.currentUser.has('roles.read'));
   protected readonly canEditRoles = computed(() => this.currentUser.has('roles.update'));
+  /** Los roles del sistema también se editan (sus permisos); ADMIN, solo con ADMIN activo. */
+  protected readonly editable = (r: Role) => canEditRole(r, this.currentUser.activeRole());
 
   protected readonly catalog = liveQueryOnce(() => this.permissionsApi.all(), 60_000);
   protected readonly roles = liveQueryOnce(() => (this.canSeeRoles() ? this.rolesApi.all() : EMPTY));
@@ -106,6 +109,10 @@ export class PermissionIndex {
 
   protected rolesWith(p: Permission): Role[] {
     return this.holders().get(p.id) ?? [];
+  }
+
+  protected names(roles: Role[]): string {
+    return roles.map((r) => r.name).join(', ');
   }
 
   protected action(p: Permission): { icon: string; tone: string } {
