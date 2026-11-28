@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
-import { Permission } from '../../permissions/permissions.api';
+import { Permission } from '../../permissions/permissions.models';
 import { PermissionSelector } from './permission-selector';
 
 const catalog: Permission[] = [

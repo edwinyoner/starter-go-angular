@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
-import { toApiError } from '../../../core/api/api-error';
+import { toApiError } from '../../../core/http/api-error';
 import { AccountService } from '../../../core/auth/account.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { isSessionEndReason, isVoluntary, sessionEndMessage } from '../../../core/auth/session-end';

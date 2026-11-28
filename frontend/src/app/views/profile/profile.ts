@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable, switchMap } from 'rxjs';
 
-import { toApiError } from '../../core/api/api-error';
+import { toApiError } from '../../core/http/api-error';
 import { AuthService } from '../../core/auth/auth.service';
 import { CurrentUserService } from '../../core/auth/current-user.service';
 import { PASSWORD_POLICY_MESSAGE, applyServerErrors, matchFields, passwordPolicy } from '../../shared/forms/validators';
@@ -11,7 +11,7 @@ import { PasswordInput } from '../../shared/ui/password-input';
 import { PictureEditor } from '../../shared/ui/picture-editor';
 import { ToastService } from '../../shared/ui/toast';
 import { actionLabel, groupByModule } from '../permissions/permission-groups';
-import { ProfileApi } from './profile.api';
+import { ProfileService } from './profile.service';
 
 /** Mismo formato que el backend: celular de Perú, 9 dígitos que empiezan por 9. */
 const PHONE_PATTERN = /^9\d{8}$/;
@@ -35,7 +35,7 @@ const PHONE_PATTERN = /^9\d{8}$/;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Profile implements OnInit {
-  private readonly api = inject(ProfileApi);
+  private readonly api = inject(ProfileService);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
   private readonly currentUser = inject(CurrentUserService);

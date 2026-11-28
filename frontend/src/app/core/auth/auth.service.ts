@@ -4,27 +4,10 @@ import { Router } from '@angular/router';
 import { Observable, catchError, finalize, map, of, shareReplay, switchMap, tap, throwError } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
-import { CurrentUser, CurrentUserService } from './current-user.service';
+import { CurrentUserService } from './current-user.service';
+import { CurrentUser, LoginRequest, SessionResponse } from './auth.models';
 import { SessionEndReason, isSessionEndReason } from './session-end';
 import { TokenStorage } from './token-storage';
-
-export interface LoginRequest {
-  email: string;
-  password: string;
-  /** Obligatorio: el rol con el que se entra (la API rechaza el vacío). */
-  selectedRole: string;
-  /** true: sesión larga (JWT_REFRESH_REMEMBER_TTL) que sobrevive al cierre del navegador. */
-  rememberMe: boolean;
-}
-
-/** Respuesta de login y refresh. */
-interface SessionResponse {
-  accessToken: string;
-  refreshToken: string;
-  tokenType: string;
-  expiresIn: number;
-  activeRole: string;
-}
 
 const API = environment.apiUrl;
 

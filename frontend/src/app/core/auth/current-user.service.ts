@@ -1,28 +1,6 @@
 import { Injectable, computed, signal } from '@angular/core';
 
-/** Rol tal como lo devuelve la API dentro del usuario. */
-export interface UserRole {
-  id: number;
-  name: string;
-  displayName: string;
-  description: string | null;
-}
-
-/** Respuesta de GET /users/me: datos del usuario, rol activo y permisos actuales. */
-export interface CurrentUser {
-  id: number;
-  firstName: string;
-  lastName: string;
-  fullName: string;
-  email: string;
-  phoneNumber: string | null;
-  profilePicture: string | null;
-  status: boolean;
-  emailVerified: boolean;
-  roles: UserRole[];
-  activeRole: string;
-  activePermissions: string[];
-}
+import { CurrentUser } from './auth.models';
 
 /**
  * ÚNICA fuente de datos y permisos del usuario actual, como en el panel de

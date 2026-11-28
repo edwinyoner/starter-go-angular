@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } fro
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
-import { toApiError } from '../../../core/api/api-error';
+import { toApiError } from '../../../core/http/api-error';
 import { AccountService } from '../../../core/auth/account.service';
 import { AuthLayout } from '../../../layout/auth-layout/auth-layout';
 

@@ -2,11 +2,12 @@ import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 
-import { toApiError } from '../../../core/api/api-error';
+import { toApiError } from '../../../core/http/api-error';
 import { PASSWORD_POLICY_MESSAGE, applyServerErrors, passwordPolicy } from '../../../shared/forms/validators';
 import { generatePassword } from '../../../shared/forms/password';
 import { PasswordInput } from '../../../shared/ui/password-input';
-import { User, UsersApi } from '../users.api';
+import { UsersService } from '../users.service';
+import { User } from '../users.models';
 
 /**
  * "Enviar credenciales": el admin fija una contraseña y la API la envía por
@@ -73,7 +74,7 @@ import { User, UsersApi } from '../users.api';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CredentialsDialog {
-  private readonly api = inject(UsersApi);
+  private readonly api = inject(UsersService);
   protected readonly ref = inject<DialogRef<boolean>>(DialogRef);
   protected readonly user = inject<User>(DIALOG_DATA);
 

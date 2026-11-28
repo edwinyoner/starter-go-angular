@@ -4,8 +4,9 @@ import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { safeReturnUrl } from '../../shared/forms/validators';
-import { CurrentUser, CurrentUserService } from './current-user.service';
-import { authGuard, guestGuard, withPermissions } from './guards';
+import { CurrentUserService } from './current-user.service';
+import { CurrentUser } from './auth.models';
+import { authGuard, guestGuard, withPermissions } from './auth.guards';
 import { HasPermission } from './has-permission.directive';
 
 @Component({ template: 'vista' })
@@ -34,7 +35,7 @@ function user(permissions: string[]): CurrentUser {
   };
 }
 
-describe('guards', () => {
+describe('auth.guards', () => {
   let currentUser: CurrentUserService;
 
   beforeEach(() => {

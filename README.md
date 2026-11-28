@@ -55,10 +55,10 @@ backend/
   queries/            consultas SQL; sqlc genera el código Go en internal/platform/database/db
 frontend/
   src/app/
-    core/             autenticación, guards, configuración de marca
+    core/             lo que se carga una sola vez: auth/ (sesión, guards, interceptor, modelos), http/, config/, theme/
     layout/           Shell, menú lateral, barra superior
     shared/           componentes y utilidades reutilizables
-    views/            una carpeta por pantalla
+    views/            una carpeta por módulo: <modulo>.service.ts, <modulo>.models.ts e index/, show/, create/, edit/
   src/styles/         tokens (colores y modo oscuro), base y componentes
 ```
 
@@ -168,7 +168,17 @@ Ejemplo con `productos`:
 6. **Pruebas:** agregar las de integración en `internal/app/productos_test.go`.
 
 **Frontend**
-1. **Pantallas:** `src/app/views/productos/` con su API (`productos.api.ts`), lista, detalle y formulario.
+1. **Pantallas:** `src/app/views/productos/` con:
+   - `productos.models.ts`: las interfaces (solo tipos, sin lógica).
+   - `productos.service.ts`: las llamadas HTTP a la API.
+   - Una subcarpeta por pantalla del CRUD:
+     - `producto-index/`: la lista.
+     - `producto-show/`: un registro.
+     - `producto-create/`: el alta.
+     - `producto-edit/`: la edición.
+   - Create y edit son independientes, cada una con su formulario completo; usuarios y roles sirven de modelo.
+   - Reglas del panel, si las hay, en `producto-rules.ts`.
+   - No se crean carpetas globales por tipo (`services/`, `models/`): cada módulo queda completo en su carpeta, como pide la guía de estilo de Angular.
    - Las de usuarios y roles sirven de modelo: `liveQuery` para el refresco, filtros en la URL, `ConfirmService` y `ToastService`.
 2. **Rutas:** en `src/app/app.routes.ts`, envolver cada una con `withPermissions(ruta, 'productos.read')`.
 3. **Menú:** agregar la opción en `src/app/layout/nav.ts` con sus permisos.

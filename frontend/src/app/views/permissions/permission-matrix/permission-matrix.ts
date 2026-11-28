@@ -5,9 +5,11 @@ import { EMPTY } from 'rxjs';
 import { CurrentUserService } from '../../../core/auth/current-user.service';
 import { liveQueryOnce } from '../../../shared/data/live-query';
 import { PageHeader } from '../../../shared/ui/page-header';
-import { Role, RolesApi } from '../../roles/roles.api';
+import { RolesService } from '../../roles/roles.service';
+import { Role } from '../../roles/roles.models';
 import { PermissionGroup, actionLabel, groupByModule, matches, moduleInfo } from '../permission-groups';
-import { Permission, PermissionsApi } from '../permissions.api';
+import { PermissionsService } from '../permissions.service';
+import { Permission } from '../permissions.models';
 
 /**
  * Matriz de permisos: filas = permisos agrupados por módulo, columnas = roles
@@ -29,8 +31,8 @@ import { Permission, PermissionsApi } from '../permissions.api';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PermissionMatrix {
-  private readonly permissionsApi = inject(PermissionsApi);
-  private readonly rolesApi = inject(RolesApi);
+  private readonly permissionsApi = inject(PermissionsService);
+  private readonly rolesApi = inject(RolesService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly currentUser = inject(CurrentUserService);

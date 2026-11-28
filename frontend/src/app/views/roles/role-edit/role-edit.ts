@@ -2,18 +2,20 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, si
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { forkJoin, of } from 'rxjs';
+import { forkJoin } from 'rxjs';
 
-import { ApiError, toApiError } from '../../../core/api/api-error';
+import { ApiError, toApiError } from '../../../core/http/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { CurrentUserService } from '../../../core/auth/current-user.service';
 import { applyServerErrors } from '../../../shared/forms/validators';
 import { PageHeader } from '../../../shared/ui/page-header';
 import { ToastService } from '../../../shared/ui/toast';
-import { Permission, PermissionsApi } from '../../permissions/permissions.api';
+import { PermissionsService } from '../../permissions/permissions.service';
+import { Permission } from '../../permissions/permissions.models';
 import { PermissionSelector } from '../permission-selector/permission-selector';
-import { Role, RolesApi, UpdateRole, normalizeRoleName } from '../roles.api';
-import { deactivateBlockedReason } from '../role-rules';
+import { RolesService } from '../roles.service';
+import { Role, UpdateRole } from '../roles.models';
+import { deactivateBlockedReason, normalizeRoleName } from '../role-rules';
 
 /** Mismo formato que el backend (roles.NormalizeName). */
 const NAME_PATTERN = /^[A-Za-zÑñ][A-Za-zÑñ0-9_ ]*$/;
@@ -22,35 +24,33 @@ const NAME_CODES = new Set(['ROLE_NAME_TAKEN', 'ROLE_NAME_IN_TRASH']);
 const ADMIN_ROLE = 'ADMIN';
 
 /**
- * Alta y edición de roles (un solo formulario).
+ * Edición de un rol (GET /roles/:id/edit).
  *
  *   - Rol del sistema (ADMIN): nombre y descripción bloqueados; sus permisos
  *     tampoco se editan porque el seeder le concede siempre todos.
  *   - El estado no se puede apagar si el rol tiene usuarios: se explica aquí
  *     en lugar de esperar el 409 de la API.
- *   - Edición: solo viajan los campos que cambiaron.
- *   - Anti-escalada: sin ADMIN activo solo se conceden permisos propios (el
- *     selector bloquea los demás; la API lo vuelve a revisar).
+ *   - Solo viajan los campos que cambiaron.
+ *   - Anti-escalada: sin ADMIN activo solo se conceden permisos propios; los
+ *     que el rol ya tenía se pueden conservar (el selector los respeta).
  */
 @Component({
-  selector: 'app-role-form',
+  selector: 'app-role-edit',
   imports: [ReactiveFormsModule, RouterLink, PageHeader, PermissionSelector],
-  templateUrl: './role-form.html',
-  styleUrl: './role-form.css',
+  templateUrl: './role-edit.html',
+  styleUrl: './role-edit.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class RoleForm implements OnInit {
-  private readonly api = inject(RolesApi);
-  private readonly permissionsApi = inject(PermissionsApi);
+export class RoleEdit implements OnInit {
+  private readonly api = inject(RolesService);
+  private readonly permissionsApi = inject(PermissionsService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
   private readonly currentUser = inject(CurrentUserService);
 
-  /** :id de la ruta. Vacío = alta. */
-  readonly id = input<string>();
-
-  protected readonly isEdit = computed(() => !!this.id());
+  /** :id de la ruta. */
+  readonly id = input.required<string>();
 
   protected readonly form = new FormGroup({
     name: new FormControl('', {
@@ -88,11 +88,10 @@ export class RoleForm implements OnInit {
   });
 
   ngOnInit(): void {
-    const role$ = this.isEdit() ? this.api.get(Number(this.id())) : of(null);
-    forkJoin([this.permissionsApi.all(), role$]).subscribe({
+    forkJoin([this.permissionsApi.all(), this.api.get(Number(this.id()))]).subscribe({
       next: ([catalog, role]) => {
         this.catalog.set(catalog);
-        if (role) this.fill(role);
+        this.fill(role);
         this.loading.set(false);
       },
       error: (err: unknown) => {
@@ -145,15 +144,10 @@ export class RoleForm implements OnInit {
     }
     this.saving.set(true);
     this.error.set(null);
-    const v = this.form.getRawValue();
 
-    const request = this.isEdit()
-      ? this.api.update(Number(this.id()), this.changes())
-      : this.api.create({ name: v.name.trim(), description: v.description.trim() || null, permissionIds: v.permissionIds });
-
-    request.subscribe({
+    this.api.update(Number(this.id()), this.changes()).subscribe({
       next: (r) => {
-        this.toast.success(this.isEdit() ? `Rol ${r.name} actualizado.` : `Rol ${r.name} creado.`);
+        this.toast.success(`Rol ${r.name} actualizado.`);
         // Si cambié los permisos de mi propio rol activo, el menú se ajusta ya
         // (sin esperar a la sincronización de 10 s).
         if (r.name === this.currentUser.activeRole()) this.auth.loadMe().subscribe({ error: () => undefined });

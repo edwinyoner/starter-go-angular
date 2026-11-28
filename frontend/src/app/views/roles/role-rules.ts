@@ -1,4 +1,4 @@
-import { Role } from './roles.api';
+import { Role } from './roles.models';
 
 /**
  * Reglas de roles que el panel conoce de antemano para no ofrecer acciones
@@ -32,4 +32,12 @@ export function deactivateBlockedReason(r: Role): string | null {
 
 export function usersLabel(n: number): string {
   return n === 1 ? '1 usuario' : `${n} usuarios`;
+}
+
+/**
+ * Misma normalización que el backend (roles.NormalizeName), solo para mostrar
+ * cómo quedará el nombre: "jefe de caja" -> "JEFE_DE_CAJA".
+ */
+export function normalizeRoleName(raw: string): string {
+  return raw.trim().toUpperCase().replace(/\s+/g, '_');
 }

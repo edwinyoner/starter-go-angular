@@ -4,7 +4,7 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged, filter, switchMap } from 'rxjs';
 
-import { toApiError } from '../../../core/api/api-error';
+import { toApiError } from '../../../core/http/api-error';
 import { CurrentUserService } from '../../../core/auth/current-user.service';
 import { HasPermission } from '../../../core/auth/has-permission.directive';
 import { liveQuery } from '../../../shared/data/live-query';
@@ -13,7 +13,8 @@ import { ConfirmService } from '../../../shared/ui/confirm-dialog';
 import { PageHeader } from '../../../shared/ui/page-header';
 import { Pagination } from '../../../shared/ui/pagination';
 import { ToastService } from '../../../shared/ui/toast';
-import { Role, RoleQuery, RolesApi } from '../roles.api';
+import { RolesService } from '../roles.service';
+import { Role, RoleQuery } from '../roles.models';
 import { canDeleteRole, canEditRole, deleteBlockedReason } from '../role-rules';
 
 /**
@@ -22,14 +23,14 @@ import { canDeleteRole, canEditRole, deleteBlockedReason } from '../role-rules';
  * restaurar.
  */
 @Component({
-  selector: 'app-role-list',
+  selector: 'app-role-index',
   imports: [RouterLink, DatePipe, PageHeader, Pagination, HasPermission],
-  templateUrl: './role-list.html',
-  styleUrl: './role-list.css',
+  templateUrl: './role-index.html',
+  styleUrl: './role-index.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class RoleList {
-  private readonly api = inject(RolesApi);
+export class RoleIndex {
+  private readonly api = inject(RolesService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly confirm = inject(ConfirmService);

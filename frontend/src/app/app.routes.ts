@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 
 import { environment } from '../environments/environment';
-import { authGuard, guestGuard, withPermissions } from './core/auth/guards';
+import { authGuard, guestGuard, withPermissions } from './core/auth/auth.guards';
 
 /**
  * Rutas. Las vistas se cargan bajo demanda (loadComponent): el navegador
@@ -52,7 +52,7 @@ export const routes: Routes = [
         {
           path: 'users',
           title: 'Usuarios',
-          loadComponent: () => import('./views/users/user-list/user-list').then((m) => m.UserList),
+          loadComponent: () => import('./views/users/user-index/user-index').then((m) => m.UserIndex),
         },
         'users.read',
       ),
@@ -60,7 +60,7 @@ export const routes: Routes = [
         {
           path: 'users/new',
           title: 'Nuevo usuario',
-          loadComponent: () => import('./views/users/user-form/user-form').then((m) => m.UserForm),
+          loadComponent: () => import('./views/users/user-create/user-create').then((m) => m.UserCreate),
         },
         'users.create',
       ),
@@ -68,7 +68,7 @@ export const routes: Routes = [
         {
           path: 'users/:id',
           title: 'Usuario',
-          loadComponent: () => import('./views/users/user-detail/user-detail').then((m) => m.UserDetail),
+          loadComponent: () => import('./views/users/user-show/user-show').then((m) => m.UserShow),
         },
         'users.read',
       ),
@@ -76,7 +76,7 @@ export const routes: Routes = [
         {
           path: 'users/:id/edit',
           title: 'Editar usuario',
-          loadComponent: () => import('./views/users/user-form/user-form').then((m) => m.UserForm),
+          loadComponent: () => import('./views/users/user-edit/user-edit').then((m) => m.UserEdit),
         },
         'users.update',
       ),
@@ -84,7 +84,7 @@ export const routes: Routes = [
         {
           path: 'roles',
           title: 'Roles',
-          loadComponent: () => import('./views/roles/role-list/role-list').then((m) => m.RoleList),
+          loadComponent: () => import('./views/roles/role-index/role-index').then((m) => m.RoleIndex),
         },
         'roles.read',
       ),
@@ -93,7 +93,7 @@ export const routes: Routes = [
         {
           path: 'roles/new',
           title: 'Nuevo rol',
-          loadComponent: () => import('./views/roles/role-form/role-form').then((m) => m.RoleForm),
+          loadComponent: () => import('./views/roles/role-create/role-create').then((m) => m.RoleCreate),
         },
         'roles.create',
         'permissions.read',
@@ -102,7 +102,7 @@ export const routes: Routes = [
         {
           path: 'roles/:id',
           title: 'Rol',
-          loadComponent: () => import('./views/roles/role-detail/role-detail').then((m) => m.RoleDetail),
+          loadComponent: () => import('./views/roles/role-show/role-show').then((m) => m.RoleShow),
         },
         'roles.read',
       ),
@@ -110,7 +110,7 @@ export const routes: Routes = [
         {
           path: 'roles/:id/edit',
           title: 'Editar rol',
-          loadComponent: () => import('./views/roles/role-form/role-form').then((m) => m.RoleForm),
+          loadComponent: () => import('./views/roles/role-edit/role-edit').then((m) => m.RoleEdit),
         },
         'roles.update',
         'permissions.read',

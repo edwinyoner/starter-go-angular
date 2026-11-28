@@ -6,7 +6,8 @@ import { provideRouter } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { authInterceptor } from './auth.interceptor';
 import { AuthService } from './auth.service';
-import { CurrentUser, CurrentUserService } from './current-user.service';
+import { CurrentUserService } from './current-user.service';
+import { CurrentUser } from './auth.models';
 import { TokenStorage } from './token-storage';
 
 const API = environment.apiUrl;

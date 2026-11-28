@@ -2,7 +2,7 @@ import { DOCUMENT, DestroyRef, Signal, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { EMPTY, Observable, Subject, catchError, filter, fromEvent, map, merge, startWith, switchMap, tap, timer } from 'rxjs';
 
-import { ApiError, toApiError } from '../../core/api/api-error';
+import { ApiError, toApiError } from '../../core/http/api-error';
 
 /** Refresco silencioso de listas y detalles (como el panel de referencia). */
 export const LIVE_REFRESH_MS = 5_000;

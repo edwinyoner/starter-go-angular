@@ -4,46 +4,12 @@ import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import { Page, toParams } from '../../shared/data/page';
-import { Permission } from '../permissions/permissions.api';
-
-/** Rol tal como lo devuelve la API. */
-export interface Role {
-  id: number;
-  name: string; // normalizado por el backend: "JEFE_DE_CAJA"
-  description: string | null;
-  status: boolean;
-  /** Rol del sistema (ADMIN): no se renombra, desactiva ni elimina. */
-  systemRole: boolean;
-  /** false solo en ADMIN: el seeder le concede siempre todos los permisos. */
-  permissionsEditable: boolean;
-  userCount: number;
-  permissions: Permission[];
-  createdAt: string;
-  updatedAt: string;
-  deletedAt: string | null;
-}
-
-export interface RoleQuery {
-  search: string;
-  status: boolean | null;
-  page: number;
-  size: number;
-  deleted: boolean;
-}
-
-export interface CreateRole {
-  name: string;
-  description: string | null;
-  permissionIds: number[];
-}
-
-/** Edición parcial: solo viajan los campos que cambiaron. */
-export type UpdateRole = Partial<CreateRole & { status: boolean }>;
+import { CreateRole, Role, RoleQuery, UpdateRole } from './roles.models';
 
 const API = environment.apiUrl;
 
 @Injectable({ providedIn: 'root' })
-export class RolesApi {
+export class RolesService {
   private readonly http = inject(HttpClient);
 
   list(q: RoleQuery): Observable<Page<Role>> {
@@ -77,12 +43,4 @@ export class RolesApi {
   restore(id: number): Observable<Role> {
     return this.http.post<Role>(`${API}/roles/${id}/restore`, {});
   }
-}
-
-/**
- * Misma normalización que el backend (roles.NormalizeName), solo para mostrar
- * cómo quedará el nombre: "jefe de caja" -> "JEFE_DE_CAJA".
- */
-export function normalizeRoleName(raw: string): string {
-  return raw.trim().toUpperCase().replace(/\s+/g, '_');
 }

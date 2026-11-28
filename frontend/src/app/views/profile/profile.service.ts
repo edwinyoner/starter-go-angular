@@ -3,19 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
-
-export interface UpdateProfile {
-  firstName: string;
-  lastName: string;
-  /** Cadena vacía = quitar el celular. */
-  phoneNumber: string;
-}
-
-export interface ChangePassword {
-  currentPassword: string;
-  newPassword: string;
-  confirmPassword: string;
-}
+import { ChangePassword, UpdateProfile } from './profile.models';
 
 const API = environment.apiUrl;
 
@@ -28,7 +16,7 @@ const API = environment.apiUrl;
  * a pedir /users/me, que es la única fuente de datos del usuario actual.
  */
 @Injectable({ providedIn: 'root' })
-export class ProfileApi {
+export class ProfileService {
   private readonly http = inject(HttpClient);
 
   update(body: UpdateProfile): Observable<void> {

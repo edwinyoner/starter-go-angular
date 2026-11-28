@@ -2,14 +2,13 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, si
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
-import { ApiError, toApiError } from '../../../core/api/api-error';
+import { ApiError, toApiError } from '../../../core/http/api-error';
 import { CurrentUserService } from '../../../core/auth/current-user.service';
-import { PASSWORD_POLICY_MESSAGE, applyServerErrors, passwordPolicy } from '../../../shared/forms/validators';
-import { generatePassword } from '../../../shared/forms/password';
+import { applyServerErrors } from '../../../shared/forms/validators';
 import { PageHeader } from '../../../shared/ui/page-header';
-import { PasswordInput } from '../../../shared/ui/password-input';
 import { ToastService } from '../../../shared/ui/toast';
-import { RoleOption, UpdateUser, User, UsersApi } from '../users.api';
+import { UsersService } from '../users.service';
+import { RoleOption, UpdateUser, User } from '../users.models';
 
 /** Mismo formato que el backend: celular de Perú, 9 dígitos que empiezan por 9. */
 const PHONE_PATTERN = /^9\d{8}$/;
@@ -17,41 +16,38 @@ const PHONE_PATTERN = /^9\d{8}$/;
 const EMAIL_CODES = new Set(['EMAIL_TAKEN', 'EMAIL_IN_TRASH']);
 
 /**
- * Alta y edición de usuarios (un solo formulario).
+ * Edición de un usuario (GET /users/:id/edit).
  *
- *   - Alta: el usuario nace inactivo y sin verificar; luego se le envían las
- *     credenciales desde su detalle.
- *   - Edición: solo viajan los campos que cambiaron. Así editar el nombre de
- *     uno mismo no choca con la regla "nadie cambia su propio estado o roles".
+ *   - Solo viajan los campos que cambiaron. Así editar el nombre de uno mismo
+ *     no choca con la regla "nadie cambia su propio estado o roles".
  *   - Editándose a sí mismo, correo, estado y roles quedan bloqueados con una
  *     explicación, en lugar de dejar que la API lo rechace después.
+ *   - La contraseña no se edita aquí: se envía con "Enviar credenciales"
+ *     desde la ficha del usuario.
  */
 @Component({
-  selector: 'app-user-form',
-  imports: [ReactiveFormsModule, RouterLink, PageHeader, PasswordInput],
-  templateUrl: './user-form.html',
-  styleUrl: './user-form.css',
+  selector: 'app-user-edit',
+  imports: [ReactiveFormsModule, RouterLink, PageHeader],
+  templateUrl: './user-edit.html',
+  styleUrl: './user-edit.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class UserForm implements OnInit {
-  private readonly api = inject(UsersApi);
+export class UserEdit implements OnInit {
+  private readonly api = inject(UsersService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly currentUser = inject(CurrentUserService);
 
-  /** :id de la ruta. Vacío = alta. */
-  readonly id = input<string>();
+  /** :id de la ruta. */
+  readonly id = input.required<string>();
 
-  protected readonly isEdit = computed(() => !!this.id());
   protected readonly isSelf = computed(() => Number(this.id()) === this.currentUser.user()?.id);
-  protected readonly policy = PASSWORD_POLICY_MESSAGE;
 
   protected readonly form = new FormGroup({
     firstName: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(100)] }),
     lastName: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(100)] }),
     email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email, Validators.maxLength(255)] }),
     phoneNumber: new FormControl('', { nonNullable: true, validators: [Validators.pattern(PHONE_PATTERN)] }),
-    password: new FormControl('', { nonNullable: true, validators: [Validators.required, passwordPolicy] }),
     roles: new FormControl<string[]>([], { nonNullable: true, validators: [Validators.required] }),
     status: new FormControl(false, { nonNullable: true }),
   });
@@ -69,12 +65,6 @@ export class UserForm implements OnInit {
       error: (err: unknown) => this.loadError.set(toApiError(err)),
     });
 
-    if (!this.isEdit()) {
-      this.loading.set(false);
-      return;
-    }
-    // La contraseña no se edita aquí (se envía con "Enviar credenciales").
-    this.form.controls.password.disable();
     this.api.get(Number(this.id())).subscribe({
       next: (u) => {
         this.user.set(u);
@@ -107,11 +97,6 @@ export class UserForm implements OnInit {
     c.markAsTouched();
   }
 
-  protected generate(): void {
-    this.form.controls.password.setValue(generatePassword());
-    this.form.controls.password.markAsTouched();
-  }
-
   protected invalid(name: keyof typeof this.form.controls): boolean {
     const c = this.form.controls[name];
     return c.invalid && c.touched;
@@ -124,27 +109,10 @@ export class UserForm implements OnInit {
     }
     this.saving.set(true);
     this.error.set(null);
-    const v = this.form.getRawValue();
-    const phone = v.phoneNumber.trim() || null;
 
-    const request = this.isEdit()
-      ? this.api.update(Number(this.id()), this.changes(phone))
-      : this.api.create({
-          firstName: v.firstName.trim(),
-          lastName: v.lastName.trim(),
-          email: v.email.trim(),
-          password: v.password,
-          phoneNumber: phone,
-          roles: v.roles,
-        });
-
-    request.subscribe({
+    this.api.update(Number(this.id()), this.changes()).subscribe({
       next: (u) => {
-        this.toast.success(
-          this.isEdit()
-            ? 'Usuario actualizado.'
-            : 'Usuario creado. Envíale las credenciales para que active su cuenta.',
-        );
+        this.toast.success('Usuario actualizado.');
         void this.router.navigate(['/users', u.id]);
       },
       error: (err: unknown) => {
@@ -161,14 +129,14 @@ export class UserForm implements OnInit {
   }
 
   /** Solo los campos modificados (PUT parcial). */
-  private changes(phone: string | null): UpdateUser {
+  private changes(): UpdateUser {
     const c = this.form.controls;
     const out: UpdateUser = {};
     if (c.firstName.dirty) out.firstName = c.firstName.value.trim();
     if (c.lastName.dirty) out.lastName = c.lastName.value.trim();
     if (c.email.dirty && c.email.enabled) out.email = c.email.value.trim();
     // Cadena vacía = quitar el teléfono (la API lo guarda como nulo).
-    if (c.phoneNumber.dirty) out.phoneNumber = phone ?? '';
+    if (c.phoneNumber.dirty) out.phoneNumber = c.phoneNumber.value.trim();
     if (c.roles.dirty && c.roles.enabled) out.roles = c.roles.value;
     if (c.status.dirty && c.status.enabled) out.status = c.status.value;
     return out;

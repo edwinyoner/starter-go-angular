@@ -1,4 +1,4 @@
-import { Permission } from './permissions.api';
+import { Permission } from './permissions.models';
 
 /**
  * Cómo se muestran los permisos en el panel: agrupados por módulo, con un

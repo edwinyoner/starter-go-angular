@@ -4,25 +4,26 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { Router, RouterLink } from '@angular/router';
 import { filter, switchMap } from 'rxjs';
 
-import { toApiError } from '../../../core/api/api-error';
+import { toApiError } from '../../../core/http/api-error';
 import { CurrentUserService } from '../../../core/auth/current-user.service';
 import { liveQuery } from '../../../shared/data/live-query';
 import { ConfirmService } from '../../../shared/ui/confirm-dialog';
 import { PageHeader } from '../../../shared/ui/page-header';
 import { Avatar } from '../../../shared/ui/avatar';
 import { ToastService } from '../../../shared/ui/toast';
-import { User, UsersApi } from '../users.api';
+import { UsersService } from '../users.service';
+import { User } from '../users.models';
 import { CredentialsDialog } from './credentials-dialog';
 
 @Component({
-  selector: 'app-user-detail',
+  selector: 'app-user-show',
   imports: [RouterLink, DatePipe, PageHeader, Avatar],
-  templateUrl: './user-detail.html',
-  styleUrl: './user-detail.css',
+  templateUrl: './user-show.html',
+  styleUrl: './user-show.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class UserDetail {
-  private readonly api = inject(UsersApi);
+export class UserShow {
+  private readonly api = inject(UsersService);
   private readonly router = inject(Router);
   private readonly dialog = inject(Dialog);
   private readonly confirm = inject(ConfirmService);

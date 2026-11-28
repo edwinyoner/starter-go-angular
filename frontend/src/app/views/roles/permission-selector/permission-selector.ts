@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 
-import { Permission } from '../../permissions/permissions.api';
+import { Permission } from '../../permissions/permissions.models';
 import { PermissionGroup, actionLabel, groupByModule, matches } from '../../permissions/permission-groups';
 
 /**

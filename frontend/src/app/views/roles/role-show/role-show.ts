@@ -3,25 +3,26 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { Router, RouterLink } from '@angular/router';
 import { filter, switchMap } from 'rxjs';
 
-import { toApiError } from '../../../core/api/api-error';
+import { toApiError } from '../../../core/http/api-error';
 import { CurrentUserService } from '../../../core/auth/current-user.service';
 import { liveQuery } from '../../../shared/data/live-query';
 import { ConfirmService } from '../../../shared/ui/confirm-dialog';
 import { PageHeader } from '../../../shared/ui/page-header';
 import { ToastService } from '../../../shared/ui/toast';
 import { actionLabel, groupByModule } from '../../permissions/permission-groups';
-import { Role, RolesApi } from '../roles.api';
+import { RolesService } from '../roles.service';
+import { Role } from '../roles.models';
 import { canDeleteRole, canEditRole, deleteBlockedReason, usersLabel } from '../role-rules';
 
 @Component({
-  selector: 'app-role-detail',
+  selector: 'app-role-show',
   imports: [RouterLink, DatePipe, PageHeader],
-  templateUrl: './role-detail.html',
-  styleUrl: './role-detail.css',
+  templateUrl: './role-show.html',
+  styleUrl: './role-show.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class RoleDetail {
-  private readonly api = inject(RolesApi);
+export class RoleShow {
+  private readonly api = inject(RolesService);
   private readonly router = inject(Router);
   private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);

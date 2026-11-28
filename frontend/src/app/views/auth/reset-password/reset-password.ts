@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angu
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
-import { toApiError } from '../../../core/api/api-error';
+import { toApiError } from '../../../core/http/api-error';
 import { AccountService } from '../../../core/auth/account.service';
 import { AuthLayout } from '../../../layout/auth-layout/auth-layout';
 import { PASSWORD_POLICY_MESSAGE, applyServerErrors, matchFields, passwordPolicy } from '../../../shared/forms/validators';

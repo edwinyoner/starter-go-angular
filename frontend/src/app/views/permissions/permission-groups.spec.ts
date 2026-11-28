@@ -1,5 +1,5 @@
 import { actionLabel, groupByModule, matches } from './permission-groups';
-import { Permission } from './permissions.api';
+import { Permission } from './permissions.models';
 
 const p = (id: number, name: string, description: string | null = null): Permission => ({
   id,
