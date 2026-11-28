@@ -1,0 +1,53 @@
+package app_test
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/edwinyoner/starter-go-angular/backend/internal/app"
+)
+
+// TestRateLimits arma una segunda aplicación sobre la misma base, con límites
+// bajos, para comprobar el rechazo sin afectar al resto de las pruebas.
+func TestRateLimits(t *testing.T) {
+	skipShort(t)
+	cfg := baseCfg
+	cfg.Limits.LoginPerMinute = 2
+	cfg.Limits.EmailPer15Minutes = 2
+	a, err := app.Build(context.Background(), cfg, pool, mailbox, quiet)
+	require.NoError(t, err)
+	srv := httptest.NewServer(a.Router)
+	defer srv.Close()
+
+	post := func(path, body string, headers ...string) *http.Response {
+		req, _ := http.NewRequest("POST", srv.URL+"/api/v1"+path, strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		for i := 0; i < len(headers); i += 2 {
+			req.Header.Set(headers[i], headers[i+1])
+		}
+		res, err := http.DefaultClient.Do(req)
+		require.NoError(t, err)
+		res.Body.Close()
+		return res
+	}
+
+	wrong := `{"email":"limite@test.local","password":"Mala@Clave123"}`
+	assert.Equal(t, 401, post("/auth/login", wrong).StatusCode)
+	assert.Equal(t, 401, post("/auth/login", wrong).StatusCode)
+	res := post("/auth/login", wrong, "X-Forwarded-For", "203.0.113.9")
+	assert.Equal(t, 429, res.StatusCode, "falsear X-Forwarded-For no da un cupo nuevo")
+	assert.NotEmpty(t, res.Header.Get("Retry-After"))
+
+	forgot := `{"email":"limite@test.local"}`
+	assert.Equal(t, 200, post("/auth/forgot-password", forgot).StatusCode)
+	assert.Equal(t, 200, post("/auth/forgot-password", forgot).StatusCode)
+	assert.Equal(t, 429, post("/auth/forgot-password", forgot).StatusCode)
+	// Cada ruta tiene su propio cupo.
+	assert.Equal(t, 200, post("/auth/resend-verification", forgot).StatusCode)
+}

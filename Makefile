@@ -3,7 +3,7 @@
 
 BACKEND := backend
 
-.PHONY: help up down logs run build migrate-up migrate-down migrate-version migrate-new sqlc test vet fmt tidy
+.PHONY: help up down logs run build migrate-up migrate-down migrate-version migrate-new sqlc test test-unit vet fmt tidy
 
 help: ## Muestra esta ayuda
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-18s %s\n", $$1, $$2}'
@@ -39,8 +39,11 @@ migrate-new: ## Crea una migración nueva: make migrate-new name=create_users
 sqlc: ## Genera el código Go de las consultas SQL
 	cd $(BACKEND) && go tool sqlc generate
 
-test: ## Ejecuta las pruebas
+test: ## Ejecuta todas las pruebas (las de integración necesitan Docker)
 	cd $(BACKEND) && go test ./...
+
+test-unit: ## Ejecuta solo las pruebas unitarias (rápidas, sin Docker)
+	cd $(BACKEND) && go test -short ./...
 
 vet: ## Análisis estático
 	cd $(BACKEND) && go vet ./...

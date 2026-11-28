@@ -1,0 +1,143 @@
+// Package app arma la aplicación completa: crea las dependencias, conecta los
+// módulos y devuelve el router listo para servir.
+//
+// Por qué vive aquí y no en main.go: las pruebas de integración necesitan la
+// MISMA aplicación que corre en producción (mismas rutas, middleware y
+// reglas). Si el cableado estuviera solo en main.go, las pruebas tendrían que
+// copiarlo y, con el tiempo, probarían algo distinto de lo que se despliega.
+package app
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/edwinyoner/starter-go-angular/backend/internal/account"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/auth"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/notify"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/permissions"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/config"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/jwt"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/mail"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/password"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/ratelimit"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/server"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/storage"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/roles"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/seed"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/users"
+)
+
+// App es la aplicación armada.
+type App struct {
+	Router *gin.Engine
+	Mailer *mail.Dispatcher // Wait() al apagar: termina los correos en curso
+
+	auth    *auth.Service
+	account *account.Service
+}
+
+// NewSender elige el envío de correo según la configuración: SMTP (Mailpit en
+// local) o "log" para trabajar sin servidor de correo.
+func NewSender(cfg config.MailConfig, log *slog.Logger) (mail.Sender, error) {
+	if cfg.Driver != "smtp" {
+		return mail.NewLog(log), nil
+	}
+	return mail.NewSMTP(mail.SMTPConfig{
+		Host: cfg.SMTPHost, Port: cfg.SMTPPort,
+		Username: cfg.SMTPUsername, Password: cfg.SMTPPassword,
+		TLS: cfg.SMTPTLS, FromAddr: cfg.From, FromName: cfg.FromName,
+	})
+}
+
+// Build crea todo sobre una base ya migrada. sender se recibe como parámetro
+// para que las pruebas usen uno falso que guarda los correos en memoria.
+func Build(ctx context.Context, cfg config.Config, db *pgxpool.Pool, sender mail.Sender, log *slog.Logger) (*App, error) {
+	// Dependencias compartidas.
+	hasher, err := password.NewHasher(cfg.Auth.BcryptCost)
+	if err != nil {
+		return nil, err
+	}
+	tokens := jwt.NewManager(cfg.Auth.JWTSecret, cfg.Auth.JWTIssuer, cfg.Auth.AccessTTL)
+	files, err := storage.NewLocal(cfg.Storage.Dir, cfg.Storage.PublicBaseURL)
+	if err != nil {
+		return nil, err
+	}
+	// pictureURL convierte la foto guardada (clave) en su URL pública. Una URL
+	// externa antigua se devuelve tal cual.
+	pictureURL := func(key *string) *string {
+		if key == nil || *key == "" {
+			return nil
+		}
+		if !storage.IsKey(*key) {
+			return key
+		}
+		u := files.URL(*key)
+		return &u
+	}
+
+	mailer := mail.NewDispatcher(sender, log)
+	notifier := notify.New(mail.Brand{AppName: cfg.App.Name, Color: cfg.Mail.BrandColor, LogoURL: cfg.Mail.LogoURL}, mailer)
+
+	// Límites por IP de las rutas públicas.
+	loginLimit := ratelimit.New(cfg.Limits.LoginPerMinute, time.Minute).Middleware()
+	emailLimit := ratelimit.New(cfg.Limits.EmailPer15Minutes, 15*time.Minute).Middleware()
+
+	// Datos base (permisos, rol ADMIN, usuario ADMIN inicial). Va antes de abrir
+	// el servidor: si falla, la API no arranca a medias.
+	createdAdminID, err := seed.Run(ctx, db, cfg.Seed, hasher, log)
+	if err != nil {
+		return nil, fmt.Errorf("seeder: %w", err)
+	}
+
+	// Módulo auth. Su Handler también expone Authenticate(), el middleware que
+	// protege las rutas privadas de los demás módulos.
+	authSvc := auth.NewService(auth.NewPostgresRepository(db), tokens, hasher, auth.Config{
+		RefreshTTL:         cfg.Auth.RefreshTTL,
+		RefreshRememberTTL: cfg.Auth.RefreshRememberTTL,
+	}, log)
+	authHandler := auth.NewHandler(authSvc, pictureURL, loginLimit)
+
+	// Módulo account: verificación de correo y recuperación de contraseña.
+	accountSvc := account.NewService(account.NewPostgresRepository(db), notifier, authSvc, hasher, account.Config{
+		FrontendURL:     cfg.App.FrontendURL,
+		VerificationTTL: cfg.Account.VerificationTTL,
+		ResetTTL:        cfg.Account.ResetTTL,
+	}, log)
+	accountHandler := account.NewHandler(accountSvc, emailLimit)
+
+	// El ADMIN inicial nace sin verificar (como en auth-service): recibe su
+	// enlace al crearse. Si el correo no llega, puede pedir otro desde el
+	// login ("reenviar verificación").
+	if createdAdminID != 0 {
+		if err := accountSvc.SendVerification(ctx, createdAdminID, nil); err != nil {
+			log.Error("no se pudo emitir la verificación del ADMIN inicial", "error", err)
+		}
+	}
+
+	authn := authHandler.Authenticate()
+	permissionsHandler := permissions.NewHandler(permissions.NewPostgresRepository(db), authn)
+	rolesHandler := roles.NewHandler(roles.NewService(roles.NewPostgresRepository(db)), authn)
+	// users recibe authSvc como "Sessions" y accountSvc como "Verifier": así
+	// cierra sesiones y emite enlaces sin depender de cómo lo hacen.
+	usersHandler := users.NewHandler(users.NewService(users.Deps{
+		Repo: users.NewPostgresRepository(db), Hasher: hasher, Sessions: authSvc,
+		Files: files, Mailer: notifier, Verifier: accountSvc, Log: log,
+	}), authn, pictureURL)
+
+	router := server.NewRouter(cfg, log, db, authHandler, accountHandler, permissionsHandler, rolesHandler, usersHandler)
+	files.Mount(router) // GET /uploads/... sirve las fotos de perfil
+
+	return &App{Router: router, Mailer: mailer, auth: authSvc, account: accountSvc}, nil
+}
+
+// RunBackground inicia las tareas periódicas (limpieza de tokens vencidos).
+// Terminan cuando se cancela ctx.
+func (a *App) RunBackground(ctx context.Context) {
+	go a.auth.RunCleanup(ctx, time.Hour)
+	go a.account.RunCleanup(ctx, time.Hour)
+}
