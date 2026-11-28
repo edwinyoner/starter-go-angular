@@ -124,11 +124,39 @@ export const routes: Routes = [
         },
         'permissions.read',
       ),
-      // Mi perfil: solo pide sesión (cada uno se edita a sí mismo).
+      // Empresa: registro único, solo ver (show) y editar (edit).
+      withPermissions(
+        {
+          path: 'company',
+          title: 'Empresa',
+          loadComponent: () => import('./views/company/company-show/company-show').then((m) => m.CompanyShow),
+        },
+        'company.read',
+      ),
+      withPermissions(
+        {
+          path: 'company/edit',
+          title: 'Editar empresa',
+          loadComponent: () => import('./views/company/company-edit/company-edit').then((m) => m.CompanyEdit),
+        },
+        'company.update',
+      ),
+      // Mi perfil: solo pide sesión (cada uno se edita a sí mismo). Ver,
+      // editar y cambiar la contraseña son pantallas separadas.
       {
         path: 'profile',
         title: 'Mi perfil',
-        loadComponent: () => import('./views/profile/profile').then((m) => m.Profile),
+        loadComponent: () => import('./views/profile/profile-show/profile-show').then((m) => m.ProfileShow),
+      },
+      {
+        path: 'profile/edit',
+        title: 'Editar mi perfil',
+        loadComponent: () => import('./views/profile/profile-edit/profile-edit').then((m) => m.ProfileEdit),
+      },
+      {
+        path: 'profile/password',
+        title: 'Cambiar contraseña',
+        loadComponent: () => import('./views/profile/profile-password/profile-password').then((m) => m.ProfilePassword),
       },
       {
         path: 'forbidden',

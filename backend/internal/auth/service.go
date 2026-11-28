@@ -126,7 +126,7 @@ func (s *Service) Login(ctx context.Context, in LoginInput) (Session, error) {
 
 // resolveLoginRole: el rol con el que se entra es obligatorio y debe estar
 // asignado y activo. Antes, sin rol se usaba el primero asignado (como
-// auth-service); Edwin pidió que siempre se elija explícitamente, para que
+// auth-service); se decidió que siempre se elija explícitamente, para que
 // nadie entre con permisos que no escogió.
 func (s *Service) resolveLoginRole(ctx context.Context, userID int64, selected string) (Role, error) {
 	if strings.TrimSpace(selected) == "" {

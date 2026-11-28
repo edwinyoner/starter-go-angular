@@ -128,19 +128,20 @@
                 <a *appHasPermission="'users.update'" class="btn btn-sm btn-icon btn-edit" [routerLink]="['/users', u.id, 'edit']" aria-label="Editar" title="Editar">
                   <i class="fa-solid fa-pen" aria-hidden="true"></i>
                 </a>
-                @if (u.id !== myId()) {
-                  <button
-                    *appHasPermission="'users.delete'"
-                    type="button"
-                    class="btn btn-sm btn-icon btn-delete"
-                    (click)="remove(u)"
-                    [disabled]="busyId() === u.id"
-                    aria-label="Eliminar"
-                    title="Eliminar"
-                  >
-                    <i class="fa-solid fa-trash" aria-hidden="true"></i>
-                  </button>
-                }
+                <!-- En el propio registro el botón se ve, pero deshabilitado y
+                     con el motivo (como los roles con usuarios): la fila
+                     mantiene los mismos botones que las demás. -->
+                <button
+                  *appHasPermission="'users.delete'"
+                  type="button"
+                  class="btn btn-sm btn-icon btn-delete"
+                  (click)="remove(u)"
+                  [disabled]="busyId() === u.id || u.id === myId()"
+                  aria-label="Eliminar"
+                  [title]="u.id === myId() ? SELF_DELETE : 'Eliminar'"
+                >
+                  <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                </button>
               }
             </td>
           </tr>

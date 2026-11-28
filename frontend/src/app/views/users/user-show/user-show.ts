@@ -11,6 +11,7 @@ import { ConfirmService } from '../../../shared/ui/confirm-dialog';
 import { PageHeader } from '../../../shared/ui/page-header';
 import { Avatar } from '../../../shared/ui/avatar';
 import { ToastService } from '../../../shared/ui/toast';
+import { SELF_DELETE } from '../users-rules';
 import { UsersService } from '../users.service';
 import { User } from '../users.models';
 import { CredentialsDialog } from './credentials-dialog';
@@ -42,7 +43,9 @@ export class UserShow {
   // Lo que se puede hacer depende del permiso y de las reglas de protección:
   // nadie se elimina ni se reenvía credenciales a sí mismo.
   protected readonly canEdit = computed(() => this.currentUser.has('users.update'));
-  protected readonly canDelete = computed(() => this.currentUser.has('users.delete') && !this.isSelf());
+  /** Con permiso se muestra siempre; si es uno mismo, deshabilitado (la API también lo rechaza). */
+  protected readonly canDelete = computed(() => this.currentUser.has('users.delete'));
+  protected readonly SELF_DELETE = SELF_DELETE;
   protected readonly canSendCredentials = computed(() => this.canEdit() && !this.isSelf());
 
   protected sendCredentials(u: User): void {

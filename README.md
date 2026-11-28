@@ -34,9 +34,10 @@ módulos de negocio.
 - Una sola empresa por instalación (la base no admite una segunda): razón social, nombre comercial, RUC validado con el dígito verificador de SUNAT, eslogan, ubicación (país, departamento, provincia, distrito y domicilio fiscal), contacto, logo y zona horaria.
 - El nombre comercial, el eslogan y el logo se usan solos en el login, el menú y los correos; las iniciales se calculan del nombre.
 - `GET /company/public` entrega solo la marca (sin sesión, para el login); los demás datos piden `company.read` y editarlos `company.update`.
+- En el panel: Configuración > Empresa (ver y editar, con las mismas validaciones que la API) y subida del logo. Al guardar, el login, el menú y el título de la pestaña cambian sin recargar.
 
 **Panel**
-- Dashboard, usuarios, roles, matriz de permisos y mi perfil.
+- Dashboard, usuarios, roles, matriz de permisos, empresa y mi perfil.
 - Menú, botones y rutas filtrados por permiso, y recalculados en vivo: la sesión se sincroniza cada 10 s y al volver a la pestaña.
 - Listas y detalles que se refrescan solos cada 5 s, con los filtros guardados en la URL.
 - Menú lateral minimizable, modo claro, oscuro o del sistema, y diseño adaptable a celular.
@@ -140,7 +141,9 @@ Frontend (dentro de `frontend/`): `npm start`, `npm run build`, `npm test`.
    go build ./...
    ```
 3. **Marca del panel:**
-   - `frontend/src/app/core/config/brand.ts`: nombre, iniciales, texto y titular.
+   - El nombre, el eslogan y el logo salen de la empresa (punto 4), no del código.
+   - `frontend/src/app/core/config/brand.ts`: marca de respaldo (si la API no responde al arrancar) y quién desarrolla el sistema ("Desarrollado por ...", visible en el pie solo si la empresa es otra).
+   - `frontend/package.json` (`version`): versión que muestra el pie de página.
    - `frontend/src/styles/tokens.css`: colores del bloque "Marca", y su versión en modo oscuro.
    - `frontend/src/index.html`: título inicial de la pestaña.
 4. **Empresa:** `COMPANY_LEGAL_NAME`, `COMPANY_TRADE_NAME` y `COMPANY_TAX_ID` en `.env` para el primer arranque; luego todo se edita en el panel, incluido el logo, que también usan los correos.
@@ -185,7 +188,7 @@ Ejemplo con `productos`:
 4. **Matriz de permisos:** agregar nombre e ícono del módulo en `src/app/views/permissions/permission-groups.ts`. Si se omite, igual aparece, con un nombre genérico.
 
 Convenciones del panel:
-- **Botones según la acción:** verde para crear, guardar y restaurar; rojo para eliminar; naranja para editar; azul claro para ver.
+- **Botones según la acción:** verde para crear, guardar y restaurar; rojo para eliminar; ámbar (`#FFB703`) para editar; azul claro para ver. Los colores son los mismos en ambos temas; solo cambian el texto y el ícono: blancos en claro, oscuros en oscuro. El botón principal (azul marino) siempre lleva texto blanco.
 - **Colores:** siempre mediante variables de `tokens.css`, nunca fijos, para que el modo oscuro funcione.
 
 ## Pruebas

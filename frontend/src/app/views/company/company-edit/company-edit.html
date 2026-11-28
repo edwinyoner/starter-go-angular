@@ -1,0 +1,172 @@
+<app-page-header title="Editar empresa" icon="fa-solid fa-building" [subtitle]="company()?.tradeName ?? ''">
+  @if (!loading() && !loadError()) {
+    <a class="btn" routerLink="/company">Cancelar</a>
+    <!-- Fuera del <form>: form="company-form" lo une igual al formulario. -->
+    <button type="submit" form="company-form" class="btn btn-create" [disabled]="saving()">
+      @if (saving()) {
+        <span class="spinner"></span> Guardando...
+      } @else {
+        <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Guardar cambios
+      }
+    </button>
+  }
+</app-page-header>
+
+@if (loadError(); as e) {
+  <div class="alert alert-danger" role="alert">
+    <i class="fa-solid fa-circle-xmark" aria-hidden="true"></i>
+    <span class="spacer">{{ e.message }}</span>
+    <a class="btn btn-sm" routerLink="/company">Volver</a>
+  </div>
+} @else if (loading()) {
+  <p class="row text-muted" role="status"><span class="spinner"></span> Cargando...</p>
+} @else {
+  <form id="company-form" class="board" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    @if (error()) {
+      <div class="alert alert-danger board-full" role="alert"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> {{ error() }}</div>
+    }
+
+    <!-- Fila 1: marca e información general. Misma forma que la ficha (company-show):
+         etiqueta a la izquierda y el campo a la derecha. -->
+    <section class="card">
+      <div class="card-header">
+        <h2>Marca</h2>
+        @if (logo().kind !== 'none') {
+          <span class="badge badge-warning">Logo sin guardar</span>
+        }
+      </div>
+      <div class="card-body brand">
+        <div class="logo-box">
+          @if (logoSrc() && !logoFailed()) {
+            <img class="logo" [src]="logoSrc()" alt="Logo" (error)="logoFailed.set(true)" />
+          } @else {
+            <span class="logo logo-initials" aria-hidden="true">{{ company()?.initials }}</span>
+          }
+          <!-- Solo íconos (el título y aria-label dicen la acción): dos botones
+               iguales que juntos miden lo mismo que el logo. -->
+          <div class="logo-actions">
+            <label class="btn btn-sm" [class.disabled]="saving()" [title]="(logoSrc() ? 'Cambiar' : 'Subir') + ' logo: JPG, PNG o WebP de hasta 2 MB'">
+              <i class="fa-solid fa-upload icon-upload" aria-hidden="true"></i>
+              <span class="sr-only">{{ logoSrc() ? 'Cambiar logo' : 'Subir logo' }}</span>
+              <input type="file" class="sr-only" [accept]="acceptLogo" [disabled]="saving()" (change)="pickLogo($event)" />
+            </label>
+            @if (logo().kind !== 'none') {
+              <button type="button" class="btn btn-sm" (click)="undoLogo()" title="Volver al logo guardado" aria-label="Volver al logo guardado">
+                <i class="fa-solid fa-rotate-left icon-undo" aria-hidden="true"></i>
+              </button>
+            } @else if (logoSrc()) {
+              <button type="button" class="btn btn-sm" (click)="removeLogo()" title="Quitar el logo" aria-label="Quitar el logo">
+                <i class="fa-solid fa-trash icon-delete" aria-hidden="true"></i>
+              </button>
+            }
+          </div>
+        </div>
+        <div class="rows">
+          <label class="label" for="tradeName">Nombre comercial <span class="required">*</span></label>
+          <div class="cell">
+            <input id="tradeName" class="input" formControlName="tradeName" maxlength="100" [class.is-invalid]="invalid('tradeName')" />
+            @if (invalid('tradeName')) {
+              <span class="field-error">{{ message('tradeName') }}</span>
+            }
+          </div>
+          <label class="label" for="tagline">Eslogan</label>
+          <div class="cell">
+            <input id="tagline" class="input" formControlName="tagline" maxlength="150" placeholder="Panel administrativo" [class.is-invalid]="invalid('tagline')" />
+            @if (invalid('tagline')) {
+              <span class="field-error">{{ message('tagline') }}</span>
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header"><h2>Información general</h2></div>
+      <div class="card-body rows">
+          <label class="label" for="legalName">Razón social <span class="required">*</span></label>
+          <div class="cell">
+            <input id="legalName" class="input" formControlName="legalName" maxlength="200" placeholder="Ej.: Mi Empresa S.A.C." [class.is-invalid]="invalid('legalName')" />
+            @if (invalid('legalName')) {
+              <span class="field-error">{{ message('legalName') }}</span>
+            }
+          </div>
+          <label class="label" for="taxId">RUC <span class="required">*</span></label>
+          <div class="cell">
+            <input id="taxId" class="input" formControlName="taxId" inputmode="numeric" maxlength="11" placeholder="20123456789" [class.is-invalid]="invalid('taxId')" />
+            @if (invalid('taxId')) {
+              <span class="field-error">{{ message('taxId') }}</span>
+            }
+          </div>
+          <label class="label" for="website">Sitio web</label>
+          <div class="cell">
+            <input id="website" class="input" formControlName="website" type="url" maxlength="255" placeholder="https://empresa.pe" [class.is-invalid]="invalid('website')" />
+            @if (invalid('website')) {
+              <span class="field-error">{{ message('website') }}</span>
+            }
+          </div>
+      </div>
+    </section>
+
+    <!-- Fila 2: ubicación y contacto -->
+    <section class="card">
+      <div class="card-header"><h2>Ubicación</h2></div>
+      <div class="card-body rows">
+          <label class="label" for="country">País <span class="required">*</span></label>
+          <div class="cell">
+            <input id="country" class="input" formControlName="country" maxlength="100" [class.is-invalid]="invalid('country')" />
+            @if (invalid('country')) {
+              <span class="field-error">{{ message('country') }}</span>
+            }
+          </div>
+          <label class="label" for="department">Departamento</label>
+          <div class="cell">
+            <input id="department" class="input" formControlName="department" maxlength="100" placeholder="Lima" [class.is-invalid]="invalid('department')" />
+            @if (invalid('department')) {
+              <span class="field-error">{{ message('department') }}</span>
+            }
+          </div>
+          <label class="label" for="province">Provincia</label>
+          <div class="cell">
+            <input id="province" class="input" formControlName="province" maxlength="100" [class.is-invalid]="invalid('province')" />
+            @if (invalid('province')) {
+              <span class="field-error">{{ message('province') }}</span>
+            }
+          </div>
+          <label class="label" for="district">Distrito</label>
+          <div class="cell">
+            <input id="district" class="input" formControlName="district" maxlength="100" [class.is-invalid]="invalid('district')" />
+            @if (invalid('district')) {
+              <span class="field-error">{{ message('district') }}</span>
+            }
+          </div>
+          <label class="label" for="fiscalAddress">Dirección fiscal</label>
+          <div class="cell">
+            <input id="fiscalAddress" class="input" formControlName="fiscalAddress" maxlength="255" placeholder="Av. Arequipa 123, Of. 4" [class.is-invalid]="invalid('fiscalAddress')" />
+            @if (invalid('fiscalAddress')) {
+              <span class="field-error">{{ message('fiscalAddress') }}</span>
+            }
+          </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header"><h2>Contacto</h2></div>
+      <div class="card-body rows">
+          <label class="label" for="email">Correo</label>
+          <div class="cell">
+            <input id="email" class="input" formControlName="email" type="email" maxlength="255" placeholder="contacto@empresa.pe" [class.is-invalid]="invalid('email')" />
+            @if (invalid('email')) {
+              <span class="field-error">{{ message('email') }}</span>
+            }
+          </div>
+          <label class="label" for="phone">Teléfono</label>
+          <div class="cell">
+            <input id="phone" class="input" formControlName="phone" type="tel" maxlength="20" placeholder="(01) 612-3456" [class.is-invalid]="invalid('phone')" />
+            @if (invalid('phone')) {
+              <span class="field-error">{{ message('phone') }}</span>
+            }
+          </div>
+      </div>
+    </section>
+  </form>
+}

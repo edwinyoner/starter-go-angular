@@ -30,6 +30,23 @@
   margin-top: var(--space-2);
 }
 
+.facts {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+  gap: var(--space-3) var(--space-5);
+  margin: 0;
+}
+.facts dt {
+  color: var(--text-muted);
+}
+.facts dd {
+  margin: 0;
+  word-break: break-word;
+}
+.note {
+  font-size: var(--text-xs);
+}
+
 .modules {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
@@ -58,3 +75,11 @@
   color: var(--success);
   margin-right: var(--space-1);
 }
+
+/* Destino de "Mis permisos" del menú de usuario. El
+   espacio para la barra superior lo deja el router (ViewportScroller en
+   app.config.ts); esto cubre el salto nativo del navegador al recargar. */
+.anchor {
+  scroll-margin-top: calc(var(--header-height) + var(--space-4));
+}
+

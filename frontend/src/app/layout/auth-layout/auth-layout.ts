@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, linkedSignal } from '@angular/core';
 
-import { BRAND } from '../../core/config/brand';
+import { APP_VERSION } from '../../core/config/app-version';
+import { BrandService } from '../../core/config/brand.service';
 
 /**
  * Marco de las pantallas sin sesión (login, recuperar contraseña, verificar
@@ -11,11 +12,16 @@ import { BRAND } from '../../core/config/brand';
   template: `
     <main class="auth">
       <div class="auth-card card">
+        @let b = brand.brand();
         <div class="auth-brand">
-          <span class="auth-initials" aria-hidden="true">{{ brand.initials }}</span>
+          @if (b.logoUrl && !logoFailed()) {
+            <img class="auth-logo" [src]="b.logoUrl" alt="" (error)="logoFailed.set(true)" />
+          } @else {
+            <span class="auth-initials" aria-hidden="true">{{ b.initials }}</span>
+          }
           <div>
-            <div class="auth-name">{{ brand.name }}</div>
-            <div class="auth-tagline">{{ brand.tagline }}</div>
+            <div class="auth-name">{{ b.name }}</div>
+            <div class="auth-tagline">{{ b.tagline }}</div>
           </div>
         </div>
         <div class="card-body">
@@ -29,7 +35,7 @@ import { BRAND } from '../../core/config/brand';
           <ng-content />
         </div>
       </div>
-      <p class="auth-footer">&copy; {{ year }} {{ brand.owner }}</p>
+      <p class="auth-footer">&copy; {{ year }} {{ brand.brand().name }} &middot; v{{ version }}</p>
     </main>
   `,
   styles: `
@@ -54,8 +60,10 @@ import { BRAND } from '../../core/config/brand';
       justify-content: center; /* marca centrada, igual que el título */
       gap: var(--space-3);
       padding: var(--space-4) var(--space-5);
-      background: var(--brand-band-bg);
-      color: var(--brand-band-text);
+      /* Sin franja de color (decisión del proyecto): mismo fondo que la tarjeta y
+         una línea fina que la separa del formulario. */
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
     }
     .auth-initials {
       display: inline-flex;
@@ -64,8 +72,15 @@ import { BRAND } from '../../core/config/brand';
       width: 40px;
       height: 40px;
       border-radius: var(--radius);
-      background: var(--brand-700);
+      background: var(--primary);
+      color: var(--text-inverse);
       font-weight: 700;
+    }
+    .auth-logo {
+      width: 40px;
+      height: 40px;
+      object-fit: contain;
+      border-radius: var(--radius);
     }
     .auth-name {
       font-weight: 700;
@@ -74,7 +89,7 @@ import { BRAND } from '../../core/config/brand';
     }
     .auth-tagline {
       font-size: var(--text-xs);
-      color: var(--brand-band-muted);
+      color: var(--text-muted);
     }
     .auth-head {
       text-align: center;
@@ -94,6 +109,9 @@ import { BRAND } from '../../core/config/brand';
 export class AuthLayout {
   readonly title = input.required<string>();
   readonly subtitle = input('');
-  protected readonly brand = BRAND;
+  protected readonly brand = inject(BrandService);
+  /** Si el logo no carga se muestran las iniciales. */
+  protected readonly logoFailed = linkedSignal({ source: () => this.brand.brand().logoUrl, computation: () => false });
   protected readonly year = new Date().getFullYear();
+  protected readonly version = APP_VERSION;
 }

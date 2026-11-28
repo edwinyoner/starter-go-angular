@@ -8,8 +8,8 @@ export const PICTURE_MAX_BYTES = 2 * 1024 * 1024;
 
 /** Revisa tipo y tamaño antes de subir: ahorra subir 2 MB para recibir un 400. */
 export function checkPicture(file: File): string | null {
-  if (!PICTURE_TYPES.includes(file.type)) return 'La foto debe ser JPG, PNG o WebP.';
-  if (file.size > PICTURE_MAX_BYTES) return 'La foto no puede superar 2 MB.';
+  if (!PICTURE_TYPES.includes(file.type)) return 'La imagen debe ser JPG, PNG o WebP.';
+  if (file.size > PICTURE_MAX_BYTES) return 'La imagen no puede superar 2 MB.';
   return null;
 }
 

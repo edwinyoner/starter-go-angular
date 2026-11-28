@@ -31,6 +31,10 @@ export const NAV: NavSection[] = [
     ],
   },
   {
+    title: 'Configuración',
+    items: [{ label: 'Empresa', icon: 'fa-solid fa-building', route: '/company', permissions: ['company.read'] }],
+  },
+  {
     title: 'Mi cuenta',
     items: [{ label: 'Mi perfil', icon: 'fa-solid fa-id-badge', route: '/profile' }],
   },

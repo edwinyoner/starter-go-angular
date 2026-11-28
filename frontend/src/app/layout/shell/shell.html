@@ -9,8 +9,17 @@
     <main class="content" id="contenido">
       <router-outlet />
     </main>
+    <!-- Izquierda: derechos de la empresa. Derecha: quién lo desarrolló (solo
+         si es otra empresa) y la versión del sistema. -->
     <footer class="footer">
-      <span>{{ brand.name }} &copy; {{ year }} {{ brand.owner }}</span>
+      <span>&copy; {{ year }} {{ brand.brand().name }}<span class="rights"> &middot; Todos los derechos reservados.</span></span>
+      <span class="footer-meta">
+        @if (brand.credit(); as credit) {
+          <span>Desarrollado por {{ credit }}</span>
+          <span aria-hidden="true">&middot;</span>
+        }
+        <span title="Versión del sistema">v{{ version }}</span>
+      </span>
     </footer>
   </div>
 </div>

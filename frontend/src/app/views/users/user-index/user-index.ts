@@ -14,6 +14,7 @@ import { ConfirmService } from '../../../shared/ui/confirm-dialog';
 import { PageHeader } from '../../../shared/ui/page-header';
 import { Pagination } from '../../../shared/ui/pagination';
 import { ToastService } from '../../../shared/ui/toast';
+import { SELF_DELETE } from '../users-rules';
 import { UsersService } from '../users.service';
 import { User, UserQuery, UserSortBy } from '../users.models';
 
@@ -44,6 +45,7 @@ export class UserIndex {
   protected readonly search = signal(this.query().search);
   protected readonly busyId = signal<number | null>(null);
   protected readonly myId = computed(() => this.currentUser.user()?.id);
+  protected readonly SELF_DELETE = SELF_DELETE;
   protected readonly canSeeTrash = computed(() => this.currentUser.has('users.restore'));
 
   constructor() {

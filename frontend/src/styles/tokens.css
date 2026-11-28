@@ -21,10 +21,21 @@
   --action-create-hover: #146c43;
   --action-delete: #dc3545; /* rojo: eliminar */
   --action-delete-hover: #b02a37;
-  --action-edit: #e8710a; /* naranja: editar */
-  --action-edit-hover: #c25e05;
-  --action-view: #0aa2c0; /* azul claro: ver */
-  --action-view-hover: #08849c;
+  --action-edit: #ffb703; /* ámbar: editar (antes naranja #e8710a) */
+  --action-edit-hover: #e6a400;
+  --action-view: #0a809c; /* azul claro: ver (más hondo que #0aa2c0 para que el blanco se lea) */
+  --action-view-hover: #086a82;
+  /* Botón primario (Ingresar, etc.): azul marino de la marca en ambos temas.
+     Su texto queda SIEMPRE blanco: un texto oscuro sobre azul marino no se
+     leería (2:1). */
+  --action-primary: var(--brand-700);
+  --action-primary-hover: var(--brand-900);
+  --action-primary-text: #ffffff;
+
+  /* Decisión del proyecto: los colores de acción son LOS MISMOS en ambos temas;
+     solo cambia el contenido (texto e ícono): blanco en claro, oscuro en
+     oscuro (abajo). Ojo: blanco sobre el ámbar #FFB703 tiene poco contraste
+     (1,9:1); se prefirió así por uniformidad. */
   --action-contrast: #ffffff;
 
   /* --- Estados --- */
@@ -60,22 +71,22 @@
   --shadow-md: 0 4px 12px rgb(16 24 40 / 10%);
   --shadow-lg: 0 12px 32px rgb(16 24 40 / 18%);
 
-  /* --- Franja de marca (cabecera de la tarjeta del login): igual en ambos temas --- */
-  --brand-band-bg: var(--brand-900);
-  --brand-band-text: #ffffff;
-  --brand-band-muted: #9fb3c8;
-
   /* --- Menú lateral: sigue al tema (claro aquí, oscuro abajo) ---
      Se apoya en las superficies: como :root y [data-theme] están en el mismo
      <html>, al cambiar --surface o --text también cambia el menú. */
   --sidebar-bg: var(--surface);
   --sidebar-bg-hover: var(--surface-hover);
-  --sidebar-active: var(--primary-soft);
-  --sidebar-active-text: var(--primary-text);
-  --sidebar-accent: var(--primary-text); /* barra de la opción activa */
-  --sidebar-text: var(--text-muted);
+  /* Opción activa con fondo azul más marcado que --primary-soft. */
+  --sidebar-active: color-mix(in srgb, var(--brand-500) 16%, var(--surface));
+  --sidebar-active-text: var(--brand-900);
+  --sidebar-accent: var(--brand-500); /* barra de la opción activa */
+  /* Texto de las opciones más oscuro que --text-muted: se lee mejor. */
+  --sidebar-text: #34404d;
   --sidebar-text-strong: var(--text);
-  --sidebar-title: #8a95a3;
+  /* Íconos y títulos de sección en el color de texto principal (negro en
+     claro): decisión del proyecto, en lugar del azul de la marca. */
+  --sidebar-icon: var(--text);
+  --sidebar-title: var(--text);
   --sidebar-border: var(--border);
   --sidebar-width: 260px;
   --sidebar-width-collapsed: 72px;
@@ -102,6 +113,8 @@
   --radius-lg: 12px;
   --radius-full: 999px;
   --header-height: 60px;
+  /* Alto del pie del panel y del pie del menú lateral: deben coincidir. */
+  --footer-height: 52px;
   --transition: 150ms ease;
 
   color-scheme: light;
@@ -118,7 +131,7 @@
   --info: #5cc8e6;
   --info-soft: rgb(92 200 230 / 15%);
 
-  /* Fondo pedido por Edwin (#1b1c1f): grises neutros, sin tinte azul. */
+  /* Fondo del modo oscuro (#1b1c1f): grises neutros, sin tinte azul. */
   --bg: #1b1c1f;
   --surface: #232428;
   --surface-2: #2a2b30;
@@ -137,7 +150,16 @@
   --shadow-md: 0 4px 12px rgb(0 0 0 / 45%);
   --shadow-lg: 0 12px 32px rgb(0 0 0 / 55%);
 
-  --sidebar-title: #7b7e86;
+  /* Menú en oscuro: texto claro y acentos en azul claro de la marca. */
+  --sidebar-active: rgb(47 93 140 / 42%);
+  --sidebar-active-text: #e3edf8;
+  --sidebar-accent: var(--brand-300);
+  --sidebar-text: #c8cad0;
+  --sidebar-icon: var(--text);
+  --sidebar-title: var(--text);
+
+  /* Botones de color en oscuro: mismos colores, texto e ícono oscuros. */
+  --action-contrast: #16171a;
 
   color-scheme: dark;
 }

@@ -1,0 +1,71 @@
+<app-page-header title="Mi perfil" icon="fa-solid fa-id-badge" subtitle="Tus datos, tu rol y lo que puedes hacer en el sistema.">
+  <a class="btn" routerLink="/profile/password"><i class="fa-solid fa-key" aria-hidden="true"></i> Cambiar contraseña</a>
+  <a class="btn btn-edit" routerLink="/profile/edit"><i class="fa-solid fa-pen" aria-hidden="true"></i> Editar</a>
+</app-page-header>
+
+@if (user(); as u) {
+  <div class="profile">
+    <!-- Columna izquierda: foto y resumen -->
+    <section class="card card-body summary">
+      <app-avatar [src]="u.profilePicture" [name]="u.fullName" size="lg" />
+      <h2 class="name">{{ u.fullName }}</h2>
+      <span class="text-muted email">{{ u.email }}</span>
+      <div class="row badges">
+        <span class="badge badge-primary"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> {{ activeRole() }}</span>
+        @if (u.emailVerified) {
+          <span class="badge badge-info"><i class="fa-solid fa-envelope-circle-check" aria-hidden="true"></i> Correo verificado</span>
+        }
+      </div>
+    </section>
+
+    <div class="stack">
+      <section class="card">
+        <div class="card-header"><h2>Datos personales</h2></div>
+        <dl class="card-body facts">
+          <dt>Nombres</dt>
+          <dd>{{ u.firstName }}</dd>
+          <dt>Apellidos</dt>
+          <dd>{{ u.lastName }}</dd>
+          <dt>Correo</dt>
+          <dd>{{ u.email }} <span class="text-muted note">(solo lo cambia un administrador)</span></dd>
+          <dt>Celular</dt>
+          <dd>{{ u.phoneNumber ?? 'Sin registrar' }}</dd>
+        </dl>
+      </section>
+
+      <!-- Destino de "Mis permisos" del menú de usuario (/profile#permissions) -->
+      <section id="permissions" class="card anchor">
+        <div class="card-header"><h2>Roles y permisos</h2></div>
+        <div class="card-body stack">
+          <div class="row">
+            @for (r of u.roles; track r.id) {
+              <span class="badge" [class.badge-primary]="r.name === activeRole()" [title]="r.description ?? ''">
+                {{ r.name }}
+                @if (r.name === activeRole()) {
+                  (activo)
+                }
+              </span>
+            }
+          </div>
+          @if (u.roles.length > 1) {
+            <span class="field-hint">Para usar otro rol, cierra sesión y elígelo al ingresar.</span>
+          }
+          <div class="modules">
+            @for (g of permissionGroups(); track g.module) {
+              <div class="module">
+                <h3><i [class]="g.icon" aria-hidden="true"></i> {{ g.label }}</h3>
+                <ul>
+                  @for (p of g.permissions; track p.name) {
+                    <li><i class="fa-solid fa-check" aria-hidden="true"></i> {{ label(p) }}</li>
+                  }
+                </ul>
+              </div>
+            } @empty {
+              <span class="text-muted">Tu rol activo no tiene permisos.</span>
+            }
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+}

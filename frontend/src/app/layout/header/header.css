@@ -81,3 +81,30 @@
 .user-card-head .badge {
   margin-top: var(--space-2);
 }
+
+/* Opciones del menú de usuario: título de sección e ícono de ancho fijo. */
+.menu-section {
+  padding: var(--space-3) var(--space-3) var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.menu-icon {
+  width: 18px;
+  text-align: center;
+}
+
+/* Cerrar sesión: botón rojo centrado (mismo rojo en ambos temas; el texto
+   sigue la regla de los botones: blanco en claro, oscuro en oscuro). */
+.logout-row {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-2) var(--space-3) var(--space-1);
+}
+.logout {
+  min-width: 70%;
+  justify-content: center;
+}
+

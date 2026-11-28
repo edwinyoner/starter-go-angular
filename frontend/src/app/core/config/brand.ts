@@ -1,6 +1,8 @@
 /**
- * Marca del panel. Cada proyecto de cliente cambia estos valores (y los
- * colores en src/styles/tokens.css); ningún componente tiene el nombre fijo.
+ * Marca de RESPALDO del panel. La marca real (nombre comercial, eslogan,
+ * iniciales y logo) viene de la tabla company por GET /company/public y la
+ * mantiene BrandService. Estos valores solo se ven si la API no responde al
+ * arrancar, para que el login nunca quede sin nombre.
  */
 export const BRAND = {
   /** Nombre visible en el menú, el login y el título de la pestaña. */
@@ -9,6 +11,9 @@ export const BRAND = {
   initials: 'ST',
   /** Texto bajo el nombre. */
   tagline: 'Panel administrativo',
-  /** Titular de los derechos en el pie de página. */
+  /**
+   * Quien desarrolla el sistema. El pie muestra "Desarrollado por ..." solo
+   * si la empresa (cliente) es otra; los derechos son siempre de la empresa.
+   */
   owner: 'Winner Systems',
 } as const;

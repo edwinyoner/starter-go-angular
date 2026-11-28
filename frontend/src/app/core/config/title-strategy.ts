@@ -1,19 +1,32 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, effect, inject, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterStateSnapshot, TitleStrategy } from '@angular/router';
 
-import { BRAND } from './brand';
+import { BrandService } from './brand.service';
 
 /**
- * Título de la pestaña: "Usuarios | Starter". Cada ruta declara solo su
- * parte ("title: 'Usuarios'") y la marca se agrega aquí, en un solo lugar.
+ * Título de la pestaña: "Usuarios | Mi Empresa". Cada ruta declara solo su
+ * parte ("title: 'Usuarios'") y el nombre comercial se agrega aquí.
+ *
+ * Es un effect sobre la página actual y la marca: si alguien cambia el nombre
+ * comercial en Configuración > Empresa, la pestaña se actualiza sin navegar.
  */
 @Injectable({ providedIn: 'root' })
 export class BrandTitleStrategy extends TitleStrategy {
   private readonly title = inject(Title);
+  private readonly brand = inject(BrandService).brand;
+  private readonly page = signal<string | undefined>(undefined);
+
+  constructor() {
+    super();
+    effect(() => {
+      const page = this.page();
+      const name = this.brand().name;
+      this.title.setTitle(page ? `${page} | ${name}` : name);
+    });
+  }
 
   override updateTitle(snapshot: RouterStateSnapshot): void {
-    const page = this.buildTitle(snapshot);
-    this.title.setTitle(page ? `${page} | ${BRAND.name}` : BRAND.name);
+    this.page.set(this.buildTitle(snapshot));
   }
 }

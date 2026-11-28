@@ -1,0 +1,82 @@
+<app-page-header title="Editar mi perfil" icon="fa-solid fa-user-pen" subtitle="Tus datos personales y tu foto.">
+  <a class="btn" routerLink="/profile">Cancelar</a>
+  <!-- Fuera del <form>: form="profile-form" lo une igual al formulario. -->
+  <button type="submit" form="profile-form" class="btn btn-create" [disabled]="saving()">
+    @if (saving()) {
+      <span class="spinner"></span> Guardando...
+    } @else {
+      <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Guardar cambios
+    }
+  </button>
+</app-page-header>
+
+@if (user(); as u) {
+  <form id="profile-form" class="board" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    @if (error()) {
+      <div class="alert alert-danger board-full" role="alert"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> {{ error() }}</div>
+    }
+
+    <!-- Foto: se guarda junto con los datos -->
+    <section class="card">
+      <div class="card-header">
+        <h2>Foto</h2>
+        @if (picture().kind !== 'none') {
+          <span class="badge badge-warning">Sin guardar</span>
+        }
+      </div>
+      <div class="card-body photo">
+        <app-avatar [src]="pictureSrc()" [name]="u.fullName" size="lg" />
+        <!-- Solo íconos (title y aria-label dicen la acción): botones iguales al ancho de la foto. -->
+        <div class="photo-actions">
+          <label class="btn btn-sm" [class.disabled]="saving()" [title]="(pictureSrc() ? 'Cambiar' : 'Subir') + ' foto: JPG, PNG o WebP de hasta 2 MB'">
+            <i class="fa-solid fa-upload icon-upload" aria-hidden="true"></i>
+            <span class="sr-only">{{ pictureSrc() ? 'Cambiar foto' : 'Subir foto' }}</span>
+            <input type="file" class="sr-only" [accept]="acceptPicture" [disabled]="saving()" (change)="pickPicture($event)" />
+          </label>
+          @if (picture().kind !== 'none') {
+            <button type="button" class="btn btn-sm" (click)="undoPicture()" title="Volver a la foto guardada" aria-label="Volver a la foto guardada">
+              <i class="fa-solid fa-rotate-left icon-undo" aria-hidden="true"></i>
+            </button>
+          } @else if (pictureSrc()) {
+            <button type="button" class="btn btn-sm" (click)="removePicture()" title="Quitar la foto" aria-label="Quitar la foto">
+              <i class="fa-solid fa-trash icon-delete" aria-hidden="true"></i>
+            </button>
+          }
+        </div>
+        <span class="field-hint">JPG, PNG o WebP de hasta 2 MB.</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header"><h2>Datos personales</h2></div>
+      <div class="card-body rows">
+        <label class="label" for="firstName">Nombres <span class="required">*</span></label>
+        <div class="cell">
+          <input id="firstName" class="input" formControlName="firstName" maxlength="100" autocomplete="given-name" [class.is-invalid]="invalid('firstName')" />
+          @if (invalid('firstName')) {
+            <span class="field-error">{{ form.controls.firstName.errors?.['server'] ?? 'Entre 2 y 100 caracteres.' }}</span>
+          }
+        </div>
+        <label class="label" for="lastName">Apellidos <span class="required">*</span></label>
+        <div class="cell">
+          <input id="lastName" class="input" formControlName="lastName" maxlength="100" autocomplete="family-name" [class.is-invalid]="invalid('lastName')" />
+          @if (invalid('lastName')) {
+            <span class="field-error">{{ form.controls.lastName.errors?.['server'] ?? 'Entre 2 y 100 caracteres.' }}</span>
+          }
+        </div>
+        <label class="label" for="email">Correo</label>
+        <div class="cell">
+          <input id="email" class="input" [value]="u.email" disabled />
+          <span class="field-hint">Solo un administrador puede cambiarlo.</span>
+        </div>
+        <label class="label" for="phoneNumber">Celular</label>
+        <div class="cell">
+          <input id="phoneNumber" class="input" inputmode="numeric" maxlength="9" formControlName="phoneNumber" placeholder="987654321" autocomplete="tel-national" [class.is-invalid]="invalid('phoneNumber')" />
+          @if (invalid('phoneNumber')) {
+            <span class="field-error">{{ form.controls.phoneNumber.errors?.['server'] ?? '9 dígitos que empiecen por 9.' }}</span>
+          }
+        </div>
+      </div>
+    </section>
+  </form>
+}

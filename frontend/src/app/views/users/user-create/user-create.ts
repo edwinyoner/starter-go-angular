@@ -21,7 +21,7 @@ const EMAIL_CODES = new Set(['EMAIL_TAKEN', 'EMAIL_IN_TRASH']);
  *
  * El usuario nace inactivo y sin verificar: después, desde su ficha, se le
  * envían las credenciales y el enlace de verificación que activa la cuenta.
- * La edición vive aparte, en user-edit (decisión de Edwin: una pantalla por
+ * La edición vive aparte, en user-edit (decisión del proyecto: una pantalla por
  * acción del CRUD).
  */
 @Component({

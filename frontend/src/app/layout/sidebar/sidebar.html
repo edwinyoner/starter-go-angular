@@ -1,11 +1,14 @@
 <aside class="sidebar" [class.collapsed]="collapsed()" aria-label="Menú principal">
-  <!-- Marca: nombre completo, o las iniciales con el menú minimizado -->
-  <a class="brand" routerLink="/dashboard" (click)="navigate.emit()" [title]="brand.name">
-    @if (collapsed()) {
-      <span class="brand-initials">{{ brand.initials }}</span>
-    } @else {
-      <span class="brand-name">{{ brand.name }}</span>
-      <span class="brand-tagline">{{ brand.tagline }}</span>
+  <!-- Marca de la empresa: logo (si hay) y nombre, sin eslogan; minimizado, solo el logo o las iniciales -->
+  @let b = brand();
+  <a class="brand" routerLink="/dashboard" (click)="navigate.emit()" [title]="b.name">
+    @if (b.logoUrl && !logoFailed()) {
+      <img class="brand-logo" [src]="b.logoUrl" alt="" (error)="logoFailed.set(true)" />
+    } @else if (collapsed()) {
+      <span class="brand-initials">{{ b.initials }}</span>
+    }
+    @if (!collapsed()) {
+      <span class="brand-name">{{ b.name }}</span>
     }
   </a>
 
@@ -45,35 +48,38 @@
     }
   </nav>
 
-  <button
-    type="button"
-    class="collapse-toggle"
-    (click)="toggle.emit()"
-    [attr.aria-label]="collapsed() ? 'Expandir menú' : 'Minimizar menú'"
-    [title]="collapsed() ? 'Expandir menú' : 'Minimizar menú'"
-  >
-    <!--
-      Solo ícono (el nombre lo dan aria-label y title). Íconos panel-left-open y
-      panel-left-close de Lucide (licencia ISC), en SVG para no sumar otra
-      librería; stroke="currentColor" toma el color del botón y del tema.
-    -->
-    <svg
-      class="toggle-icon"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      aria-hidden="true"
+  <!-- Pie del menú: mismo alto y línea divisoria que el pie del panel. -->
+  <div class="sidebar-footer">
+    <button
+      type="button"
+      class="collapse-toggle"
+      (click)="toggle.emit()"
+      [attr.aria-label]="collapsed() ? 'Expandir menú' : 'Minimizar menú'"
+      [title]="collapsed() ? 'Expandir menú' : 'Minimizar menú'"
     >
-      <rect width="18" height="18" x="3" y="3" rx="2" />
-      <path d="M9 3v18" />
-      @if (collapsed()) {
-        <path d="m14 9 3 3-3 3" />
-      } @else {
-        <path d="m16 15-3-3 3-3" />
-      }
-    </svg>
-  </button>
+      <!--
+        Solo ícono (el nombre lo dan aria-label y title). Íconos panel-left-open y
+        panel-left-close de Lucide (licencia ISC), en SVG para no sumar otra
+        librería; stroke="currentColor" toma el color del botón y del tema.
+      -->
+      <svg
+        class="toggle-icon"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <rect width="18" height="18" x="3" y="3" rx="2" />
+        <path d="M9 3v18" />
+        @if (collapsed()) {
+          <path d="m14 9 3 3-3 3" />
+        } @else {
+          <path d="m16 15-3-3 3-3" />
+        }
+      </svg>
+    </button>
+  </div>
 </aside>

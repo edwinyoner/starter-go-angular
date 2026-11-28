@@ -1,0 +1,139 @@
+/* Tablero 2 x 2, igual que company-show: las dos tarjetas de cada fila se
+   estiran a la misma altura (align-items: stretch de grid). */
+.board {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.board-full {
+  grid-column: 1 / -1;
+}
+/* Una columna solo en pantallas realmente angostas: antes (1100 px) una
+   ventana de laptop ya apilaba las tarjetas y la vista quedaba muy larga. */
+@media (max-width: 960px) {
+  .board {
+    grid-template-columns: 1fr;
+  }
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Filas "etiqueta | campo", como la lista de datos de la ficha: el mismo
+   ancho de etiqueta en todas las tarjetas deja los campos alineados. */
+.rows {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+  gap: var(--space-3) var(--space-4);
+  align-content: start;
+  align-items: start;
+}
+.rows > .label {
+  /* Centrada con la caja del campo (no con su mensaje de error). */
+  padding-top: 0.45rem;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+.rows .input {
+  height: 36px;
+}
+.cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* Marca: logo a la izquierda, nombre y eslogan a la derecha. */
+.brand {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+.brand .rows {
+  /* Junto al logo no hay ancho para dos columnas: etiqueta encima del campo. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+}
+.brand .rows > .label {
+  padding-top: 0;
+}
+.brand .rows > .cell {
+  margin-bottom: var(--space-2);
+}
+.logo-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+.logo-actions {
+  /* Ancho del logo, repartido en columnas iguales. Si hay un solo botón
+     (aún no hay logo), ocupa todo el ancho. */
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--space-2);
+  width: 104px;
+}
+.logo-actions .btn {
+  justify-content: center;
+  padding-inline: 0;
+}
+/* Íconos con color por acción: subir en verde (guardar/crear), deshacer en
+   azul claro y el tacho en rojo (eliminar). El color va en el ícono: el del
+   botón no le llega. */
+.icon-upload {
+  color: var(--success);
+}
+.icon-undo {
+  color: var(--info);
+}
+.icon-delete {
+  color: var(--danger);
+}
+
+/* Logo cuadrado y sin recortar (un logo no es una foto de perfil). */
+.logo {
+  width: 104px;
+  height: 104px;
+  object-fit: contain;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.logo-initials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  color: var(--primary-text);
+}
+
+label.btn:focus-within {
+  box-shadow: var(--focus-ring);
+}
+label.disabled {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+@media (max-width: 640px) {
+  .rows,
+  .brand .rows {
+    grid-template-columns: 1fr;
+    gap: var(--space-1) 0;
+  }
+  .rows > .label {
+    padding-top: var(--space-2);
+  }
+  .brand {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+}

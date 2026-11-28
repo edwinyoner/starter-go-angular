@@ -17,7 +17,10 @@
       <a class="btn btn-edit" [routerLink]="['/users', u.id, 'edit']"><i class="fa-solid fa-pen" aria-hidden="true"></i> Editar</a>
     }
     @if (canDelete()) {
-      <button type="button" class="btn btn-delete" (click)="remove(u)"><i class="fa-solid fa-trash" aria-hidden="true"></i> Eliminar</button>
+      <!-- Uno mismo: visible pero deshabilitado, con el motivo al pasar el mouse. -->
+      <button type="button" class="btn btn-delete" (click)="remove(u)" [disabled]="isSelf()" [title]="isSelf() ? SELF_DELETE : 'Eliminar'">
+        <i class="fa-solid fa-trash" aria-hidden="true"></i> Eliminar
+      </button>
     }
   </app-page-header>
 
@@ -34,7 +37,7 @@
       <div class="photo">
         <app-avatar [src]="u.profilePicture" [name]="u.fullName" size="lg" />
         @if (isSelf()) {
-          <a class="btn btn-sm" routerLink="/profile"><i class="fa-solid fa-camera" aria-hidden="true"></i> Cambiar mi foto</a>
+          <a class="btn btn-sm" routerLink="/profile/edit"><i class="fa-solid fa-camera" aria-hidden="true"></i> Cambiar mi foto</a>
         }
       </div>
       <div class="row badges">

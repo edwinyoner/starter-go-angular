@@ -1,0 +1,75 @@
+/* Mismo tablero 2 x 2 que company-edit: las tarjetas de cada fila se estiran
+   a la misma altura y la vista cabe sin scroll. */
+.board {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.board-full {
+  grid-column: 1 / -1;
+}
+@media (max-width: 960px) {
+  .board {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Marca: logo a la izquierda, datos a la derecha. */
+.brand {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+/* Logo cuadrado y sin recortar (un logo no es una foto de perfil). */
+.logo {
+  width: 104px;
+  height: 104px;
+  object-fit: contain;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.logo-initials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  color: var(--primary-text);
+}
+
+.facts {
+  display: grid;
+  /* Mismo ancho de etiqueta en todas las tarjetas: los valores quedan alineados. */
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+  gap: var(--space-3) var(--space-5);
+  align-content: start;
+  margin: 0;
+}
+.facts dt {
+  color: var(--text-muted);
+}
+.facts dd {
+  margin: 0;
+  word-break: break-word;
+}
+
+@media (max-width: 640px) {
+  .brand {
+    grid-template-columns: 1fr;
+  }
+  .facts {
+    grid-template-columns: 1fr;
+    gap: var(--space-1);
+  }
+  .facts dd {
+    margin-bottom: var(--space-2);
+  }
+}
+
+/* Junto al logo hay menos ancho: etiquetas más angostas. */
+.brand .facts {
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+}

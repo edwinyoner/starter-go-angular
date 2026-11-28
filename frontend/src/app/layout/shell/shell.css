@@ -28,11 +28,26 @@
 }
 
 .footer {
-  padding: var(--space-4) var(--space-5);
+  /* Alto fijo compartido con el pie del menú lateral (--footer-height):
+     así sus líneas divisorias quedan a la misma altura. */
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  box-sizing: border-box;
+  height: var(--footer-height);
+  flex-shrink: 0;
+  padding: 0 var(--space-5);
   font-size: var(--text-xs);
   color: var(--text-muted);
   border-top: 1px solid var(--border);
   background: var(--surface);
+}
+
+.footer-meta {
+  display: flex;
+  gap: var(--space-2);
+  white-space: nowrap;
 }
 
 .backdrop {
@@ -40,6 +55,13 @@
 }
 
 /* Celular y tablet: el menú se abre encima del contenido. */
+/* Celular: el pie conserva su alto; se omite la frase larga de derechos. */
+@media (max-width: 640px) {
+  .rights {
+    display: none;
+  }
+}
+
 @media (max-width: 991px) {
   .sidebar-slot {
     position: fixed;

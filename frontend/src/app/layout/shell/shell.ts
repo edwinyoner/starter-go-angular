@@ -3,7 +3,8 @@ import { RouterOutlet } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { SessionSync } from '../../core/auth/session-sync.service';
-import { BRAND } from '../../core/config/brand';
+import { APP_VERSION } from '../../core/config/app-version';
+import { BrandService } from '../../core/config/brand.service';
 import { Toasts } from '../../shared/ui/toast';
 import { Header } from '../header/header';
 import { Sidebar } from '../sidebar/sidebar';
@@ -30,8 +31,9 @@ const COLLAPSED_KEY = 'sidebar-collapsed';
 })
 export class Shell {
   private readonly auth = inject(AuthService);
-  protected readonly brand = BRAND;
+  protected readonly brand = inject(BrandService);
   protected readonly year = new Date().getFullYear();
+  protected readonly version = APP_VERSION;
   protected readonly collapsed = signal(localStorage.getItem(COLLAPSED_KEY) === 'true');
   protected readonly mobileOpen = signal(false);
 

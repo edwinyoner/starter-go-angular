@@ -46,13 +46,25 @@
             <i class="fa-solid fa-shield-halved" aria-hidden="true"></i> {{ activeRole() }}
           </span>
         </div>
-        <div class="menu-divider"></div>
+        <!-- Mi cuenta: opciones sin descripción (decisión del proyecto). -->
+        <div class="menu-section" role="presentation">Mi cuenta</div>
         <a class="menu-item" cdkMenuItem routerLink="/profile">
-          <i class="fa-solid fa-id-badge" aria-hidden="true"></i> Mi perfil
+          <i class="fa-solid fa-id-badge menu-icon" aria-hidden="true"></i> Mi perfil
         </a>
-        <button type="button" class="menu-item danger" cdkMenuItem (cdkMenuItemTriggered)="logout.emit()">
-          <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Cerrar sesión
-        </button>
+        <a class="menu-item" cdkMenuItem routerLink="/profile/password">
+          <i class="fa-solid fa-key menu-icon" aria-hidden="true"></i> Cambiar contraseña
+        </a>
+        <a class="menu-item" cdkMenuItem routerLink="/profile" fragment="permissions">
+          <i class="fa-solid fa-shield-halved menu-icon" aria-hidden="true"></i> Mis roles y permisos
+        </a>
+        <div class="menu-divider"></div>
+        <!-- Botón rojo (acción de salida) centrado en la tarjeta. Sigue siendo
+             un cdkMenuItem: se alcanza con las flechas del teclado. -->
+        <div class="logout-row">
+          <button type="button" class="btn btn-delete logout" cdkMenuItem (cdkMenuItemTriggered)="logout.emit()">
+            <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Cerrar sesión
+          </button>
+        </div>
       </div>
     </ng-template>
   }

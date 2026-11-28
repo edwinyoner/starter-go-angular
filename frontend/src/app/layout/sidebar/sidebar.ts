@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 
 import { environment } from '../../../environments/environment';
-import { BRAND } from '../../core/config/brand';
+import { BrandService } from '../../core/config/brand.service';
 import { CurrentUserService } from '../../core/auth/current-user.service';
 import { Avatar } from '../../shared/ui/avatar';
 import { DEV_NAV, NAV, NavSection } from '../nav';
@@ -22,7 +22,9 @@ export class Sidebar {
   readonly navigate = output<void>();
   readonly toggle = output<void>();
 
-  protected readonly brand = BRAND;
+  protected readonly brand = inject(BrandService).brand;
+  /** Si el logo no carga se vuelve a las iniciales; se reinicia al cambiar de logo. */
+  protected readonly logoFailed = linkedSignal({ source: () => this.brand().logoUrl, computation: () => false });
   protected readonly user = this.currentUser.user;
   protected readonly fullName = this.currentUser.fullName;
   protected readonly activeRole = this.currentUser.activeRole;

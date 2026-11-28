@@ -1,0 +1,89 @@
+@if (company.error(); as e) {
+  <app-page-header title="Empresa" icon="fa-solid fa-building" />
+  <div class="alert alert-danger" role="alert">
+    <i class="fa-solid fa-circle-xmark" aria-hidden="true"></i>
+    <span class="spacer">{{ e.message }}</span>
+  </div>
+} @else if (company.data(); as c) {
+  <app-page-header title="Empresa" icon="fa-solid fa-building" subtitle="Datos de la empresa que usa el sistema: login, menú y correos.">
+    @if (canEdit()) {
+      <a class="btn btn-edit" routerLink="/company/edit"><i class="fa-solid fa-pen" aria-hidden="true"></i> Editar</a>
+    }
+  </app-page-header>
+
+  <div class="board">
+    @if (!c.taxId) {
+      <div class="alert alert-warning board-full">
+        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+        <span>Falta el RUC. Complétalo en <strong>Editar</strong> junto con los demás datos de la empresa.</span>
+      </div>
+    }
+
+    <!-- Fila 1: marca e información general -->
+    <section class="card">
+      <div class="card-header"><h2>Marca</h2></div>
+      <div class="card-body brand">
+        @if (c.logoUrl && !logoFailed()) {
+          <img class="logo" [src]="c.logoUrl" [alt]="'Logo de ' + c.tradeName" (error)="logoFailed.set(true)" />
+        } @else {
+          <span class="logo logo-initials" role="img" [attr.aria-label]="c.tradeName">{{ c.initials }}</span>
+        }
+        <dl class="facts">
+          <dt>Nombre comercial</dt>
+          <dd>{{ c.tradeName }}</dd>
+          <dt>Eslogan</dt>
+          <dd>{{ c.tagline ?? 'Sin registrar' }}</dd>
+        </dl>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header"><h2>Información general</h2></div>
+      <dl class="card-body facts">
+        <dt>Razón social</dt>
+        <dd>{{ c.legalName }}</dd>
+        <dt>RUC</dt>
+        <dd>{{ c.taxId ?? 'Sin registrar' }}</dd>
+        <dt>Sitio web</dt>
+        <dd>
+          @if (c.website) {
+            <a [href]="c.website" target="_blank" rel="noopener noreferrer">{{ c.website }}</a>
+          } @else {
+            Sin registrar
+          }
+        </dd>
+        <dt>Última modificación</dt>
+        <dd>{{ c.updatedAt | date: 'medium' }}</dd>
+      </dl>
+    </section>
+
+    <!-- Fila 2: ubicación y contacto -->
+    <section class="card">
+      <div class="card-header"><h2>Ubicación</h2></div>
+      <dl class="card-body facts">
+        <dt>País</dt>
+        <dd>{{ c.country }}</dd>
+        <dt>Departamento</dt>
+        <dd>{{ c.department ?? 'Sin registrar' }}</dd>
+        <dt>Provincia</dt>
+        <dd>{{ c.province ?? 'Sin registrar' }}</dd>
+        <dt>Distrito</dt>
+        <dd>{{ c.district ?? 'Sin registrar' }}</dd>
+        <dt>Dirección fiscal</dt>
+        <dd>{{ c.fiscalAddress ?? 'Sin registrar' }}</dd>
+      </dl>
+    </section>
+
+    <section class="card">
+      <div class="card-header"><h2>Contacto</h2></div>
+      <dl class="card-body facts">
+        <dt>Correo</dt>
+        <dd>{{ c.email ?? 'Sin registrar' }}</dd>
+        <dt>Teléfono</dt>
+        <dd>{{ c.phone ?? 'Sin registrar' }}</dd>
+      </dl>
+    </section>
+  </div>
+} @else {
+  <p class="row text-muted" role="status"><span class="spinner"></span> Cargando...</p>
+}

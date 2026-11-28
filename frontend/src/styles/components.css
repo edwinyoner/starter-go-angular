@@ -43,9 +43,9 @@
 
 /* Un color por acción: el usuario reconoce qué hace el botón antes de leerlo. */
 .btn-primary {
-  --btn-bg: var(--primary);
-  --btn-bg-hover: var(--primary-hover);
-  --btn-text: var(--text-inverse);
+  --btn-bg: var(--action-primary);
+  --btn-bg-hover: var(--action-primary-hover);
+  --btn-text: var(--action-primary-text);
   --btn-border: transparent;
 }
 .btn-create {

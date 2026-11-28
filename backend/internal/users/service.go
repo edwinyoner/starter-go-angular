@@ -470,7 +470,7 @@ func (s *Service) UpdateProfile(ctx context.Context, actor Actor, in ProfileInpu
 
 // SetPicture sube o reemplaza la foto de perfil de QUIEN HACE LA PETICIÓN.
 //
-// Regla (decisión de Edwin): la foto de perfil solo la sube, cambia o quita su
+// Regla (decisión del proyecto): la foto de perfil solo la sube, cambia o quita su
 // dueño. Por eso no se recibe un id de destino: el destino es siempre el
 // actor, y ninguna ruta puede cambiar la foto de otro usuario.
 //
