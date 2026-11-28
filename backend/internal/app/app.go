@@ -19,6 +19,7 @@ import (
 
 	"github.com/edwinyoner/starter-go-angular/backend/internal/account"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/auth"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/company"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/notify"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/permissions"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/authz"
@@ -83,7 +84,11 @@ func Build(ctx context.Context, cfg config.Config, db *pgxpool.Pool, sender mail
 	}
 
 	mailer := mail.NewDispatcher(sender, log)
-	notifier := notify.New(mail.Brand{AppName: cfg.App.Name, Color: cfg.Mail.BrandColor, LogoURL: cfg.Mail.LogoURL}, mailer)
+	// Los correos toman el nombre y el logo de la empresa (módulo company); el
+	// color y el respaldo salen del entorno.
+	envBrand := mail.Brand{AppName: cfg.App.Name, Color: cfg.Mail.BrandColor, LogoURL: cfg.Mail.LogoURL}
+	companySvc := company.NewService(company.NewPostgresRepository(db), files, envBrand, log)
+	notifier := notify.New(companySvc, mailer)
 
 	// Límites por IP de las rutas públicas.
 	loginLimit := ratelimit.New(cfg.Limits.LoginPerMinute, time.Minute).Middleware()
@@ -134,8 +139,10 @@ func Build(ctx context.Context, cfg config.Config, db *pgxpool.Pool, sender mail
 		Files: files, Mailer: notifier, Verifier: accountSvc, Log: log,
 	}), authn, pictureURL)
 
-	router := server.NewRouter(cfg, log, db, authHandler, accountHandler, permissionsHandler, rolesHandler, usersHandler)
-	files.Mount(router) // GET /uploads/... sirve las fotos de perfil
+	companyHandler := company.NewHandler(companySvc, authn)
+
+	router := server.NewRouter(cfg, log, db, authHandler, accountHandler, permissionsHandler, rolesHandler, usersHandler, companyHandler)
+	files.Mount(router) // GET /uploads/... sirve las fotos de perfil y el logo
 
 	return &App{Router: router, Mailer: mailer, auth: authSvc, account: accountSvc}, nil
 }

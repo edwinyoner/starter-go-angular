@@ -25,6 +25,27 @@ type AccountToken struct {
 	UserAgent *string
 }
 
+type Company struct {
+	ID            int16
+	LegalName     string
+	TradeName     string
+	TaxID         *string
+	Tagline       *string
+	Country       string
+	Department    *string
+	Province      *string
+	District      *string
+	FiscalAddress *string
+	Email         *string
+	Phone         *string
+	Website       *string
+	Logo          *string
+	Timezone      string
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+	UpdatedBy     *int64
+}
+
 type Permission struct {
 	ID          int64
 	Name        string

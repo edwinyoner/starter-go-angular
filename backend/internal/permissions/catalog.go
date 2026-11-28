@@ -33,6 +33,9 @@ const (
 	RolesRestore = "roles.restore"
 
 	PermissionsRead = "permissions.read"
+
+	CompanyRead   = "company.read"
+	CompanyUpdate = "company.update"
 )
 
 // Catalog lista todos los permisos en el orden en que se muestran.
@@ -50,4 +53,8 @@ var Catalog = []Definition{
 	{RolesRestore, "Ver roles eliminados y restaurarlos"},
 
 	{PermissionsRead, "Ver información de permisos"},
+
+	// Empresa: una sola, no se crea ni se elimina (sin create, delete ni restore).
+	{CompanyRead, "Ver los datos de la empresa"},
+	{CompanyUpdate, "Actualizar los datos y el logo de la empresa"},
 }

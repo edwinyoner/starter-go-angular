@@ -25,6 +25,11 @@ type Querier interface {
 	// Limpieza periódica: borra tokens vencidos o revocados hace más de un día.
 	DeleteStaleRefreshTokens(ctx context.Context) (int64, error)
 	DeleteUserRoles(ctx context.Context, userID int64) error
+	// Consultas del módulo company (internal/company). La tabla tiene una sola
+	// fila (id = 1), por eso ninguna consulta recibe id.
+	// Solo en el primer arranque: si la fila ya existe, no se toca (los datos
+	// editados desde el panel nunca se sobrescriben con los del entorno).
+	EnsureCompany(ctx context.Context, arg EnsureCompanyParams) error
 	EnsureSystemRole(ctx context.Context, arg EnsureSystemRoleParams) (int64, error)
 	// Solo usuarios vigentes: a uno en la papelera no se le envía nada.
 	FindAccountUserByEmail(ctx context.Context, email string) (FindAccountUserByEmailRow, error)
@@ -44,6 +49,7 @@ type Querier interface {
 	GetAccountUserForUpdate(ctx context.Context, id int64) (GetAccountUserForUpdateRow, error)
 	GetAssignedActiveRole(ctx context.Context, arg GetAssignedActiveRoleParams) (GetAssignedActiveRoleRow, error)
 	GetAssignedActiveRoleByName(ctx context.Context, arg GetAssignedActiveRoleByNameParams) (GetAssignedActiveRoleByNameRow, error)
+	GetCompany(ctx context.Context) (Company, error)
 	// Consultas del módulo auth. sqlc genera una función Go tipada por cada una.
 	// Convención: el comentario "-- name: X :one|:many|:exec" define el nombre y
 	// cuántas filas devuelve.
@@ -97,6 +103,10 @@ type Querier interface {
 	// Verificar activa la cuenta SOLO si un administrador no la desactivó.
 	MarkEmailVerified(ctx context.Context, id int64) error
 	MarkRefreshTokenRotated(ctx context.Context, arg MarkRefreshTokenRotatedParams) error
+	// Cambia el logo y devuelve el ANTERIOR en una sola sentencia: la subconsulta
+	// bloquea la fila (FOR UPDATE), así dos cambios simultáneos no pierden el
+	// archivo viejo de ninguno y se puede borrar del disco después.
+	ReplaceCompanyLogo(ctx context.Context, arg ReplaceCompanyLogoParams) (*string, error)
 	RestoreRole(ctx context.Context, arg RestoreRoleParams) error
 	RestoreUser(ctx context.Context, arg RestoreUserParams) error
 	// Al emitir un enlace nuevo, los anteriores pendientes dejan de servir.
@@ -106,6 +116,8 @@ type Querier interface {
 	RevokeUserRefreshTokens(ctx context.Context, userID int64) error
 	SoftDeleteRole(ctx context.Context, arg SoftDeleteRoleParams) error
 	SoftDeleteUser(ctx context.Context, arg SoftDeleteUserParams) error
+	// Reemplaza todos los datos editables. El logo se cambia aparte.
+	UpdateCompany(ctx context.Context, arg UpdateCompanyParams) (Company, error)
 	UpdateRole(ctx context.Context, arg UpdateRoleParams) error
 	UpdateUser(ctx context.Context, arg UpdateUserParams) error
 	// password_changed_at invalida los access tokens emitidos antes (PASSWORD_CHANGED).

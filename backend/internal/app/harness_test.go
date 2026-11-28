@@ -137,7 +137,8 @@ func testConfig(dbURL, storageDir string) config.Config {
 			AccessTTL: 15 * time.Minute, RefreshTTL: time.Hour, RefreshRememberTTL: 2 * time.Hour,
 			BcryptCost: 10, // el mínimo permitido: las pruebas no necesitan lentitud
 		},
-		Seed:    config.SeedConfig{AdminEmail: adminEmail, AdminPassword: adminPassword, AdminFirstName: "Admin", AdminLastName: "Pruebas"},
+		Seed: config.SeedConfig{AdminEmail: adminEmail, AdminPassword: adminPassword, AdminFirstName: "Admin", AdminLastName: "Pruebas",
+			CompanyTradeName: "Starter Pruebas"}, // sin RUC: queda pendiente, como en un primer arranque real
 		Storage: config.StorageConfig{Dir: storageDir, PublicBaseURL: "http://api.test"},
 		Mail:    config.MailConfig{Driver: "smtp", From: "no-reply@test.local", FromName: "Starter Pruebas", BrandColor: "#0B1F3A"},
 		Account: config.AccountConfig{VerificationTTL: 24 * time.Hour, ResetTTL: time.Hour},

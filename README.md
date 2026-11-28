@@ -13,6 +13,7 @@ módulos de negocio.
 
 **Autenticación**
 - Login con JWT: token de acceso corto y refresh con rotación, detección de reuso y revocación.
+- **Recordarme:** sin marcarlo, la sesión termina al cerrar el navegador; marcado, dura `JWT_REFRESH_REMEMBER_TTL` y el login recuerda el correo y el rol.
 - Elección del **rol activo** al ingresar. Los permisos son los del rol activo y se leen en cada petición, así que un cambio se aplica sin volver a entrar.
 - Verificación de correo, recuperación de contraseña, cambio de contraseña y reenvío de credenciales por el administrador.
 - Cierre de sesión con motivo (cuenta desactivada o eliminada, contraseña o correo cambiados, rol quitado, sesión vencida). El panel muestra el mensaje que corresponde.
@@ -28,6 +29,11 @@ módulos de negocio.
   - Sin ADMIN activo solo se conceden permisos propios (anti-escalada).
 - Permisos de solo lectura, definidos en el código. Las rutas se protegen por **permiso**, nunca por nombre de rol.
 - Foto de perfil (JPG, PNG o WebP hasta 2 MB), que solo cambia o quita su dueño desde Mi perfil: se valida el contenido real del archivo, se re-codifica y se le quitan los metadatos EXIF.
+
+**Empresa**
+- Una sola empresa por instalación (la base no admite una segunda): razón social, nombre comercial, RUC validado con el dígito verificador de SUNAT, eslogan, ubicación (país, departamento, provincia, distrito y domicilio fiscal), contacto, logo y zona horaria.
+- El nombre comercial, el eslogan y el logo se usan solos en el login, el menú y los correos; las iniciales se calculan del nombre.
+- `GET /company/public` entrega solo la marca (sin sesión, para el login); los demás datos piden `company.read` y editarlos `company.update`.
 
 **Panel**
 - Dashboard, usuarios, roles, matriz de permisos y mi perfil.
@@ -137,12 +143,13 @@ Frontend (dentro de `frontend/`): `npm start`, `npm run build`, `npm test`.
    - `frontend/src/app/core/config/brand.ts`: nombre, iniciales, texto y titular.
    - `frontend/src/styles/tokens.css`: colores del bloque "Marca", y su versión en modo oscuro.
    - `frontend/src/index.html`: título inicial de la pestaña.
-4. **Marca de los correos** (en `.env`): `APP_NAME`, `MAIL_FROM`, `MAIL_FROM_NAME`, `BRAND_COLOR` y `BRAND_LOGO_URL`.
-5. **Identificadores:**
+4. **Empresa:** `COMPANY_LEGAL_NAME`, `COMPANY_TRADE_NAME` y `COMPANY_TAX_ID` en `.env` para el primer arranque; luego todo se edita en el panel, incluido el logo, que también usan los correos.
+5. **Correos** (en `.env`): `MAIL_FROM`, `MAIL_FROM_NAME` y `BRAND_COLOR`. `APP_NAME` es el nombre inicial de la empresa y del remitente; `BRAND_LOGO_URL` solo se usa mientras la empresa no tenga logo.
+6. **Identificadores:**
    - `JWT_ISSUER` en `.env`.
    - `name:` en `docker-compose.yml`, para que el contenedor no choque con otro proyecto.
    - Titular en `LICENSE`, si corresponde.
-6. **Módulos de negocio:** se agregan con el procedimiento de la sección siguiente.
+7. **Módulos de negocio:** se agregan con el procedimiento de la sección siguiente.
 
 ## Agregar un módulo de negocio
 

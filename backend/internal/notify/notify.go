@@ -21,14 +21,33 @@ import (
 // Recipient se reexporta para que los módulos no importen platform/mail.
 type Recipient = mail.Recipient
 
-type Notifier struct {
-	brand mail.Brand
-	out   *mail.Dispatcher
+// BrandSource entrega la marca vigente (nombre, color y logo). La implementa
+// el módulo company: así un cambio de nombre o de logo en el panel se refleja
+// en el siguiente correo, sin reiniciar la API.
+type BrandSource interface {
+	Brand(ctx context.Context) mail.Brand
 }
 
-func New(brand mail.Brand, out *mail.Dispatcher) *Notifier {
-	return &Notifier{brand: brand, out: out}
+// StaticBrand es una marca fija (pruebas, o proyectos sin módulo company).
+type StaticBrand mail.Brand
+
+func (b StaticBrand) Brand(context.Context) mail.Brand { return mail.Brand(b) }
+
+type Notifier struct {
+	brands BrandSource
+	out    *mail.Dispatcher
 }
+
+func New(brands BrandSource, out *mail.Dispatcher) *Notifier {
+	return &Notifier{brands: brands, out: out}
+}
+
+// brand lee la marca vigente. Los avisos en segundo plano no tienen contexto
+// de la petición, por eso se usa uno propio (BrandSource pone su límite de tiempo).
+func (n *Notifier) brand() mail.Brand { return n.brands.Brand(context.Background()) }
+
+// appName es el nombre visible en asuntos y textos.
+func (n *Notifier) appName() string { return n.brand().AppName }
 
 func greeting(to Recipient) string { return "Hola, " + to.Name + ":" }
 
@@ -45,7 +64,7 @@ func hours(d time.Duration) string {
 }
 
 func (n *Notifier) send(ctx context.Context, to Recipient, tag string, c mail.Content) error {
-	m, err := n.brand.Render(to, tag, c)
+	m, err := n.brand().Render(to, tag, c)
 	if err != nil {
 		return err
 	}
@@ -53,7 +72,7 @@ func (n *Notifier) send(ctx context.Context, to Recipient, tag string, c mail.Co
 }
 
 func (n *Notifier) async(to Recipient, tag string, c mail.Content) {
-	m, err := n.brand.Render(to, tag, c)
+	m, err := n.brand().Render(to, tag, c)
 	if err != nil {
 		return // la plantilla es fija; un error aquí es de programación y lo cubren las pruebas
 	}
@@ -65,10 +84,10 @@ func (n *Notifier) async(to Recipient, tag string, c mail.Content) {
 // Verification envía el enlace para confirmar el correo.
 func (n *Notifier) Verification(to Recipient, link string, ttl time.Duration) {
 	n.async(to, "verification", mail.Content{
-		Subject:    "Verifica tu correo - " + n.brand.AppName,
+		Subject:    "Verifica tu correo - " + n.appName(),
 		Heading:    "Verifica tu correo",
 		Greeting:   greeting(to),
-		Paragraphs: []string{"Confirma que esta dirección de correo es tuya para poder iniciar sesión en " + n.brand.AppName + "."},
+		Paragraphs: []string{"Confirma que esta dirección de correo es tuya para poder iniciar sesión en " + n.appName() + "."},
 		Action:     &mail.Action{Text: "Verificar correo", URL: link},
 		Footnotes: []string{
 			"El enlace vence en " + hours(ttl) + " y solo se puede usar una vez.",
@@ -80,7 +99,7 @@ func (n *Notifier) Verification(to Recipient, link string, ttl time.Duration) {
 // PasswordReset envía el enlace para crear una contraseña nueva.
 func (n *Notifier) PasswordReset(to Recipient, link string, ttl time.Duration) {
 	n.async(to, "password_reset", mail.Content{
-		Subject:    "Restablece tu contraseña - " + n.brand.AppName,
+		Subject:    "Restablece tu contraseña - " + n.appName(),
 		Heading:    "Restablece tu contraseña",
 		Greeting:   greeting(to),
 		Paragraphs: []string{"Recibimos una solicitud para restablecer la contraseña de tu cuenta."},
@@ -98,8 +117,8 @@ func (n *Notifier) PasswordReset(to Recipient, link string, ttl time.Duration) {
 // la contraseña y el enlace de verificación (sin verificar no puede entrar).
 func (n *Notifier) WelcomeWithCredentials(ctx context.Context, to Recipient, password string, roles []string, link string, ttl time.Duration) error {
 	return n.send(ctx, to, "welcome_credentials", mail.Content{
-		Subject:  "Bienvenido a " + n.brand.AppName + " - Tus credenciales de acceso",
-		Heading:  "Bienvenido a " + n.brand.AppName,
+		Subject:  "Bienvenido a " + n.appName() + " - Tus credenciales de acceso",
+		Heading:  "Bienvenido a " + n.appName(),
 		Greeting: greeting(to),
 		Paragraphs: []string{
 			"Se creó una cuenta para ti. Estos son tus datos de acceso:",
@@ -120,7 +139,7 @@ func (n *Notifier) WelcomeWithCredentials(ctx context.Context, to Recipient, pas
 // NewCredentials: el administrador asignó una contraseña nueva a una cuenta ya verificada.
 func (n *Notifier) NewCredentials(ctx context.Context, to Recipient, password, loginURL string) error {
 	return n.send(ctx, to, "new_credentials", mail.Content{
-		Subject:    "Tu nueva contraseña - " + n.brand.AppName,
+		Subject:    "Tu nueva contraseña - " + n.appName(),
 		Heading:    "Nueva contraseña de acceso",
 		Greeting:   greeting(to),
 		Paragraphs: []string{"Un administrador restableció tu contraseña. Tus sesiones anteriores se cerraron."},
@@ -137,7 +156,7 @@ func (n *Notifier) NewCredentials(ctx context.Context, to Recipient, password, l
 
 func (n *Notifier) EmailVerified(to Recipient, loginURL string) {
 	n.async(to, "email_verified", mail.Content{
-		Subject:    "Correo verificado - " + n.brand.AppName,
+		Subject:    "Correo verificado - " + n.appName(),
 		Heading:    "Correo verificado",
 		Greeting:   greeting(to),
 		Paragraphs: []string{"Tu correo quedó verificado. Ya puedes iniciar sesión."},
@@ -147,7 +166,7 @@ func (n *Notifier) EmailVerified(to Recipient, loginURL string) {
 
 func (n *Notifier) PasswordChanged(to Recipient, at time.Time) {
 	n.async(to, "password_changed", mail.Content{
-		Subject:  "Tu contraseña fue cambiada - " + n.brand.AppName,
+		Subject:  "Tu contraseña fue cambiada - " + n.appName(),
 		Heading:  "Contraseña cambiada",
 		Greeting: greeting(to),
 		Paragraphs: []string{
@@ -161,7 +180,7 @@ func (n *Notifier) PasswordChanged(to Recipient, at time.Time) {
 // cambió el correo, el dueño se entera. No se incluye la dirección nueva.
 func (n *Notifier) EmailChanged(oldAddress Recipient) {
 	n.async(oldAddress, "email_changed", mail.Content{
-		Subject:    "El correo de tu cuenta cambió - " + n.brand.AppName,
+		Subject:    "El correo de tu cuenta cambió - " + n.appName(),
 		Heading:    "Correo de acceso cambiado",
 		Greeting:   greeting(oldAddress),
 		Paragraphs: []string{"El correo de acceso de tu cuenta se cambió por otro. Esta dirección ya no sirve para iniciar sesión."},
@@ -171,7 +190,7 @@ func (n *Notifier) EmailChanged(oldAddress Recipient) {
 
 func (n *Notifier) AccountActivated(to Recipient, loginURL string) {
 	n.async(to, "account_activated", mail.Content{
-		Subject:    "Tu cuenta fue activada - " + n.brand.AppName,
+		Subject:    "Tu cuenta fue activada - " + n.appName(),
 		Heading:    "Cuenta activada",
 		Greeting:   greeting(to),
 		Paragraphs: []string{"Tu cuenta está activa de nuevo. Ya puedes iniciar sesión."},
@@ -181,7 +200,7 @@ func (n *Notifier) AccountActivated(to Recipient, loginURL string) {
 
 func (n *Notifier) AccountDeactivated(to Recipient) {
 	n.async(to, "account_deactivated", mail.Content{
-		Subject:    "Tu cuenta fue desactivada - " + n.brand.AppName,
+		Subject:    "Tu cuenta fue desactivada - " + n.appName(),
 		Heading:    "Cuenta desactivada",
 		Greeting:   greeting(to),
 		Paragraphs: []string{"Un administrador desactivó tu cuenta. No podrás iniciar sesión hasta que vuelva a activarse."},
@@ -191,7 +210,7 @@ func (n *Notifier) AccountDeactivated(to Recipient) {
 
 func (n *Notifier) RolesChanged(to Recipient, roles []string) {
 	n.async(to, "roles_changed", mail.Content{
-		Subject:    "Tus roles cambiaron - " + n.brand.AppName,
+		Subject:    "Tus roles cambiaron - " + n.appName(),
 		Heading:    "Roles actualizados",
 		Greeting:   greeting(to),
 		Paragraphs: []string{"Un administrador actualizó los roles de tu cuenta. Ahora tienes:"},

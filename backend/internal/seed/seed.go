@@ -1,11 +1,12 @@
 // Package seed sincroniza los datos base al arrancar: el catálogo de
-// permisos, el rol ADMIN y el usuario ADMIN inicial.
+// permisos, el rol ADMIN, el usuario ADMIN inicial y la fila de la empresa.
 //
 // Es idempotente: se ejecuta en cada arranque y solo agrega lo que falta.
 // Nunca borra permisos ni sobrescribe cuentas existentes.
 package seed
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -15,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/edwinyoner/starter-go-angular/backend/internal/company"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/permissions"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/authz"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/config"
@@ -56,7 +58,13 @@ func Run(ctx context.Context, pool *pgxpool.Pool, cfg config.SeedConfig, hasher 
 			return fmt.Errorf("concediendo permisos a ADMIN: %w", err)
 		}
 
-		// 3. Usuario ADMIN inicial.
+		// 3. Empresa: se crea una sola vez con los datos del entorno; después
+		// solo se edita desde el panel (EnsureCompany no sobrescribe).
+		if err := seedCompany(ctx, q, cfg); err != nil {
+			return err
+		}
+
+		// 4. Usuario ADMIN inicial.
 		if createdAdminID, err = seedAdminUser(ctx, q, adminRoleID, cfg, hasher, log); err != nil {
 			return err
 		}
@@ -120,4 +128,29 @@ func seedAdminUser(ctx context.Context, q *db.Queries, adminRoleID int64, cfg co
 	// Solo el id: ni la contraseña ni el correo van a los logs.
 	log.Info("usuario ADMIN inicial creado; debe verificar su correo", "user_id", userID)
 	return userID, nil
+}
+
+// seedCompany crea la fila única de la empresa si no existe. Un RUC del
+// entorno se valida igual que en el panel: mejor no arrancar que guardar uno
+// con un dígito equivocado.
+func seedCompany(ctx context.Context, q *db.Queries, cfg config.SeedConfig) error {
+	var taxID *string
+	if cfg.CompanyTaxID != "" {
+		if !company.ValidRUC(cfg.CompanyTaxID) {
+			return errors.New("COMPANY_TAX_ID no es un RUC válido (11 dígitos con dígito verificador correcto)")
+		}
+		taxID = &cfg.CompanyTaxID
+	}
+	// config.Load ya completa estos nombres con APP_NAME; el respaldo cubre
+	// configuraciones armadas a mano (pruebas) para no guardar un nombre vacío.
+	trade := cmp.Or(cfg.CompanyTradeName, "Mi empresa")
+	err := q.EnsureCompany(ctx, db.EnsureCompanyParams{
+		LegalName: cmp.Or(cfg.CompanyLegalName, trade),
+		TradeName: trade,
+		TaxID:     taxID,
+	})
+	if err != nil {
+		return fmt.Errorf("sembrando empresa: %w", err)
+	}
+	return nil
 }
