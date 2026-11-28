@@ -1,0 +1,206 @@
+package auth
+
+import (
+	"errors"
+	"net/http"
+	"strings"
+
+	"github.com/gin-gonic/gin"
+
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/authz"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/httpx"
+)
+
+// Handler expone el módulo por HTTP. Implementa server.Module.
+type Handler struct {
+	svc *Service
+}
+
+func NewHandler(svc *Service) *Handler { return &Handler{svc: svc} }
+
+// RegisterRoutes monta las rutas públicas de autenticación en /api/v1/auth.
+// Ninguna requiere access token: el login no lo tiene aún, y refresh/logout
+// se autorizan con el refresh token del cuerpo.
+func (h *Handler) RegisterRoutes(api *gin.RouterGroup) {
+	g := api.Group("/auth", noStore)
+	g.POST("/login", h.login)
+	g.GET("/login-roles", h.loginRoles)
+	g.POST("/refresh", h.refresh)
+	g.POST("/logout", h.logout)
+}
+
+// noStore evita que navegadores o proxies guarden en caché respuestas con tokens.
+func noStore(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	c.Header("Pragma", "no-cache")
+	c.Next()
+}
+
+// --- Petición y respuesta (contrato del panel Angular, igual que auth-service) ---
+
+type loginRequest struct {
+	Email        string `json:"email" binding:"required,email,max=255"`
+	Password     string `json:"password" binding:"required,max=72"`
+	SelectedRole string `json:"selectedRole" binding:"max=100"`
+	RememberMe   bool   `json:"rememberMe"`
+}
+
+type refreshRequest struct {
+	RefreshToken string `json:"refreshToken" binding:"required,max=200"`
+}
+
+type userInfo struct {
+	ID             int64   `json:"id"`
+	FirstName      string  `json:"firstName"`
+	LastName       string  `json:"lastName"`
+	FullName       string  `json:"fullName"`
+	Email          string  `json:"email"`
+	ProfilePicture *string `json:"profilePicture"`
+	Status         string  `json:"status"` // ACTIVE | INACTIVE
+}
+
+type sessionResponse struct {
+	AccessToken  string   `json:"accessToken"`
+	RefreshToken string   `json:"refreshToken"`
+	TokenType    string   `json:"tokenType"`
+	ExpiresIn    int64    `json:"expiresIn"` // segundos
+	ActiveRole   string   `json:"activeRole"`
+	User         userInfo `json:"user"`
+}
+
+type messageResponse struct {
+	Message string `json:"message"`
+}
+
+func toSessionResponse(s Session) sessionResponse {
+	status := "INACTIVE"
+	if s.Account.Active {
+		status = "ACTIVE"
+	}
+	return sessionResponse{
+		AccessToken:  s.AccessToken,
+		RefreshToken: s.RefreshToken,
+		TokenType:    "Bearer",
+		ExpiresIn:    int64(s.ExpiresIn.Seconds()),
+		ActiveRole:   s.Role.Name,
+		User: userInfo{
+			ID:             s.Account.ID,
+			FirstName:      s.Account.FirstName,
+			LastName:       s.Account.LastName,
+			FullName:       s.Account.FullName(),
+			Email:          s.Account.Email,
+			ProfilePicture: s.Account.ProfilePicture,
+			Status:         status,
+		},
+	}
+}
+
+// --- Handlers ---
+
+func (h *Handler) login(c *gin.Context) {
+	var req loginRequest
+	if !httpx.BindJSON(c, &req) {
+		return
+	}
+	s, err := h.svc.Login(c.Request.Context(), LoginInput{
+		Email:        strings.TrimSpace(req.Email),
+		Password:     req.Password,
+		SelectedRole: strings.TrimSpace(req.SelectedRole),
+		RememberMe:   req.RememberMe,
+		UserAgent:    c.Request.UserAgent(),
+		IP:           c.ClientIP(),
+	})
+	if err != nil {
+		httpx.Fail(c, toHTTPError(err))
+		return
+	}
+	c.JSON(http.StatusOK, toSessionResponse(s))
+}
+
+func (h *Handler) loginRoles(c *gin.Context) {
+	roles, err := h.svc.LoginRoles(c.Request.Context())
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, roles)
+}
+
+func (h *Handler) refresh(c *gin.Context) {
+	var req refreshRequest
+	if !httpx.BindJSON(c, &req) {
+		return
+	}
+	s, err := h.svc.Refresh(c.Request.Context(), req.RefreshToken, c.Request.UserAgent(), c.ClientIP())
+	if err != nil {
+		httpx.Fail(c, toHTTPError(err))
+		return
+	}
+	c.JSON(http.StatusOK, toSessionResponse(s))
+}
+
+func (h *Handler) logout(c *gin.Context) {
+	var req refreshRequest
+	if !httpx.BindJSON(c, &req) {
+		return
+	}
+	if err := h.svc.Logout(c.Request.Context(), req.RefreshToken); err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, messageResponse{Message: "Sesión cerrada exitosamente"})
+}
+
+// Authenticate es el middleware que protege las rutas privadas de TODOS los
+// módulos. Valida el access token, comprueba que la sesión siga vigente y deja
+// el Principal en el contexto para authz.Require.
+//
+//	private := api.Group("", authHandler.Authenticate())
+func (h *Handler) Authenticate() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		token, ok := bearerToken(c.GetHeader("Authorization"))
+		if !ok {
+			httpx.Fail(c, toHTTPError(sessionEnded(ReasonSessionExpired)))
+			return
+		}
+		p, err := h.svc.Authenticate(c.Request.Context(), token)
+		if err != nil {
+			httpx.Fail(c, toHTTPError(err))
+			return
+		}
+		authz.Set(c, p)
+		c.Next()
+	}
+}
+
+func bearerToken(header string) (string, bool) {
+	const prefix = "Bearer "
+	if len(header) <= len(prefix) || !strings.EqualFold(header[:len(prefix)], prefix) {
+		return "", false
+	}
+	return strings.TrimSpace(header[len(prefix):]), true
+}
+
+// toHTTPError traduce los errores del dominio. Aquí, y solo aquí, se decide el
+// código HTTP: el servicio no sabe nada de HTTP.
+func toHTTPError(err error) error {
+	var ended *SessionEndedError
+	switch {
+	case errors.As(err, &ended):
+		e := httpx.Unauthorized(ended.Reason.Message()).WithCode(string(ended.Reason))
+		e.Title = "Sesión finalizada"
+		return e
+	case errors.Is(err, ErrInvalidCredentials):
+		return httpx.Unauthorized("Correo o contraseña incorrectos").WithCode("INVALID_CREDENTIALS")
+	case errors.Is(err, ErrAccountDisabled):
+		return httpx.Forbidden(ReasonAccountDisabled.Message()).WithCode(string(ReasonAccountDisabled))
+	case errors.Is(err, ErrEmailNotVerified):
+		return httpx.Forbidden("Debes verificar tu correo antes de iniciar sesión. Revisa tu bandeja de entrada.").WithCode("EMAIL_NOT_VERIFIED")
+	case errors.Is(err, ErrRoleNotAssigned):
+		return httpx.Forbidden("No tienes el rol seleccionado").WithCode("ROLE_NOT_ASSIGNED")
+	case errors.Is(err, ErrNoActiveRole):
+		return httpx.Forbidden("No tienes un rol activo. Comunícate con el administrador.").WithCode("NO_ACTIVE_ROLE")
+	default:
+		return err // httpx.Fail lo convierte en 500 y lo registra
+	}
+}

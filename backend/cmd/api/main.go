@@ -14,10 +14,14 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
+	"github.com/edwinyoner/starter-go-angular/backend/internal/auth"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/config"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/database"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/jwt"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/logger"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/password"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/server"
 )
 
@@ -56,9 +60,23 @@ func run() error {
 	}
 	defer db.Close()
 
-	// Aquí se registrarán los módulos de negocio en las siguientes fases:
-	// server.NewRouter(cfg, log, db, authModule, usersModule, ...)
-	router := server.NewRouter(cfg, log, db)
+	// Dependencias compartidas.
+	hasher, err := password.NewHasher(cfg.Auth.BcryptCost)
+	if err != nil {
+		return err
+	}
+	tokens := jwt.NewManager(cfg.Auth.JWTSecret, cfg.Auth.JWTIssuer, cfg.Auth.AccessTTL)
+
+	// Módulo auth. Su Handler también expone Authenticate(), el middleware que
+	// usarán las rutas privadas de los demás módulos (fase 3).
+	authSvc := auth.NewService(auth.NewPostgresRepository(db), tokens, hasher, auth.Config{
+		RefreshTTL:         cfg.Auth.RefreshTTL,
+		RefreshRememberTTL: cfg.Auth.RefreshRememberTTL,
+	}, log)
+	authHandler := auth.NewHandler(authSvc)
+	go authSvc.RunCleanup(ctx, time.Hour)
+
+	router := server.NewRouter(cfg, log, db, authHandler)
 	srv := server.NewHTTPServer(cfg.HTTP, router)
 
 	// El servidor corre en otra goroutine para que esta pueda esperar la señal

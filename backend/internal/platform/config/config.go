@@ -30,6 +30,7 @@ type Config struct {
 	HTTP     HTTPConfig
 	Database DatabaseConfig
 	Log      LogConfig
+	Auth     AuthConfig
 }
 
 // AppConfig contiene datos generales y de marca, configurables por cliente.
@@ -53,6 +54,16 @@ type DatabaseConfig struct {
 	MaxConns         int32
 	MinConns         int32
 	MigrateOnStartup bool // aplica migraciones pendientes al arrancar la API
+}
+
+// AuthConfig controla tokens y contraseñas.
+type AuthConfig struct {
+	JWTSecret          []byte        // clave HMAC; mínimo 32 bytes
+	JWTIssuer          string        // claim "iss": identifica al emisor
+	AccessTTL          time.Duration // vida del access token (corto)
+	RefreshTTL         time.Duration // vida de la sesión sin "recordarme"
+	RefreshRememberTTL time.Duration // vida de la sesión con "recordarme"
+	BcryptCost         int
 }
 
 // LogConfig controla el nivel de logs.
@@ -106,12 +117,38 @@ func Load() (Config, error) {
 		Log: LogConfig{
 			Level: p.str("LOG_LEVEL", "info"),
 		},
+		Auth: AuthConfig{
+			JWTSecret: []byte(p.required("JWT_SECRET")),
+			JWTIssuer: p.str("JWT_ISSUER", "starter-api"),
+			// Mismos valores que auth-service: 30 min, 7 días y 30 días.
+			AccessTTL:          p.duration("JWT_ACCESS_TTL", 30*time.Minute),
+			RefreshTTL:         p.duration("JWT_REFRESH_TTL", 7*24*time.Hour),
+			RefreshRememberTTL: p.duration("JWT_REFRESH_REMEMBER_TTL", 30*24*time.Hour),
+			BcryptCost:         p.int("BCRYPT_COST", 12),
+		},
 	}
 
 	switch cfg.App.Env {
 	case EnvDevelopment, EnvProduction, EnvTest:
 	default:
 		errs = append(errs, fmt.Errorf("APP_ENV debe ser %s, %s o %s", EnvDevelopment, EnvProduction, EnvTest))
+	}
+	// Una clave HMAC corta se puede adivinar por fuerza bruta y permitiría
+	// fabricar tokens válidos. 32 bytes = 256 bits, lo que pide HS256.
+	if n := len(cfg.Auth.JWTSecret); n > 0 && n < 32 {
+		errs = append(errs, errors.New("JWT_SECRET debe tener al menos 32 caracteres (genera una con: openssl rand -base64 48)"))
+	}
+	// El valor de ejemplo de .env.example es público (está en GitHub): con él
+	// cualquiera podría firmar tokens. En producción se rechaza explícitamente.
+	if cfg.IsProduction() && strings.HasPrefix(string(cfg.Auth.JWTSecret), "reemplaza-") {
+		errs = append(errs, errors.New("JWT_SECRET usa el valor de ejemplo; genera una clave propia"))
+	}
+	if cfg.Auth.AccessTTL <= 0 || cfg.Auth.RefreshTTL <= 0 || cfg.Auth.RefreshRememberTTL <= 0 {
+		errs = append(errs, errors.New("JWT_ACCESS_TTL, JWT_REFRESH_TTL y JWT_REFRESH_REMEMBER_TTL deben ser mayores que cero"))
+	}
+	// bcrypt acepta 4..31; menos de 10 es débil y más de 14 hace el login muy lento.
+	if cfg.Auth.BcryptCost < 10 || cfg.Auth.BcryptCost > 14 {
+		errs = append(errs, errors.New("BCRYPT_COST debe estar entre 10 y 14"))
 	}
 	if cfg.Database.MinConns > cfg.Database.MaxConns {
 		errs = append(errs, errors.New("DATABASE_MIN_CONNS no puede ser mayor que DATABASE_MAX_CONNS"))

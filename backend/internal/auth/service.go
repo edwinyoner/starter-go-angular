@@ -1,0 +1,351 @@
+package auth
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"log/slog"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/authz"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/jwt"
+)
+
+// Interfaces declaradas donde se usan (idiomático en Go): el servicio solo
+// pide lo que necesita, y en las pruebas se reemplazan por dobles.
+
+// TokenManager emite y valida access tokens.
+type TokenManager interface {
+	Issue(userID int64, email string, roleID int64, roleName string) (string, error)
+	Parse(token string) (jwt.Claims, error)
+	AccessTTL() time.Duration
+}
+
+// PasswordChecker compara contraseñas con su hash.
+type PasswordChecker interface {
+	Matches(hash, plain string) bool
+	SimulateCheck(plain string)
+}
+
+// Config son los parámetros del servicio.
+type Config struct {
+	RefreshTTL         time.Duration
+	RefreshRememberTTL time.Duration
+}
+
+type Service struct {
+	repo   Repository
+	tokens TokenManager
+	pwd    PasswordChecker
+	cfg    Config
+	log    *slog.Logger
+	now    func() time.Time
+}
+
+func NewService(repo Repository, tokens TokenManager, pwd PasswordChecker, cfg Config, log *slog.Logger) *Service {
+	return &Service{repo: repo, tokens: tokens, pwd: pwd, cfg: cfg, log: log, now: time.Now}
+}
+
+// LoginInput son los datos del formulario de login más el contexto de la petición.
+type LoginInput struct {
+	Email        string
+	Password     string
+	SelectedRole string // vacío = primer rol activo asignado
+	RememberMe   bool
+	UserAgent    string
+	IP           string
+}
+
+// Session es el resultado de un login o refresh.
+type Session struct {
+	AccessToken  string
+	RefreshToken string // en claro: solo viaja al cliente, en la base va su hash
+	ExpiresIn    time.Duration
+	Role         Role
+	Account      Account
+}
+
+// Login valida credenciales y rol, y abre una sesión nueva (familia nueva de refresh).
+func (s *Service) Login(ctx context.Context, in LoginInput) (Session, error) {
+	acc, err := s.repo.FindAccountByEmail(ctx, in.Email)
+	if errors.Is(err, ErrNotFound) {
+		// Se gasta el mismo tiempo que con un usuario real (ver password.SimulateCheck).
+		s.pwd.SimulateCheck(in.Password)
+		return Session{}, ErrInvalidCredentials
+	}
+	if err != nil {
+		return Session{}, err
+	}
+	if !s.pwd.Matches(acc.PasswordHash, in.Password) {
+		return Session{}, ErrInvalidCredentials
+	}
+	if err := acc.EnsureCanLogin(); err != nil {
+		return Session{}, err
+	}
+
+	role, err := s.resolveLoginRole(ctx, acc.ID, in.SelectedRole)
+	if err != nil {
+		return Session{}, err
+	}
+
+	ttl := s.cfg.RefreshTTL
+	if in.RememberMe {
+		ttl = s.cfg.RefreshRememberTTL
+	}
+	raw, hash, err := newRefreshToken()
+	if err != nil {
+		return Session{}, err
+	}
+	if _, err := s.repo.CreateRefreshToken(ctx, NewRefreshToken{
+		UserID:    acc.ID,
+		FamilyID:  uuid.New(),
+		TokenHash: hash,
+		RoleID:    role.ID,
+		ExpiresAt: s.now().Add(ttl),
+		UserAgent: truncate(in.UserAgent, 500),
+		IP:        truncate(in.IP, 45),
+	}); err != nil {
+		return Session{}, err
+	}
+
+	access, err := s.tokens.Issue(acc.ID, acc.Email, role.ID, role.Name)
+	if err != nil {
+		return Session{}, err
+	}
+	s.log.InfoContext(ctx, "inicio de sesión", "user_id", acc.ID, "role", role.Name)
+	return Session{AccessToken: access, RefreshToken: raw, ExpiresIn: s.tokens.AccessTTL(), Role: role, Account: acc}, nil
+}
+
+func (s *Service) resolveLoginRole(ctx context.Context, userID int64, selected string) (Role, error) {
+	if selected == "" {
+		role, err := s.repo.FindFirstAssignedRole(ctx, userID)
+		if errors.Is(err, ErrNotFound) {
+			return Role{}, ErrNoActiveRole
+		}
+		return role, err
+	}
+	role, err := s.repo.FindAssignedRoleByName(ctx, userID, selected)
+	if errors.Is(err, ErrNotFound) {
+		return Role{}, ErrRoleNotAssigned
+	}
+	return role, err
+}
+
+// Refresh rota el refresh token: invalida el presentado y entrega uno nuevo de
+// la misma familia, conservando el rol activo y el vencimiento original.
+//
+// Todo ocurre en una transacción con la fila bloqueada (FOR UPDATE), para que
+// dos renovaciones simultáneas no rompan la cadena de rotación.
+func (s *Service) Refresh(ctx context.Context, rawToken, userAgent, ip string) (Session, error) {
+	var out Session
+	// Cuando hay que revocar la familia, el error se devuelve DESPUÉS de
+	// confirmar la transacción: si se devolviera dentro, el rollback desharía
+	// la revocación.
+	var endErr error
+
+	err := s.repo.WithTx(ctx, func(tx Repository) error {
+		tok, err := tx.FindRefreshTokenForUpdate(ctx, hashToken(rawToken))
+		if errors.Is(err, ErrNotFound) {
+			endErr = sessionEnded(ReasonSessionExpired)
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+
+		// 1. Estado de la cuenta: da el motivo más útil para el usuario.
+		acc, err := tx.FindAccountByID(ctx, tok.UserID)
+		if errors.Is(err, ErrNotFound) {
+			endErr = sessionEnded(ReasonAccountDeleted)
+			return tx.RevokeFamily(ctx, tok.FamilyID)
+		}
+		if err != nil {
+			return err
+		}
+		if reason, ok := acc.SessionEndReasonFor(tok.CreatedAt, 0); !ok {
+			endErr = sessionEnded(reason)
+			return tx.RevokeFamily(ctx, tok.FamilyID)
+		}
+
+		// 2. Reglas de rotación.
+		replacementRevoked := false
+		if tok.ReplacedByID != nil {
+			if replacementRevoked, err = tx.IsRefreshTokenRevoked(ctx, *tok.ReplacedByID); err != nil {
+				return err
+			}
+		}
+		switch tok.Decide(s.now(), replacementRevoked) {
+		case RefreshReject:
+			endErr = sessionEnded(ReasonSessionExpired)
+			return nil
+		case RefreshReuseAttack:
+			// No se registra el token, solo ids: los tokens nunca van a los logs.
+			s.log.WarnContext(ctx, "reutilización de refresh token: se revoca la sesión completa",
+				"user_id", tok.UserID, "family_id", tok.FamilyID)
+			endErr = sessionEnded(ReasonSessionExpired)
+			return tx.RevokeFamily(ctx, tok.FamilyID)
+		}
+
+		// 3. El rol con el que se inició sesión debe seguir asignado y activo.
+		role, err := tx.FindAssignedRole(ctx, tok.UserID, tok.RoleID)
+		if errors.Is(err, ErrNotFound) {
+			endErr = sessionEnded(ReasonRoleRemoved)
+			return tx.RevokeFamily(ctx, tok.FamilyID)
+		}
+		if err != nil {
+			return err
+		}
+
+		// 4. Rotación.
+		raw, hash, err := newRefreshToken()
+		if err != nil {
+			return err
+		}
+		newID, err := tx.CreateRefreshToken(ctx, NewRefreshToken{
+			UserID:    tok.UserID,
+			FamilyID:  tok.FamilyID,
+			TokenHash: hash,
+			RoleID:    tok.RoleID,
+			ExpiresAt: tok.ExpiresAt,
+			UserAgent: truncate(userAgent, 500),
+			IP:        truncate(ip, 45),
+		})
+		if err != nil {
+			return err
+		}
+		if err := tx.MarkRotated(ctx, tok.ID, newID); err != nil {
+			return err
+		}
+
+		access, err := s.tokens.Issue(acc.ID, acc.Email, role.ID, role.Name)
+		if err != nil {
+			return err
+		}
+		out = Session{AccessToken: access, RefreshToken: raw, ExpiresIn: s.tokens.AccessTTL(), Role: role, Account: acc}
+		return nil
+	})
+	if err != nil {
+		return Session{}, err
+	}
+	if endErr != nil {
+		return Session{}, endErr
+	}
+	return out, nil
+}
+
+// Logout revoca la sesión completa (la familia del refresh presentado).
+// Es idempotente: un token desconocido o ya revocado también responde éxito,
+// porque el objetivo del cliente (quedar sin sesión) ya se cumple.
+func (s *Service) Logout(ctx context.Context, rawToken string) error {
+	return s.repo.WithTx(ctx, func(tx Repository) error {
+		tok, err := tx.FindRefreshTokenForUpdate(ctx, hashToken(rawToken))
+		if errors.Is(err, ErrNotFound) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		return tx.RevokeFamily(ctx, tok.FamilyID)
+	})
+}
+
+// LoginRoles devuelve los nombres de roles activos para la pantalla de login.
+func (s *Service) LoginRoles(ctx context.Context) ([]string, error) {
+	return s.repo.ListLoginRoles(ctx)
+}
+
+// Authenticate valida un access token y arma el Principal con los permisos
+// ACTUALES del rol activo (leídos de la base, no del token).
+func (s *Service) Authenticate(ctx context.Context, accessToken string) (authz.Principal, error) {
+	claims, err := s.tokens.Parse(accessToken)
+	if err != nil {
+		// Vencido o inválido: el frontend intenta el refresh, que dará el
+		// motivo real si la sesión terminó por otra causa.
+		return authz.Principal{}, sessionEnded(ReasonSessionExpired)
+	}
+	userID, _ := claims.UserID() // ya validado en Parse
+
+	acc, err := s.repo.FindAccountByID(ctx, userID)
+	if errors.Is(err, ErrNotFound) {
+		return authz.Principal{}, sessionEnded(ReasonAccountDeleted)
+	}
+	if err != nil {
+		return authz.Principal{}, err
+	}
+	if reason, ok := acc.SessionEndReasonFor(claims.IssuedAt.Time, time.Second); !ok {
+		return authz.Principal{}, sessionEnded(reason)
+	}
+
+	role, err := s.repo.FindAssignedRole(ctx, userID, claims.RoleID)
+	if errors.Is(err, ErrNotFound) {
+		return authz.Principal{}, sessionEnded(ReasonRoleRemoved)
+	}
+	if err != nil {
+		return authz.Principal{}, err
+	}
+
+	perms, err := s.repo.RolePermissions(ctx, role.ID)
+	if err != nil {
+		return authz.Principal{}, err
+	}
+	return authz.Principal{
+		UserID:      acc.ID,
+		Email:       acc.Email,
+		RoleID:      role.ID,
+		RoleName:    role.Name,
+		Permissions: perms,
+	}, nil
+}
+
+// RunCleanup borra periódicamente los refresh tokens vencidos o revocados, para
+// que la tabla no crezca sin límite. Termina cuando se cancela ctx.
+func (s *Service) RunCleanup(ctx context.Context, every time.Duration) {
+	ticker := time.NewTicker(every)
+	defer ticker.Stop()
+	for {
+		n, err := s.repo.DeleteStaleRefreshTokens(ctx)
+		switch {
+		case err != nil && ctx.Err() == nil:
+			s.log.Error("limpiando refresh tokens", "error", err)
+		case n > 0:
+			s.log.Info("refresh tokens antiguos eliminados", "cantidad", n)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+	}
+}
+
+// newRefreshToken genera 32 bytes aleatorios (256 bits, imposibles de adivinar)
+// y devuelve el valor en claro para el cliente y su hash para la base.
+func newRefreshToken() (raw, hash string, err error) {
+	b := make([]byte, 32)
+	if _, err := rand.Read(b); err != nil {
+		return "", "", fmt.Errorf("generando refresh token: %w", err)
+	}
+	raw = base64.RawURLEncoding.EncodeToString(b)
+	return raw, hashToken(raw), nil
+}
+
+// hashToken usa SHA-256 y no bcrypt: el token ya es aleatorio y largo, así que
+// no hace falta un hash lento, y SHA-256 permite buscarlo por índice.
+func hashToken(raw string) string {
+	sum := sha256.Sum256([]byte(raw))
+	return hex.EncodeToString(sum[:])
+}
+
+func truncate(s string, max int) string {
+	r := []rune(s)
+	if len(r) > max {
+		return string(r[:max])
+	}
+	return s
+}
