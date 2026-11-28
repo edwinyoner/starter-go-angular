@@ -11,7 +11,7 @@ import { TokenStorage } from './token-storage';
 export interface LoginRequest {
   email: string;
   password: string;
-  /** Vacío: la API usa el primer rol asignado del usuario. */
+  /** Obligatorio: el rol con el que se entra (la API rechaza el vacío). */
   selectedRole: string;
   rememberMe: boolean;
 }

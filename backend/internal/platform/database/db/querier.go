@@ -44,8 +44,6 @@ type Querier interface {
 	GetAccountUserForUpdate(ctx context.Context, id int64) (GetAccountUserForUpdateRow, error)
 	GetAssignedActiveRole(ctx context.Context, arg GetAssignedActiveRoleParams) (GetAssignedActiveRoleRow, error)
 	GetAssignedActiveRoleByName(ctx context.Context, arg GetAssignedActiveRoleByNameParams) (GetAssignedActiveRoleByNameRow, error)
-	// Si el login no elige rol, se usa el primero asignado (por antigüedad), como auth-service.
-	GetFirstAssignedActiveRole(ctx context.Context, userID int64) (GetFirstAssignedActiveRoleRow, error)
 	// Consultas del módulo auth. sqlc genera una función Go tipada por cada una.
 	// Convención: el comentario "-- name: X :one|:many|:exec" define el nombre y
 	// cuántas filas devuelve.

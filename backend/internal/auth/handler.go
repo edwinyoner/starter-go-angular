@@ -48,7 +48,7 @@ func noStore(c *gin.Context) {
 type loginRequest struct {
 	Email        string `json:"email" binding:"required,email,max=255"`
 	Password     string `json:"password" binding:"required,max=72"`
-	SelectedRole string `json:"selectedRole" binding:"max=100"`
+	SelectedRole string `json:"selectedRole" binding:"required,max=100"` // obligatorio: el usuario elige con qué rol entra
 	RememberMe   bool   `json:"rememberMe"`
 }
 
@@ -205,8 +205,6 @@ func toHTTPError(err error) error {
 		return httpx.Forbidden("Debes verificar tu correo antes de iniciar sesión. Revisa tu bandeja de entrada.").WithCode("EMAIL_NOT_VERIFIED")
 	case errors.Is(err, ErrRoleNotAssigned):
 		return httpx.Forbidden("No tienes el rol seleccionado").WithCode("ROLE_NOT_ASSIGNED")
-	case errors.Is(err, ErrNoActiveRole):
-		return httpx.Forbidden("No tienes un rol activo. Comunícate con el administrador.").WithCode("NO_ACTIVE_ROLE")
 	default:
 		return err // httpx.Fail lo convierte en 500 y lo registra
 	}

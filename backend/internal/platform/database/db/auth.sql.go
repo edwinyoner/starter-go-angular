@@ -77,28 +77,6 @@ func (q *Queries) GetAssignedActiveRoleByName(ctx context.Context, arg GetAssign
 	return i, err
 }
 
-const getFirstAssignedActiveRole = `-- name: GetFirstAssignedActiveRole :one
-SELECT r.id, r.name
-FROM user_roles ur
-JOIN roles r ON r.id = ur.role_id
-WHERE ur.user_id = $1 AND r.status AND r.deleted_at IS NULL
-ORDER BY r.id
-LIMIT 1
-`
-
-type GetFirstAssignedActiveRoleRow struct {
-	ID   int64
-	Name string
-}
-
-// Si el login no elige rol, se usa el primero asignado (por antigüedad), como auth-service.
-func (q *Queries) GetFirstAssignedActiveRole(ctx context.Context, userID int64) (GetFirstAssignedActiveRoleRow, error) {
-	row := q.db.QueryRow(ctx, getFirstAssignedActiveRole, userID)
-	var i GetFirstAssignedActiveRoleRow
-	err := row.Scan(&i.ID, &i.Name)
-	return i, err
-}
-
 const getLoginAccountByEmail = `-- name: GetLoginAccountByEmail :one
 
 SELECT id, first_name, last_name, email, password_hash, profile_picture,

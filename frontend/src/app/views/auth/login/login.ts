@@ -27,7 +27,8 @@ export class Login implements OnInit {
   protected readonly form = new FormGroup({
     email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] }),
     password: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    selectedRole: new FormControl('', { nonNullable: true }),
+    // Obligatorio: nadie entra con un rol que no eligió.
+    selectedRole: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     rememberMe: new FormControl(false, { nonNullable: true }),
   });
 
@@ -78,7 +79,11 @@ export class Login implements OnInit {
       error: (err: unknown) => {
         const e = toApiError(err);
         this.loading.set(false);
-        if (!applyServerErrors(this.form, e.validationErrors)) {
+        if (e.code === 'ROLE_NOT_ASSIGNED') {
+          // El error es del rol elegido: se muestra en su campo.
+          this.form.controls.selectedRole.setErrors({ server: e.message });
+          this.form.controls.selectedRole.markAsTouched();
+        } else if (!applyServerErrors(this.form, e.validationErrors)) {
           this.notice.set({ kind: 'danger', text: e.message });
         }
         this.canResend.set(e.code === 'EMAIL_NOT_VERIFIED');
@@ -102,7 +107,7 @@ export class Login implements OnInit {
     });
   }
 
-  protected showError(name: 'email' | 'password'): boolean {
+  protected showError(name: 'email' | 'password' | 'selectedRole'): boolean {
     const c = this.form.controls[name];
     return c.invalid && c.touched;
   }

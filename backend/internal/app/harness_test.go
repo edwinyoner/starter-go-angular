@@ -148,14 +148,18 @@ func testConfig(dbURL, storageDir string) config.Config {
 }
 
 // verifySeededAdmin recorre el flujo real del primer arranque: el ADMIN nace
-// sin verificar, no puede entrar, y verifica con el enlace de su correo.
+// sin verificar, no puede entrar, recibe su contraseña y el enlace en el
+// correo de bienvenida, y verifica con ese enlace.
 func verifySeededAdmin() error {
-	if s, b := call("POST", "/auth/login", "", obj{"email": adminEmail, "password": adminPassword}); s != 403 || b["code"] != "EMAIL_NOT_VERIFIED" {
+	if s, b := call("POST", "/auth/login", "", obj{"email": adminEmail, "password": adminPassword, "selectedRole": "ADMIN"}); s != 403 || b["code"] != "EMAIL_NOT_VERIFIED" {
 		return fmt.Errorf("el ADMIN sembrado debería nacer sin verificar: %d %v", s, b)
 	}
-	m, ok := mailbox.waitFor(adminEmail, "verification")
+	m, ok := mailbox.waitFor(adminEmail, "welcome_credentials")
 	if !ok {
-		return fmt.Errorf("el ADMIN sembrado no recibió el correo de verificación")
+		return fmt.Errorf("el ADMIN sembrado no recibió el correo de bienvenida; recibió: %v", mailbox.tags(adminEmail))
+	}
+	if !strings.Contains(m.Text, adminPassword) {
+		return fmt.Errorf("el correo de bienvenida del ADMIN no incluye su contraseña")
 	}
 	if s, b := call("GET", "/auth/verify-email?token="+m.token(), "", nil); s != 200 {
 		return fmt.Errorf("verificando al ADMIN sembrado: %d %v", s, b)
@@ -296,9 +300,19 @@ func skipShort(t *testing.T) {
 	}
 }
 
+// login entra con el primer rol activo asignado al usuario (el login exige
+// elegir rol; las pruebas que necesitan otro lo envían con call).
 func login(t *testing.T, email, password string) obj {
 	t.Helper()
-	s, b := call("POST", "/auth/login", "", obj{"email": email, "password": password})
+	var role string
+	err := pool.QueryRow(context.Background(), `
+		SELECT r.name FROM user_roles ur
+		JOIN users u ON u.id = ur.user_id
+		JOIN roles r ON r.id = ur.role_id
+		WHERE lower(u.email) = lower($1) AND u.deleted_at IS NULL AND r.status AND r.deleted_at IS NULL
+		ORDER BY r.id LIMIT 1`, email).Scan(&role)
+	require.NoError(t, err, "rol de %s", email)
+	s, b := call("POST", "/auth/login", "", obj{"email": email, "password": password, "selectedRole": role})
 	require.Equal(t, 200, s, "login de %s: %v", email, b)
 	return b
 }

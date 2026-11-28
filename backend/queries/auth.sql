@@ -26,15 +26,6 @@ WHERE ur.user_id = sqlc.arg(user_id)
   AND lower(r.name) = lower(sqlc.arg(role_name))
   AND r.status AND r.deleted_at IS NULL;
 
--- name: GetFirstAssignedActiveRole :one
--- Si el login no elige rol, se usa el primero asignado (por antigüedad), como auth-service.
-SELECT r.id, r.name
-FROM user_roles ur
-JOIN roles r ON r.id = ur.role_id
-WHERE ur.user_id = $1 AND r.status AND r.deleted_at IS NULL
-ORDER BY r.id
-LIMIT 1;
-
 -- name: GetAssignedActiveRole :one
 SELECT r.id, r.name
 FROM user_roles ur

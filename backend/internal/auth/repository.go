@@ -19,7 +19,6 @@ type Repository interface {
 	FindAccountByEmail(ctx context.Context, email string) (Account, error)
 	FindAccountByID(ctx context.Context, id int64) (Account, error)
 	FindAssignedRoleByName(ctx context.Context, userID int64, name string) (Role, error)
-	FindFirstAssignedRole(ctx context.Context, userID int64) (Role, error)
 	FindAssignedRole(ctx context.Context, userID, roleID int64) (Role, error)
 	RolePermissions(ctx context.Context, roleID int64) ([]string, error)
 	ListLoginRoles(ctx context.Context) ([]string, error)
@@ -105,14 +104,6 @@ func toAccount(r db.GetSessionAccountRow) Account {
 
 func (r *PostgresRepository) FindAssignedRoleByName(ctx context.Context, userID int64, name string) (Role, error) {
 	row, err := r.q.GetAssignedActiveRoleByName(ctx, db.GetAssignedActiveRoleByNameParams{UserID: userID, RoleName: name})
-	if err != nil {
-		return Role{}, mapErr(err)
-	}
-	return Role{ID: row.ID, Name: row.Name}, nil
-}
-
-func (r *PostgresRepository) FindFirstAssignedRole(ctx context.Context, userID int64) (Role, error) {
-	row, err := r.q.GetFirstAssignedActiveRole(ctx, userID)
 	if err != nil {
 		return Role{}, mapErr(err)
 	}

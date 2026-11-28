@@ -1,4 +1,4 @@
-<app-auth-layout title="Iniciar sesión" subtitle="Ingresa con tu correo y contraseña.">
+<app-auth-layout title="Iniciar sesión" subtitle="Elige tu rol e ingresa con tu correo y contraseña.">
   @if (notice(); as n) {
     <div [class]="'alert alert-' + n.kind" [attr.role]="n.kind === 'danger' ? 'alert' : 'status'">
       <i
@@ -24,6 +24,31 @@
   }
 
   <form class="stack" [formGroup]="form" (ngSubmit)="submit()" novalidate style="margin-top: var(--space-4)">
+    <!-- Rol activo (obligatorio, va primero): define qué permisos tendrá esta sesión. -->
+    <div class="field">
+      <label class="label" for="role">Rol</label>
+      <select
+        id="role"
+        class="select"
+        formControlName="selectedRole"
+        [class.is-invalid]="showError('selectedRole')"
+        [attr.aria-invalid]="showError('selectedRole')"
+        aria-describedby="role-help"
+      >
+        <option value="" disabled>Selecciona tu rol</option>
+        @for (r of roles(); track r) {
+          <option [value]="r">{{ r }}</option>
+        }
+      </select>
+      @if (showError('selectedRole')) {
+        <span class="field-error" id="role-help">
+          {{ form.controls.selectedRole.errors?.['server'] ?? 'Elige el rol con el que vas a ingresar.' }}
+        </span>
+      } @else {
+        <span class="field-hint" id="role-help">Define los permisos que tendrás en esta sesión.</span>
+      }
+    </div>
+
     <div class="field">
       <label class="label" for="email">Correo</label>
       <input
@@ -56,18 +81,6 @@
           {{ form.controls.password.errors?.['server'] ?? 'Ingresa tu contraseña.' }}
         </span>
       }
-    </div>
-
-    <!-- Rol activo: define qué permisos tendrá esta sesión -->
-    <div class="field">
-      <label class="label" for="role">Rol</label>
-      <select id="role" class="select" formControlName="selectedRole" aria-describedby="role-hint">
-        <option value="">Mi rol principal</option>
-        @for (r of roles(); track r) {
-          <option [value]="r">{{ r }}</option>
-        }
-      </select>
-      <span class="field-hint" id="role-hint">Si tienes varios roles, elige con cuál trabajar.</span>
     </div>
 
     <div class="row">

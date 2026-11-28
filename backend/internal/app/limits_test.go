@@ -37,7 +37,7 @@ func TestRateLimits(t *testing.T) {
 		return res
 	}
 
-	wrong := `{"email":"limite@test.local","password":"Mala@Clave123"}`
+	wrong := `{"email":"limite@test.local","password":"Mala@Clave123","selectedRole":"ADMIN"}`
 	assert.Equal(t, 401, post("/auth/login", wrong).StatusCode)
 	assert.Equal(t, 401, post("/auth/login", wrong).StatusCode)
 	res := post("/auth/login", wrong, "X-Forwarded-For", "203.0.113.9")

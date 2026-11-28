@@ -14,8 +14,8 @@ func TestLogin(t *testing.T) {
 	_, _ = activeUser(t, "login.ana@test.local", "LOGIN_GESTOR")
 
 	t.Run("contraseña incorrecta y correo inexistente responden igual", func(t *testing.T) {
-		s1, b1 := call("POST", "/auth/login", "", obj{"email": "login.ana@test.local", "password": "Otra@Clave123"})
-		s2, b2 := call("POST", "/auth/login", "", obj{"email": "nadie@test.local", "password": "Otra@Clave123"})
+		s1, b1 := call("POST", "/auth/login", "", obj{"email": "login.ana@test.local", "password": "Otra@Clave123", "selectedRole": "ADMIN"})
+		s2, b2 := call("POST", "/auth/login", "", obj{"email": "nadie@test.local", "password": "Otra@Clave123", "selectedRole": "ADMIN"})
 		assert.Equal(t, 401, s1)
 		assert.Equal(t, "INVALID_CREDENTIALS", code(b1))
 		assert.Equal(t, s1, s2)
@@ -25,6 +25,18 @@ func TestLogin(t *testing.T) {
 		s, b := call("GET", "/auth/login-roles", "", nil)
 		assert.Equal(t, 200, s)
 		assert.NotNil(t, b) // es una lista; basta con que responda sin sesión
+	})
+	t.Run("sin rol elegido no se entra", func(t *testing.T) {
+		for _, role := range []any{nil, "", "   "} {
+			body := obj{"email": "login.ana@test.local", "password": defaultPass}
+			if role != nil {
+				body["selectedRole"] = role
+			}
+			s, b := call("POST", "/auth/login", "", body)
+			assert.Equal(t, 400, s, "rol %q: %v", role, b)
+			assert.Contains(t, b["validationErrors"], "selectedRole", "rol %q", role)
+			assert.Nil(t, b["accessToken"])
+		}
 	})
 	t.Run("elegir un rol que no tiene", func(t *testing.T) {
 		s, b := call("POST", "/auth/login", "", obj{"email": "login.ana@test.local", "password": defaultPass, "selectedRole": "ADMIN"})

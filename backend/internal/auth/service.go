@@ -9,10 +9,12 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
 
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/apperr"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/authz"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/jwt"
 )
@@ -122,13 +124,13 @@ func (s *Service) Login(ctx context.Context, in LoginInput) (Session, error) {
 	return Session{AccessToken: access, RefreshToken: raw, ExpiresIn: s.tokens.AccessTTL(), Role: role, Account: acc}, nil
 }
 
+// resolveLoginRole: el rol con el que se entra es obligatorio y debe estar
+// asignado y activo. Antes, sin rol se usaba el primero asignado (como
+// auth-service); Edwin pidió que siempre se elija explícitamente, para que
+// nadie entre con permisos que no escogió.
 func (s *Service) resolveLoginRole(ctx context.Context, userID int64, selected string) (Role, error) {
-	if selected == "" {
-		role, err := s.repo.FindFirstAssignedRole(ctx, userID)
-		if errors.Is(err, ErrNotFound) {
-			return Role{}, ErrNoActiveRole
-		}
-		return role, err
+	if strings.TrimSpace(selected) == "" {
+		return Role{}, apperr.InvalidField("selectedRole", "Elige el rol con el que vas a ingresar")
 	}
 	role, err := s.repo.FindAssignedRoleByName(ctx, userID, selected)
 	if errors.Is(err, ErrNotFound) {

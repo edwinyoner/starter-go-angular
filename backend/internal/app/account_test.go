@@ -33,7 +33,7 @@ func TestVerifyEmailLinks(t *testing.T) {
 	assert.Contains(t, m.Text, defaultPass, "la bienvenida trae la contraseña")
 	assert.Contains(t, m.Text, "http://panel.test/verify-email?token=", "y el enlace completo al panel")
 
-	s, b := call("POST", "/auth/login", "", obj{"email": "enlace.fer@test.local", "password": defaultPass})
+	s, b := call("POST", "/auth/login", "", obj{"email": "enlace.fer@test.local", "password": defaultPass, "selectedRole": "ADMIN"})
 	assert.Equal(t, 403, s)
 	assert.Equal(t, "EMAIL_NOT_VERIFIED", code(b))
 
@@ -193,7 +193,7 @@ func TestEmailChange(t *testing.T) {
 	assert.Equal(t, 400, s)
 	assert.Equal(t, "TOKEN_INVALID", code(b))
 
-	s, b = call("POST", "/auth/login", "", obj{"email": "correo.nuevo@test.local", "password": defaultPass})
+	s, b = call("POST", "/auth/login", "", obj{"email": "correo.nuevo@test.local", "password": defaultPass, "selectedRole": "ADMIN"})
 	assert.Equal(t, "EMAIL_NOT_VERIFIED", code(b))
 	m, ok := mailbox.waitFor("correo.nuevo@test.local", "verification")
 	require.True(t, ok)
@@ -215,7 +215,7 @@ func TestDisabledAccountIsNotReactivatedByVerifying(t *testing.T) {
 	s, _ := call("GET", "/auth/verify-email?token="+m.token(), "", nil)
 	require.Equal(t, 200, s, "el correo sí queda verificado")
 
-	s, b := call("POST", "/auth/login", "", obj{"email": "desact.juan@test.local", "password": defaultPass})
+	s, b := call("POST", "/auth/login", "", obj{"email": "desact.juan@test.local", "password": defaultPass, "selectedRole": "ADMIN"})
 	assert.Equal(t, 403, s)
 	assert.Equal(t, "ACCOUNT_DISABLED", code(b), "pero la cuenta sigue desactivada")
 }

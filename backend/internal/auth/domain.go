@@ -59,7 +59,6 @@ var (
 	ErrAccountDisabled    = errors.New("usuario desactivado")
 	ErrEmailNotVerified   = errors.New("correo no verificado")
 	ErrRoleNotAssigned    = errors.New("rol no asignado")
-	ErrNoActiveRole       = errors.New("sin rol activo")
 	ErrNotFound           = errors.New("no encontrado")
 )
 
