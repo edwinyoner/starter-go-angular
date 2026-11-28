@@ -278,7 +278,7 @@ func (s *Service) Authenticate(ctx context.Context, accessToken string) (authz.P
 	if err != nil {
 		return authz.Principal{}, err
 	}
-	if reason, ok := acc.SessionEndReasonFor(claims.IssuedAt.Time, time.Second); !ok {
+	if reason, ok := acc.SessionEndReasonFor(claims.IssuedAtPrecise(), time.Millisecond); !ok {
 		return authz.Principal{}, sessionEnded(reason)
 	}
 
@@ -301,6 +301,15 @@ func (s *Service) Authenticate(ctx context.Context, accessToken string) (authz.P
 		RoleName:    role.Name,
 		Permissions: perms,
 	}, nil
+}
+
+// RevokeAllSessions cierra todas las sesiones de un usuario. Lo usa el módulo
+// users al cambiar contraseña, correo, estado o roles.
+//
+// Es una medida adicional: aunque fallara, esas sesiones igual serían
+// rechazadas en el siguiente refresh por las reglas de SessionEndReasonFor.
+func (s *Service) RevokeAllSessions(ctx context.Context, userID int64) error {
+	return s.repo.RevokeUserRefreshTokens(ctx, userID)
 }
 
 // RunCleanup borra periódicamente los refresh tokens vencidos o revocados, para

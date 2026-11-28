@@ -24,8 +24,10 @@ import (
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/logger"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/password"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/server"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/storage"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/roles"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/seed"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/users"
 )
 
 func main() {
@@ -69,6 +71,22 @@ func run() error {
 		return err
 	}
 	tokens := jwt.NewManager(cfg.Auth.JWTSecret, cfg.Auth.JWTIssuer, cfg.Auth.AccessTTL)
+	files, err := storage.NewLocal(cfg.Storage.Dir, cfg.Storage.PublicBaseURL)
+	if err != nil {
+		return err
+	}
+	// pictureURL convierte la foto guardada (clave) en su URL pública. Una URL
+	// externa antigua se devuelve tal cual.
+	pictureURL := func(key *string) *string {
+		if key == nil || *key == "" {
+			return nil
+		}
+		if !storage.IsKey(*key) {
+			return key
+		}
+		u := files.URL(*key)
+		return &u
+	}
 
 	// Datos base (permisos, rol ADMIN, usuario ADMIN inicial). Va antes de abrir
 	// el servidor: si falla, la API no arranca a medias.
@@ -82,15 +100,19 @@ func run() error {
 		RefreshTTL:         cfg.Auth.RefreshTTL,
 		RefreshRememberTTL: cfg.Auth.RefreshRememberTTL,
 	}, log)
-	authHandler := auth.NewHandler(authSvc)
+	authHandler := auth.NewHandler(authSvc, pictureURL)
 	go authSvc.RunCleanup(ctx, time.Hour)
 
 	authn := authHandler.Authenticate()
 
 	permissionsHandler := permissions.NewHandler(permissions.NewPostgresRepository(db), authn)
 	rolesHandler := roles.NewHandler(roles.NewService(roles.NewPostgresRepository(db)), authn)
+	// users recibe authSvc como "Sessions": así puede cerrar sesiones sin
+	// depender de cómo auth maneja los tokens.
+	usersHandler := users.NewHandler(users.NewService(users.NewPostgresRepository(db), hasher, authSvc, files, log), authn, pictureURL)
 
-	router := server.NewRouter(cfg, log, db, authHandler, permissionsHandler, rolesHandler)
+	router := server.NewRouter(cfg, log, db, authHandler, permissionsHandler, rolesHandler, usersHandler)
+	files.Mount(router) // GET /uploads/... sirve las fotos de perfil
 	srv := server.NewHTTPServer(cfg.HTTP, router)
 
 	// El servidor corre en otra goroutine para que esta pueda esperar la señal

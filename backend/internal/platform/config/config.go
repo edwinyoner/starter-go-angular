@@ -32,6 +32,7 @@ type Config struct {
 	Log      LogConfig
 	Auth     AuthConfig
 	Seed     SeedConfig
+	Storage  StorageConfig
 }
 
 // AppConfig contiene datos generales y de marca, configurables por cliente.
@@ -74,6 +75,12 @@ type SeedConfig struct {
 	AdminPassword  string
 	AdminFirstName string
 	AdminLastName  string
+}
+
+// StorageConfig controla dónde se guardan los archivos subidos.
+type StorageConfig struct {
+	Dir           string // carpeta en disco (fuera del repositorio en producción)
+	PublicBaseURL string // URL pública de la API, para armar los enlaces a los archivos
 }
 
 // LogConfig controla el nivel de logs.
@@ -141,6 +148,10 @@ func Load() (Config, error) {
 			AdminPassword:  os.Getenv("ADMIN_PASSWORD"), // sin recortar: los espacios cuentan
 			AdminFirstName: p.str("ADMIN_FIRST_NAME", "Admin"),
 			AdminLastName:  p.str("ADMIN_LAST_NAME", "Sistema"),
+		},
+		Storage: StorageConfig{
+			Dir:           p.str("STORAGE_DIR", "storage"),
+			PublicBaseURL: p.str("PUBLIC_BASE_URL", "http://localhost:8080"),
 		},
 	}
 

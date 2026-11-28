@@ -7,6 +7,9 @@ CLAUDE.md
 .env.*
 !.env.example
 
+# Archivos subidos por usuarios (fotos de perfil)
+backend/storage/
+
 # Go
 bin/
 tmp/

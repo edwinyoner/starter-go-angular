@@ -13,10 +13,15 @@ import (
 
 // Handler expone el módulo por HTTP. Implementa server.Module.
 type Handler struct {
-	svc *Service
+	svc        *Service
+	pictureURL func(*string) *string // clave de la foto -> URL pública
 }
 
-func NewHandler(svc *Service) *Handler { return &Handler{svc: svc} }
+// pictureURL convierte la foto guardada en URL pública (lo resuelve el
+// almacenamiento; auth no sabe dónde viven los archivos).
+func NewHandler(svc *Service, pictureURL func(*string) *string) *Handler {
+	return &Handler{svc: svc, pictureURL: pictureURL}
+}
 
 // RegisterRoutes monta las rutas públicas de autenticación en /api/v1/auth.
 // Ninguna requiere access token: el login no lo tiene aún, y refresh/logout
@@ -72,7 +77,7 @@ type messageResponse struct {
 	Message string `json:"message"`
 }
 
-func toSessionResponse(s Session) sessionResponse {
+func (h *Handler) toSessionResponse(s Session) sessionResponse {
 	status := "INACTIVE"
 	if s.Account.Active {
 		status = "ACTIVE"
@@ -89,7 +94,7 @@ func toSessionResponse(s Session) sessionResponse {
 			LastName:       s.Account.LastName,
 			FullName:       s.Account.FullName(),
 			Email:          s.Account.Email,
-			ProfilePicture: s.Account.ProfilePicture,
+			ProfilePicture: h.pictureURL(s.Account.ProfilePicture),
 			Status:         status,
 		},
 	}
@@ -114,7 +119,7 @@ func (h *Handler) login(c *gin.Context) {
 		httpx.Fail(c, toHTTPError(err))
 		return
 	}
-	c.JSON(http.StatusOK, toSessionResponse(s))
+	c.JSON(http.StatusOK, h.toSessionResponse(s))
 }
 
 func (h *Handler) loginRoles(c *gin.Context) {
@@ -136,7 +141,7 @@ func (h *Handler) refresh(c *gin.Context) {
 		httpx.Fail(c, toHTTPError(err))
 		return
 	}
-	c.JSON(http.StatusOK, toSessionResponse(s))
+	c.JSON(http.StatusOK, h.toSessionResponse(s))
 }
 
 func (h *Handler) logout(c *gin.Context) {

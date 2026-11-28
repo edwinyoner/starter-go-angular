@@ -21,9 +21,15 @@ type Querier interface {
 	DeleteRolePermissions(ctx context.Context, roleID int64) error
 	// Limpieza periódica: borra tokens vencidos o revocados hace más de un día.
 	DeleteStaleRefreshTokens(ctx context.Context) (int64, error)
+	DeleteUserRoles(ctx context.Context, userID int64) error
 	EnsureSystemRole(ctx context.Context, arg EnsureSystemRoleParams) (int64, error)
 	// Incluye eliminados: la unicidad del nombre también los cubre.
 	FindRoleIDByName(ctx context.Context, name string) (FindRoleIDByNameRow, error)
+	// FOR SHARE: mientras se asignan, nadie puede desactivar ni eliminar estos
+	// roles (el módulo roles los bloquea con FOR UPDATE antes de comprobarlo).
+	FindRolesByNamesForShare(ctx context.Context, names []string) ([]FindRolesByNamesForShareRow, error)
+	// Incluye eliminados: la unicidad de correo también los cubre.
+	FindUserByEmail(ctx context.Context, email string) (FindUserByEmailRow, error)
 	// Incluye eliminados, por la regla de unicidad de correo.
 	FindUserIDByEmail(ctx context.Context, lower string) (int64, error)
 	GetAssignedActiveRole(ctx context.Context, arg GetAssignedActiveRoleParams) (GetAssignedActiveRoleRow, error)
@@ -50,6 +56,11 @@ type Querier interface {
 	// Validación de sesión: incluye eliminados para poder responder ACCOUNT_DELETED
 	// en lugar de un genérico "no encontrado".
 	GetSessionAccount(ctx context.Context, id int64) (GetSessionAccountRow, error)
+	// Consultas del módulo users. La lista paginada con filtros y orden se arma
+	// con squirrel en internal/users/repository.go.
+	// Incluye eliminados: el servicio decide si es "no encontrado" o "en la papelera".
+	GetUser(ctx context.Context, id int64) (User, error)
+	GetUserForUpdate(ctx context.Context, id int64) (User, error)
 	// ADMIN siempre tiene todos los permisos, incluidos los de módulos nuevos.
 	GrantAllPermissions(ctx context.Context, roleID int64) error
 	InsertRefreshToken(ctx context.Context, arg InsertRefreshTokenParams) (int64, error)
@@ -58,6 +69,8 @@ type Querier interface {
 	// El ADMIN inicial nace activo y con el correo verificado: quien despliega
 	// define ese correo en el entorno, y así el primer arranque no depende de SMTP.
 	InsertSeedUser(ctx context.Context, arg InsertSeedUserParams) (int64, error)
+	InsertUser(ctx context.Context, arg InsertUserParams) (int64, error)
+	InsertUserRoles(ctx context.Context, arg InsertUserRolesParams) error
 	IsRefreshTokenRevoked(ctx context.Context, id int64) (bool, error)
 	// Para selectores (p. ej. asignar roles a un usuario).
 	ListActiveRoles(ctx context.Context) ([]Role, error)
@@ -69,11 +82,23 @@ type Querier interface {
 	ListPermissionNamesByIDs(ctx context.Context, ids []int64) ([]ListPermissionNamesByIDsRow, error)
 	ListPermissionsByRoles(ctx context.Context, roleIds []int64) ([]ListPermissionsByRolesRow, error)
 	ListRolePermissionNames(ctx context.Context, roleID int64) ([]string, error)
+	// Roles de varios usuarios en una sola consulta (evita N+1 en las listas).
+	ListRolesOfUsers(ctx context.Context, userIds []int64) ([]ListRolesOfUsersRow, error)
 	MarkRefreshTokenRotated(ctx context.Context, arg MarkRefreshTokenRotatedParams) error
 	RestoreRole(ctx context.Context, arg RestoreRoleParams) error
+	RestoreUser(ctx context.Context, arg RestoreUserParams) error
 	RevokeRefreshTokenFamily(ctx context.Context, familyID uuid.UUID) error
+	// Cierra todas las sesiones de un usuario (cambio de contraseña, correo, estado...).
+	RevokeUserRefreshTokens(ctx context.Context, userID int64) error
 	SoftDeleteRole(ctx context.Context, arg SoftDeleteRoleParams) error
+	SoftDeleteUser(ctx context.Context, arg SoftDeleteUserParams) error
 	UpdateRole(ctx context.Context, arg UpdateRoleParams) error
+	UpdateUser(ctx context.Context, arg UpdateUserParams) error
+	// password_changed_at invalida los access tokens emitidos antes (PASSWORD_CHANGED).
+	UpdateUserPassword(ctx context.Context, arg UpdateUserPasswordParams) error
+	// Guarda la CLAVE del archivo (p. ej. "avatars/12-ab.jpg"), no la URL: si
+	// cambia el dominio o el almacenamiento, las URLs se recalculan solas.
+	UpdateUserPicture(ctx context.Context, arg UpdateUserPictureParams) error
 	// Consultas del seeder (internal/seed). Todas son idempotentes: se pueden
 	// ejecutar en cada arranque sin duplicar nada.
 	// La descripción se actualiza desde el catálogo; así corregir un texto en el

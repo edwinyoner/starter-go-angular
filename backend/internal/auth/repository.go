@@ -30,6 +30,7 @@ type Repository interface {
 	MarkRotated(ctx context.Context, id, replacedByID int64) error
 	RevokeFamily(ctx context.Context, familyID uuid.UUID) error
 	DeleteStaleRefreshTokens(ctx context.Context) (int64, error)
+	RevokeUserRefreshTokens(ctx context.Context, userID int64) error
 
 	// WithTx ejecuta fn dentro de una transacción: si fn devuelve error, se
 	// deshace todo; si no, se confirma.
@@ -186,6 +187,10 @@ func (r *PostgresRepository) RevokeFamily(ctx context.Context, familyID uuid.UUI
 func (r *PostgresRepository) DeleteStaleRefreshTokens(ctx context.Context) (int64, error) {
 	n, err := r.q.DeleteStaleRefreshTokens(ctx)
 	return n, mapErr(err)
+}
+
+func (r *PostgresRepository) RevokeUserRefreshTokens(ctx context.Context, userID int64) error {
+	return mapErr(r.q.RevokeUserRefreshTokens(ctx, userID))
 }
 
 // mapErr traduce "sin filas" al error de dominio y agrega contexto al resto.

@@ -88,3 +88,9 @@ WHERE family_id = $1 AND revoked_at IS NULL;
 -- Limpieza periódica: borra tokens vencidos o revocados hace más de un día.
 DELETE FROM refresh_tokens
 WHERE expires_at < now() OR revoked_at < now() - interval '1 day';
+
+-- name: RevokeUserRefreshTokens :exec
+-- Cierra todas las sesiones de un usuario (cambio de contraseña, correo, estado...).
+UPDATE refresh_tokens
+SET revoked_at = now()
+WHERE user_id = $1 AND revoked_at IS NULL;

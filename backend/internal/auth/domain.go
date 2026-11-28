@@ -81,12 +81,16 @@ type Account struct {
 func (a Account) FullName() string { return a.FirstName + " " + a.LastName }
 
 // EnsureCanLogin se llama con la contraseña ya validada.
+//
+// El correo sin verificar se revisa primero: un usuario recién creado está
+// inactivo Y sin verificar, y lo útil para él es "verifica tu correo", no
+// "tu usuario fue desactivado".
 func (a Account) EnsureCanLogin() error {
 	switch {
-	case !a.Active:
-		return ErrAccountDisabled
 	case !a.EmailVerified:
 		return ErrEmailNotVerified
+	case !a.Active:
+		return ErrAccountDisabled
 	}
 	return nil
 }
@@ -94,11 +98,11 @@ func (a Account) EnsureCanLogin() error {
 // SessionEndReasonFor decide si una sesión emitida en issuedAt sigue vigente
 // para esta cuenta. ok=false significa que la sesión terminó por reason.
 //
-// precision es la precisión con la que se conoce issuedAt:
-//   - Access token: time.Second, porque el "iat" del JWT viene en segundos. Las
-//     fechas de cambio se truncan al segundo; sin eso, un token emitido justo
-//     después del cambio (en el mismo segundo) se vería "anterior" y se
-//     rechazaría por error.
+// precision es la precisión con la que se conoce issuedAt. Las fechas de
+// cambio se truncan a esa precisión; sin eso, un token emitido justo después
+// del cambio (en el mismo instante redondeado) se vería "anterior" y se
+// rechazaría por error.
+//   - Access token: time.Millisecond (claim "iatMs" del JWT).
 //   - Refresh token: 0 (sin truncar), porque created_at viene de la base con
 //     microsegundos y se puede comparar exacto.
 func (a Account) SessionEndReasonFor(issuedAt time.Time, precision time.Duration) (reason SessionEndReason, ok bool) {

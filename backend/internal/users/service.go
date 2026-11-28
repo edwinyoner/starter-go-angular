@@ -1,0 +1,499 @@
+package users
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"log/slog"
+	"time"
+
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/apperr"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/imaging"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/pagination"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/password"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/storage"
+)
+
+// PasswordHasher genera y compara hashes (implementado por platform/password).
+type PasswordHasher interface {
+	Hash(plain string) (string, error)
+	Matches(hash, plain string) bool
+}
+
+// FileStore guarda los archivos de las fotos (implementado por platform/storage).
+type FileStore interface {
+	Put(ctx context.Context, key string, data []byte) error
+	Delete(ctx context.Context, key string) error
+}
+
+// Sessions cierra las sesiones de un usuario (implementado por el módulo auth).
+// Interfaz en lugar de importar auth: users no depende de cómo se manejan los tokens.
+type Sessions interface {
+	RevokeAllSessions(ctx context.Context, userID int64) error
+}
+
+type Service struct {
+	repo     Repository
+	hasher   PasswordHasher
+	sessions Sessions
+	files    FileStore
+	log      *slog.Logger
+	now      func() time.Time
+}
+
+func NewService(repo Repository, hasher PasswordHasher, sessions Sessions, files FileStore, log *slog.Logger) *Service {
+	return &Service{repo: repo, hasher: hasher, sessions: sessions, files: files, log: log, now: time.Now}
+}
+
+// CreateInput son los datos del formulario de alta.
+type CreateInput struct {
+	FirstName   string
+	LastName    string
+	Email       string
+	Password    string
+	PhoneNumber *string
+	Roles       []string // nombres de rol, como en auth-service
+}
+
+// UpdateInput: cada campo nil significa "no cambiar".
+type UpdateInput struct {
+	FirstName   *string
+	LastName    *string
+	Email       *string
+	PhoneNumber *string
+	Status      *bool
+	Roles       *[]string
+}
+
+// ProfileInput es lo que cada usuario puede cambiar de sí mismo en "Mi perfil".
+// La foto se cambia aparte, subiendo un archivo (SetPicture).
+type ProfileInput struct {
+	FirstName   string
+	LastName    string
+	PhoneNumber *string
+}
+
+func (s *Service) List(ctx context.Context, f Filter, p pagination.Params) ([]User, int64, error) {
+	return s.repo.List(ctx, f, p)
+}
+
+// Get devuelve un usuario vigente (los de la papelera dan 404).
+func (s *Service) Get(ctx context.Context, id int64) (User, error) {
+	u, err := s.repo.Get(ctx, id)
+	if err != nil {
+		return User{}, err
+	}
+	if u.IsDeleted() {
+		return User{}, errUserNotFound
+	}
+	return u, nil
+}
+
+// Create da de alta un usuario. Nace inactivo y sin verificar, como en
+// auth-service: se activa al verificar el correo que recibe con sus
+// credenciales (reenvío de credenciales, fase 3c).
+func (s *Service) Create(ctx context.Context, actor Actor, in CreateInput) (User, error) {
+	u, err := buildNewUser(in)
+	if err != nil {
+		return User{}, err
+	}
+	if len(in.Roles) == 0 {
+		return User{}, apperr.InvalidField("roles", "Debe asignar al menos un rol")
+	}
+	// bcrypt se calcula FUERA de la transacción: tarda ~250 ms y no conviene
+	// mantener filas bloqueadas mientras tanto.
+	if u.PasswordHash, err = s.hasher.Hash(in.Password); err != nil {
+		return User{}, err
+	}
+
+	var id int64
+	err = s.repo.WithTx(ctx, func(tx Repository) error {
+		if err := ensureEmailAvailable(ctx, tx, u.Email, 0); err != nil {
+			return err
+		}
+		roles, err := resolveRoles(ctx, tx, in.Roles)
+		if err != nil {
+			return err
+		}
+		if err := EnsureNewRolesAreActive(roles, nil); err != nil {
+			return err
+		}
+		if err := EnsureRolesCanBeGrantedBy(actor, roles); err != nil {
+			return err
+		}
+		if id, err = tx.Create(ctx, u, actor.UserID); err != nil {
+			return err
+		}
+		u.Roles = roles
+		return tx.ReplaceRoles(ctx, id, u.RoleIDs())
+	})
+	if err != nil {
+		return User{}, err
+	}
+	s.log.InfoContext(ctx, "usuario creado", "user_id", id, "actor_id", actor.UserID)
+	return s.repo.Get(ctx, id)
+}
+
+func buildNewUser(in CreateInput) (User, error) {
+	first, err := NormalizeName("firstName", in.FirstName)
+	if err != nil {
+		return User{}, err
+	}
+	last, err := NormalizeName("lastName", in.LastName)
+	if err != nil {
+		return User{}, err
+	}
+	email, err := NormalizeEmail(in.Email)
+	if err != nil {
+		return User{}, err
+	}
+	phone, err := NormalizePhone(in.PhoneNumber)
+	if err != nil {
+		return User{}, err
+	}
+	if !password.MeetsPolicy(in.Password) {
+		return User{}, apperr.InvalidField("password", "%s", password.PolicyMessage)
+	}
+	return User{FirstName: first, LastName: last, Email: email, PhoneNumber: phone}, nil
+}
+
+// Update aplica los cambios de un administrador (o del propio usuario sobre
+// sus datos básicos). Cada cambio sensible pasa por su regla de dominio.
+func (s *Service) Update(ctx context.Context, actor Actor, id int64, in UpdateInput) (User, error) {
+	var mailboxChanged, deactivated bool
+	err := s.repo.WithTx(ctx, func(tx Repository) error {
+		u, err := tx.GetForUpdate(ctx, id)
+		if err != nil {
+			return err
+		}
+		if u.IsDeleted() {
+			return errUserNotFound
+		}
+		if err := u.EnsureCanBeEditedBy(actor); err != nil {
+			return err
+		}
+
+		if in.FirstName != nil {
+			if u.FirstName, err = NormalizeName("firstName", *in.FirstName); err != nil {
+				return err
+			}
+		}
+		if in.LastName != nil {
+			if u.LastName, err = NormalizeName("lastName", *in.LastName); err != nil {
+				return err
+			}
+		}
+		if in.PhoneNumber != nil {
+			if u.PhoneNumber, err = NormalizePhone(in.PhoneNumber); err != nil {
+				return err
+			}
+		}
+		if in.Status != nil && *in.Status != u.Active {
+			if err := u.EnsureStatusCanBeChangedBy(actor); err != nil {
+				return err
+			}
+			u.Active = *in.Status
+			deactivated = !u.Active
+		}
+
+		if in.Email != nil {
+			email, err := NormalizeEmail(*in.Email)
+			if err != nil {
+				return err
+			}
+			if !equalFold(email, u.Email) {
+				if err := u.EnsureEmailCanBeChangedBy(actor); err != nil {
+					return err
+				}
+				if err := ensureEmailAvailable(ctx, tx, email, u.ID); err != nil {
+					return err
+				}
+			}
+			mailboxChanged = u.ChangeEmail(email, s.now())
+		}
+
+		if in.Roles != nil {
+			if len(*in.Roles) == 0 {
+				return apperr.InvalidField("roles", "Debe asignar al menos un rol")
+			}
+			roles, err := resolveRoles(ctx, tx, *in.Roles)
+			if err != nil {
+				return err
+			}
+			if err := EnsureNewRolesAreActive(roles, u.Roles); err != nil {
+				return err
+			}
+			if !sameRoles(roles, u.Roles) {
+				if err := u.EnsureRolesCanBeChangedBy(actor, roles); err != nil {
+					return err
+				}
+				if err := tx.ReplaceRoles(ctx, u.ID, roleIDs(roles)); err != nil {
+					return err
+				}
+			}
+		}
+
+		return tx.Update(ctx, u, actor.UserID)
+	})
+	if err != nil {
+		return User{}, err
+	}
+	// Un correo nuevo o una cuenta desactivada cierran sus sesiones.
+	if mailboxChanged || deactivated {
+		s.revokeSessions(ctx, id)
+	}
+	return s.repo.Get(ctx, id)
+}
+
+func (s *Service) Delete(ctx context.Context, actor Actor, id int64) error {
+	err := s.repo.WithTx(ctx, func(tx Repository) error {
+		u, err := tx.GetForUpdate(ctx, id)
+		if err != nil {
+			return err
+		}
+		if u.IsDeleted() {
+			return errUserNotFound
+		}
+		if err := u.EnsureCanBeDeletedBy(actor); err != nil {
+			return err
+		}
+		return tx.SoftDelete(ctx, id, actor.UserID)
+	})
+	if err != nil {
+		return err
+	}
+	s.revokeSessions(ctx, id)
+	s.log.InfoContext(ctx, "usuario eliminado", "user_id", id, "actor_id", actor.UserID)
+	return nil
+}
+
+func (s *Service) Restore(ctx context.Context, actor Actor, id int64) (User, error) {
+	err := s.repo.WithTx(ctx, func(tx Repository) error {
+		u, err := tx.GetForUpdate(ctx, id)
+		if err != nil {
+			return err
+		}
+		if err := u.EnsureCanBeRestoredBy(actor); err != nil {
+			return err
+		}
+		return tx.Restore(ctx, id, actor.UserID)
+	})
+	if err != nil {
+		return User{}, err
+	}
+	// Sesiones anteriores a la eliminación no deben revivir al restaurar.
+	s.revokeSessions(ctx, id)
+	return s.repo.Get(ctx, id)
+}
+
+// UpdateProfile: el propio usuario cambia solo sus datos personales; correo,
+// estado y roles quedan fuera de su alcance.
+func (s *Service) UpdateProfile(ctx context.Context, actor Actor, in ProfileInput) (User, error) {
+	err := s.repo.WithTx(ctx, func(tx Repository) error {
+		u, err := tx.GetForUpdate(ctx, actor.UserID)
+		if err != nil {
+			return err
+		}
+		if u.FirstName, err = NormalizeName("firstName", in.FirstName); err != nil {
+			return err
+		}
+		if u.LastName, err = NormalizeName("lastName", in.LastName); err != nil {
+			return err
+		}
+		if u.PhoneNumber, err = NormalizePhone(in.PhoneNumber); err != nil {
+			return err
+		}
+		return tx.Update(ctx, u, actor.UserID)
+	})
+	if err != nil {
+		return User{}, err
+	}
+	return s.repo.Get(ctx, actor.UserID)
+}
+
+// SetPicture sube o reemplaza la foto de perfil de targetID.
+//
+// Orden pensado para no dejar basura ni fotos rotas:
+//  1. Se procesa la imagen (valida y re-codifica) antes de tocar nada.
+//  2. Se guarda el archivo nuevo con un nombre aleatorio (nunca pisa el actual).
+//  3. Se actualiza la base. Si falla, se borra el archivo nuevo.
+//  4. Solo entonces se borra la foto anterior.
+func (s *Service) SetPicture(ctx context.Context, actor Actor, targetID int64, upload []byte) (User, error) {
+	avatar, err := imaging.ProcessAvatar(upload)
+	if err != nil {
+		return User{}, err
+	}
+	suffix, err := randomHex(8)
+	if err != nil {
+		return User{}, err
+	}
+	key := fmt.Sprintf("avatars/%d-%s%s", targetID, suffix, avatar.Ext)
+	if err := s.files.Put(ctx, key, avatar.Data); err != nil {
+		return User{}, fmt.Errorf("guardando foto: %w", err)
+	}
+
+	old, err := s.replacePicture(ctx, actor, targetID, &key)
+	if err != nil {
+		s.deleteFile(ctx, key)
+		return User{}, err
+	}
+	s.deleteFile(ctx, old)
+	return s.repo.Get(ctx, targetID)
+}
+
+// RemovePicture quita la foto de perfil de targetID.
+func (s *Service) RemovePicture(ctx context.Context, actor Actor, targetID int64) (User, error) {
+	old, err := s.replacePicture(ctx, actor, targetID, nil)
+	if err != nil {
+		return User{}, err
+	}
+	s.deleteFile(ctx, old)
+	return s.repo.Get(ctx, targetID)
+}
+
+// replacePicture cambia la clave en la base aplicando las mismas reglas que
+// editar al usuario, y devuelve la clave anterior para borrarla después.
+func (s *Service) replacePicture(ctx context.Context, actor Actor, targetID int64, key *string) (string, error) {
+	var old string
+	err := s.repo.WithTx(ctx, func(tx Repository) error {
+		u, err := tx.GetForUpdate(ctx, targetID)
+		if err != nil {
+			return err
+		}
+		if u.IsDeleted() {
+			return errUserNotFound
+		}
+		if err := u.EnsureCanBeEditedBy(actor); err != nil {
+			return err
+		}
+		if u.ProfilePicture != nil {
+			old = *u.ProfilePicture
+		}
+		return tx.UpdatePicture(ctx, targetID, key, actor.UserID)
+	})
+	return old, err
+}
+
+// deleteFile borra un archivo propio; un fallo solo se registra, porque la
+// operación principal ya se completó (queda un archivo huérfano, no un error).
+func (s *Service) deleteFile(ctx context.Context, key string) {
+	if !storage.IsKey(key) {
+		return
+	}
+	if err := s.files.Delete(ctx, key); err != nil {
+		s.log.WarnContext(ctx, "no se pudo borrar la foto anterior", "key", key, "error", err)
+	}
+}
+
+func randomHex(n int) (string, error) {
+	b := make([]byte, n)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(b), nil
+}
+
+// ChangePassword: el usuario cambia su propia contraseña conociendo la actual.
+// Al terminar, todas sus sesiones (incluida la actual) se cierran con
+// PASSWORD_CHANGED, como en auth-service.
+func (s *Service) ChangePassword(ctx context.Context, actor Actor, current, next, confirm string) error {
+	if next != confirm {
+		return apperr.InvalidField("confirmPassword", "Las contraseñas no coinciden")
+	}
+	if !password.MeetsPolicy(next) {
+		return apperr.InvalidField("newPassword", "%s", password.PolicyMessage)
+	}
+	u, err := s.repo.Get(ctx, actor.UserID)
+	if err != nil {
+		return err
+	}
+	if !s.hasher.Matches(u.PasswordHash, current) {
+		return apperr.InvalidField("currentPassword", "La contraseña actual es incorrecta")
+	}
+	if s.hasher.Matches(u.PasswordHash, next) {
+		return apperr.InvalidField("newPassword", "La nueva contraseña debe ser diferente a la actual")
+	}
+	hash, err := s.hasher.Hash(next)
+	if err != nil {
+		return err
+	}
+	if err := s.repo.UpdatePassword(ctx, u.ID, hash, actor.UserID); err != nil {
+		return err
+	}
+	s.revokeSessions(ctx, u.ID)
+	s.log.InfoContext(ctx, "contraseña cambiada", "user_id", u.ID)
+	return nil
+}
+
+// revokeSessions no hace fallar la operación: el cambio ya se guardó y las
+// sesiones viejas igual serán rechazadas por las reglas de SessionEndReason.
+func (s *Service) revokeSessions(ctx context.Context, userID int64) {
+	if err := s.sessions.RevokeAllSessions(ctx, userID); err != nil {
+		s.log.ErrorContext(ctx, "no se pudieron revocar las sesiones", "user_id", userID, "error", err)
+	}
+}
+
+// --- apoyo ---
+
+func ensureEmailAvailable(ctx context.Context, tx Repository, email string, selfID int64) error {
+	id, deleted, err := tx.FindByEmail(ctx, email)
+	switch {
+	case errors.Is(err, errUserNotFound):
+		return nil
+	case err != nil:
+		return err
+	case id == selfID:
+		return nil
+	case deleted:
+		return apperr.Conflict("El correo %s pertenece a un usuario eliminado. Restáuralo desde Eliminados o usa otro correo", email).WithCode("EMAIL_IN_TRASH")
+	default:
+		return apperr.Conflict("El correo %s ya está registrado en el sistema", email).WithCode("EMAIL_TAKEN")
+	}
+}
+
+// resolveRoles convierte nombres en roles vigentes; si falta alguno, es un error del formulario.
+func resolveRoles(ctx context.Context, tx Repository, names []string) ([]RoleRef, error) {
+	unique := make([]string, 0, len(names))
+	seen := map[string]bool{}
+	for _, n := range names {
+		key := lowerTrim(n)
+		if key != "" && !seen[key] {
+			seen[key] = true
+			unique = append(unique, n)
+		}
+	}
+	roles, err := tx.RolesByNames(ctx, unique)
+	if err != nil {
+		return nil, err
+	}
+	if len(roles) != len(unique) {
+		return nil, apperr.InvalidField("roles", "Uno o más roles no existen")
+	}
+	return roles, nil
+}
+
+func roleIDs(roles []RoleRef) []int64 {
+	ids := make([]int64, len(roles))
+	for i, r := range roles {
+		ids[i] = r.ID
+	}
+	return ids
+}
+
+func sameRoles(a, b []RoleRef) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	set := make(map[int64]bool, len(b))
+	for _, r := range b {
+		set[r.ID] = true
+	}
+	for _, r := range a {
+		if !set[r.ID] {
+			return false
+		}
+	}
+	return true
+}

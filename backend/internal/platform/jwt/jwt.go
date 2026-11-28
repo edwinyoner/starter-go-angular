@@ -29,8 +29,15 @@ type Claims struct {
 	Email      string `json:"email"`
 	RoleID     int64  `json:"roleId"`
 	ActiveRole string `json:"activeRole"`
+	// IssuedAtMs es la hora de emisión en milisegundos. El "iat" estándar solo
+	// tiene segundos: con él, un token emitido en el mismo segundo pero ANTES
+	// de un cambio de contraseña o correo seguiría valiendo hasta vencer.
+	IssuedAtMs int64 `json:"iatMs"`
 	gojwt.RegisteredClaims
 }
+
+// IssuedAtPrecise devuelve la hora de emisión con precisión de milisegundos.
+func (c Claims) IssuedAtPrecise() time.Time { return time.UnixMilli(c.IssuedAtMs) }
 
 // UserID convierte el "sub" (siempre string en JWT) al id numérico del usuario.
 func (c Claims) UserID() (int64, error) {
@@ -59,6 +66,7 @@ func (m *Manager) Issue(userID int64, email string, roleID int64, roleName strin
 		Email:      email,
 		RoleID:     roleID,
 		ActiveRole: roleName,
+		IssuedAtMs: now.UnixMilli(),
 		RegisteredClaims: gojwt.RegisteredClaims{
 			Issuer:    m.issuer,
 			Subject:   strconv.FormatInt(userID, 10),
@@ -96,7 +104,7 @@ func (m *Manager) Parse(token string) (Claims, error) {
 	default:
 		return Claims{}, ErrInvalid
 	}
-	if _, err := claims.UserID(); err != nil || claims.RoleID <= 0 || claims.IssuedAt == nil {
+	if _, err := claims.UserID(); err != nil || claims.RoleID <= 0 || claims.IssuedAt == nil || claims.IssuedAtMs <= 0 {
 		return Claims{}, ErrInvalid
 	}
 	return claims, nil
