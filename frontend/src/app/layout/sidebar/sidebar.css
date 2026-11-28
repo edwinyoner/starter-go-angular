@@ -1,0 +1,159 @@
+:host {
+  display: contents;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  width: var(--sidebar-width);
+  height: 100%;
+  background: var(--sidebar-bg);
+  color: var(--sidebar-text);
+  transition: width var(--transition);
+  overflow: hidden;
+}
+.sidebar.collapsed {
+  width: var(--sidebar-width-collapsed);
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: var(--header-height);
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--sidebar-border);
+  color: var(--sidebar-text-strong);
+  text-decoration: none;
+}
+.brand:hover {
+  text-decoration: none;
+}
+.collapsed .brand {
+  align-items: center;
+  padding: var(--space-3) 0;
+}
+.brand-name {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.brand-tagline {
+  font-size: var(--text-xs);
+  color: var(--sidebar-title);
+}
+.brand-initials {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.user {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--sidebar-border);
+}
+.collapsed .user {
+  justify-content: center;
+  padding: var(--space-4) 0;
+}
+.user-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.user-name {
+  font-weight: 600;
+  color: var(--sidebar-text-strong);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.user-role {
+  font-size: var(--text-xs);
+  color: var(--sidebar-title);
+}
+
+.nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-2) 0;
+}
+.nav-title {
+  padding: var(--space-4) var(--space-5) var(--space-1);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sidebar-title);
+}
+.nav-divider {
+  height: 1px;
+  margin: var(--space-2) var(--space-4);
+  background: var(--sidebar-border);
+}
+.nav-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 2px var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  color: var(--sidebar-text);
+  text-decoration: none;
+  transition: background var(--transition);
+}
+.nav-link:hover {
+  background: var(--sidebar-bg-hover);
+  color: var(--sidebar-text-strong);
+  text-decoration: none;
+}
+.nav-link.active {
+  background: var(--sidebar-active);
+  color: var(--sidebar-text-strong);
+}
+/* Barra a la izquierda de la opción activa: se ve aun con el menú minimizado. */
+.nav-link.active::before {
+  content: "";
+  position: absolute;
+  left: calc(-1 * var(--space-3));
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--brand-300);
+}
+.collapsed .nav-link {
+  justify-content: center;
+}
+.nav-icon {
+  width: 18px;
+  text-align: center;
+}
+
+.collapse-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  border: 0;
+  border-top: 1px solid var(--sidebar-border);
+  background: transparent;
+  color: var(--sidebar-text);
+  cursor: pointer;
+}
+.collapse-toggle:hover {
+  color: var(--sidebar-text-strong);
+  background: var(--sidebar-bg-hover);
+}
+
+/* En celular el menú se abre completo encima del contenido: minimizar no aplica. */
+@media (max-width: 991px) {
+  .collapse-toggle {
+    display: none;
+  }
+}

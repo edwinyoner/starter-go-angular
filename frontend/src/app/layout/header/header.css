@@ -1,0 +1,55 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--header-height);
+  padding: 0 var(--space-5);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.menu-button {
+  display: none;
+}
+@media (max-width: 991px) {
+  .menu-button {
+    display: inline-flex;
+  }
+}
+
+.user-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  font: inherit;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+.user-button:hover {
+  background: var(--surface-hover);
+}
+.user-button .fa-chevron-down {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+@media (max-width: 575px) {
+  .user-name {
+    display: none;
+  }
+}
+
+/* El menú se dibuja en el overlay del CDK, fuera de este componente. */
+:host ::ng-deep .menu-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+}

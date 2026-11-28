@@ -1,0 +1,65 @@
+.shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* El menú queda fijo a la izquierda; el contenido se desplaza a su lado. */
+.sidebar-slot {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  flex-shrink: 0;
+  z-index: 30;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0; /* sin esto, una tabla ancha empujaría el menú */
+}
+
+.content {
+  flex: 1;
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: var(--space-5);
+}
+
+.footer {
+  padding: var(--space-4) var(--space-5);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.backdrop {
+  display: none;
+}
+
+/* Celular y tablet: el menú se abre encima del contenido. */
+@media (max-width: 991px) {
+  .sidebar-slot {
+    position: fixed;
+    left: 0;
+    top: 0;
+    transform: translateX(-100%);
+    transition: transform var(--transition);
+  }
+  .mobile-open .sidebar-slot {
+    transform: translateX(0);
+    box-shadow: var(--shadow-lg);
+  }
+  .mobile-open .backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    background: var(--overlay);
+  }
+  .content {
+    padding: var(--space-4);
+  }
+}

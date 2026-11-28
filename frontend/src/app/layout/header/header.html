@@ -1,0 +1,55 @@
+<header class="header">
+  <button type="button" class="btn btn-ghost btn-icon menu-button" (click)="openMenu.emit()" aria-label="Abrir menú">
+    <i class="fa-solid fa-bars" aria-hidden="true"></i>
+  </button>
+
+  <span class="spacer"></span>
+
+  <!-- Tema: menú accesible del Angular CDK (teclado, foco y cierre con Esc) -->
+  <button
+    type="button"
+    class="btn btn-ghost btn-icon"
+    [cdkMenuTriggerFor]="themeMenu"
+    aria-label="Cambiar tema"
+    title="Cambiar tema"
+  >
+    <i class="fa-solid" [class.fa-moon]="effective() === 'dark'" [class.fa-sun]="effective() === 'light'" aria-hidden="true"></i>
+  </button>
+  <ng-template #themeMenu>
+    <div class="menu" cdkMenu>
+      @for (t of themes; track t.mode) {
+        <button type="button" class="menu-item" cdkMenuItem (cdkMenuItemTriggered)="setTheme(t.mode)">
+          <i [class]="t.icon" aria-hidden="true"></i>
+          <span class="spacer">{{ t.label }}</span>
+          @if (mode() === t.mode) {
+            <i class="fa-solid fa-check" aria-label="seleccionado"></i>
+          }
+        </button>
+      }
+    </div>
+  </ng-template>
+
+  @if (user(); as u) {
+    <button type="button" class="user-button" [cdkMenuTriggerFor]="userMenu" aria-label="Menú de usuario">
+      <app-avatar [src]="u.profilePicture" [name]="fullName()" size="sm" />
+      <span class="user-name">{{ u.firstName }}</span>
+      <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+    </button>
+    <ng-template #userMenu>
+      <div class="menu" cdkMenu>
+        <div class="menu-heading">
+          <strong>{{ fullName() }}</strong>
+          <span class="text-muted">{{ u.email }}</span>
+          <span class="badge badge-primary">{{ activeRole() }}</span>
+        </div>
+        <div class="menu-divider"></div>
+        <a class="menu-item" cdkMenuItem routerLink="/profile">
+          <i class="fa-solid fa-id-badge" aria-hidden="true"></i> Mi perfil
+        </a>
+        <button type="button" class="menu-item danger" cdkMenuItem (cdkMenuItemTriggered)="logout.emit()">
+          <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Cerrar sesión
+        </button>
+      </div>
+    </ng-template>
+  }
+</header>

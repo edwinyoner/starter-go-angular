@@ -1,0 +1,131 @@
+<app-page-header title="Guía de estilos" icon="fa-solid fa-palette" subtitle="Componentes base del panel. Cambia el tema arriba a la derecha para revisarlos en modo oscuro." />
+
+<div class="stack">
+  <section class="card">
+    <div class="card-header"><h2>Colores</h2></div>
+    <div class="card-body grid">
+      @for (s of swatches; track s) {
+        <div>
+          <div class="swatch" [style.background]="'var(' + s + ')'"></div>
+          <code class="text-muted">{{ s }}</code>
+        </div>
+      }
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header"><h2>Botones por acción</h2></div>
+    <div class="card-body stack">
+      <div class="row">
+        <button type="button" class="btn btn-create"><i class="fa-solid fa-plus"></i> Crear</button>
+        <button type="button" class="btn btn-create"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
+        <button type="button" class="btn btn-create"><i class="fa-solid fa-trash-arrow-up"></i> Restaurar</button>
+        <button type="button" class="btn btn-edit"><i class="fa-solid fa-pen"></i> Editar</button>
+        <button type="button" class="btn btn-view"><i class="fa-solid fa-eye"></i> Ver</button>
+        <button type="button" class="btn btn-delete"><i class="fa-solid fa-trash"></i> Eliminar</button>
+      </div>
+      <div class="row">
+        <button type="button" class="btn btn-primary">Principal</button>
+        <button type="button" class="btn">Secundario</button>
+        <button type="button" class="btn btn-ghost">Discreto</button>
+        <button type="button" class="btn btn-primary" disabled>Deshabilitado</button>
+        <button type="button" class="btn btn-primary" disabled><span class="spinner"></span> Guardando...</button>
+        <button type="button" class="btn btn-sm btn-edit">Pequeño</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header"><h2>Formulario</h2></div>
+    <div class="card-body grid-2">
+      <div class="field">
+        <label class="label" for="ds-name">Nombre <span class="required">*</span></label>
+        <input id="ds-name" class="input" placeholder="Ej. Ana" />
+        <span class="field-hint">Como aparecerá en el panel.</span>
+      </div>
+      <div class="field">
+        <label class="label" for="ds-email">Correo</label>
+        <input id="ds-email" class="input is-invalid" value="no-es-correo" aria-invalid="true" aria-describedby="ds-email-err" />
+        <span class="field-error" id="ds-email-err">El correo no es válido.</span>
+      </div>
+      <div class="field">
+        <label class="label" for="ds-role">Rol</label>
+        <select id="ds-role" class="select">
+          <option>ADMIN</option>
+          <option>OPERADOR</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="label" for="ds-off">Deshabilitado</label>
+        <input id="ds-off" class="input" value="Solo lectura" disabled />
+      </div>
+      <label class="checkbox"><input type="checkbox" checked /> Activo</label>
+    </div>
+    <div class="card-footer">
+      <button type="button" class="btn">Cancelar</button>
+      <button type="button" class="btn btn-create"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header"><h2>Tabla</h2></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Usuario</th>
+            <th>Rol</th>
+            <th>Estado</th>
+            <th class="actions">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of rows; track r.email) {
+            <tr>
+              <td>
+                <div class="row">
+                  <app-avatar [name]="r.name" size="sm" />
+                  <div>
+                    <div>{{ r.name }}</div>
+                    <div class="text-muted">{{ r.email }}</div>
+                  </div>
+                </div>
+              </td>
+              <td><span class="badge badge-primary">{{ r.role }}</span></td>
+              <td>
+                @if (r.active) {
+                  <span class="badge badge-success">Activo</span>
+                } @else {
+                  <span class="badge badge-danger">Inactivo</span>
+                }
+              </td>
+              <td class="actions">
+                <button type="button" class="btn btn-sm btn-icon btn-view" aria-label="Ver"><i class="fa-solid fa-eye"></i></button>
+                <button type="button" class="btn btn-sm btn-icon btn-edit" aria-label="Editar"><i class="fa-solid fa-pen"></i></button>
+                <button type="button" class="btn btn-sm btn-icon btn-delete" aria-label="Eliminar"><i class="fa-solid fa-trash"></i></button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header"><h2>Alertas e insignias</h2></div>
+    <div class="card-body stack">
+      <div class="alert alert-success" role="status"><i class="fa-solid fa-circle-check"></i> Usuario creado correctamente.</div>
+      <div class="alert alert-danger" role="alert"><i class="fa-solid fa-circle-xmark"></i> No se pudo guardar.</div>
+      <div class="alert alert-warning"><i class="fa-solid fa-triangle-exclamation"></i> Tu sesión vencerá pronto.</div>
+      <div class="alert alert-info"><i class="fa-solid fa-circle-info"></i> Revisa tu correo para verificar la cuenta.</div>
+      <div class="row">
+        <span class="badge">Neutra</span>
+        <span class="badge badge-primary">Primaria</span>
+        <span class="badge badge-success">Éxito</span>
+        <span class="badge badge-danger">Peligro</span>
+        <span class="badge badge-warning">Aviso</span>
+        <span class="badge badge-info">Info</span>
+      </div>
+    </div>
+  </section>
+</div>

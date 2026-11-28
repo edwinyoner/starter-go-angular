@@ -1,0 +1,5 @@
+/* Estilos globales: el orden importa (variables, base, componentes). */
+@import "./styles/tokens.css";
+@import "./styles/base.css";
+@import "./styles/components.css";
+@import "@angular/cdk/overlay-prebuilt.css";

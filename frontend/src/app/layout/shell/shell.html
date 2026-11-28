@@ -1,0 +1,16 @@
+<div class="shell" [class.collapsed]="collapsed()" [class.mobile-open]="mobileOpen()">
+  <div class="sidebar-slot">
+    <app-sidebar [collapsed]="collapsed() && !mobileOpen()" (toggle)="toggleCollapsed()" (navigate)="closeMobile()" />
+  </div>
+  <div class="backdrop" (click)="closeMobile()" aria-hidden="true"></div>
+
+  <div class="main">
+    <app-header (openMenu)="openMobile()" (logout)="logout()" />
+    <main class="content" id="contenido">
+      <router-outlet />
+    </main>
+    <footer class="footer">
+      <span>{{ brand.name }} &copy; {{ year }} {{ brand.owner }}</span>
+    </footer>
+  </div>
+</div>

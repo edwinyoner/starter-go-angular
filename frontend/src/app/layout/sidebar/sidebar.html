@@ -1,0 +1,57 @@
+<aside class="sidebar" [class.collapsed]="collapsed()" aria-label="Menú principal">
+  <!-- Marca: nombre completo, o las iniciales con el menú minimizado -->
+  <a class="brand" routerLink="/dashboard" (click)="navigate.emit()" [title]="brand.name">
+    @if (collapsed()) {
+      <span class="brand-initials">{{ brand.initials }}</span>
+    } @else {
+      <span class="brand-name">{{ brand.name }}</span>
+      <span class="brand-tagline">{{ brand.tagline }}</span>
+    }
+  </a>
+
+  <!-- Usuario con sesión: con el menú minimizado queda solo el avatar -->
+  @if (user(); as u) {
+    <div class="user" [title]="fullName() + ' (' + activeRole() + ')'">
+      <app-avatar [src]="u.profilePicture" [name]="fullName()" />
+      @if (!collapsed()) {
+        <div class="user-text">
+          <span class="user-name">{{ fullName() }}</span>
+          <span class="user-role"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> {{ activeRole() }}</span>
+        </div>
+      }
+    </div>
+  }
+
+  <nav class="nav">
+    @for (section of sections(); track section.title) {
+      @if (!collapsed()) {
+        <div class="nav-title">{{ section.title }}</div>
+      } @else {
+        <div class="nav-divider" aria-hidden="true"></div>
+      }
+      @for (item of section.items; track item.route) {
+        <a
+          class="nav-link"
+          [routerLink]="item.route"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          [title]="collapsed() ? item.label : ''"
+          (click)="navigate.emit()"
+        >
+          <i [class]="item.icon + ' nav-icon'" aria-hidden="true"></i>
+          <span class="nav-label" [class.sr-only]="collapsed()">{{ item.label }}</span>
+        </a>
+      }
+    }
+  </nav>
+
+  <button
+    type="button"
+    class="collapse-toggle"
+    (click)="toggle.emit()"
+    [attr.aria-label]="collapsed() ? 'Expandir menú' : 'Minimizar menú'"
+    [title]="collapsed() ? 'Expandir menú' : 'Minimizar menú'"
+  >
+    <i class="fa-solid" [class.fa-angles-right]="collapsed()" [class.fa-angles-left]="!collapsed()" aria-hidden="true"></i>
+  </button>
+</aside>

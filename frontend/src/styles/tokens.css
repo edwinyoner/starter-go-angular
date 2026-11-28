@@ -1,0 +1,137 @@
+/*
+ * Variables de diseño (design tokens).
+ *
+ * Por qué todo es una variable:
+ *   - Cada proyecto de cliente cambia su marca editando SOLO el bloque "Marca".
+ *   - El modo oscuro no repite estilos: redefine estas mismas variables en
+ *     [data-theme="dark"]. Ningún componente usa un color fijo, así nada
+ *     queda blanco sobre blanco al cambiar de tema.
+ */
+
+:root {
+  /* --- Marca (cambiar por proyecto) --- */
+  --brand-900: #0b1f3a; /* azul marino principal */
+  --brand-700: #1f3b5c;
+  --brand-500: #2f5d8c;
+  --brand-300: #7fa3c9;
+  --brand-100: #e7eef7;
+
+  /* --- Colores por acción (convención Winner Systems) --- */
+  --action-create: #198754; /* verde: crear, guardar, restaurar */
+  --action-create-hover: #146c43;
+  --action-delete: #dc3545; /* rojo: eliminar */
+  --action-delete-hover: #b02a37;
+  --action-edit: #e8710a; /* naranja: editar */
+  --action-edit-hover: #c25e05;
+  --action-view: #0aa2c0; /* azul claro: ver */
+  --action-view-hover: #08849c;
+  --action-contrast: #ffffff;
+
+  /* --- Estados --- */
+  --success: #198754;
+  --success-soft: #d1e7dd;
+  --danger: #dc3545;
+  --danger-soft: #f8d7da;
+  --warning: #b86e00;
+  --warning-soft: #fff3cd;
+  --info: #0a7ea4;
+  --info-soft: #d7f0f7;
+
+  /* --- Superficies y texto (tema claro) --- */
+  --bg: #f3f5f8;
+  --surface: #ffffff;
+  --surface-2: #f8f9fb;
+  --surface-hover: #eef2f7;
+  --border: #dde3ea;
+  --border-strong: #c3ccd7;
+  --text: #1c2733;
+  --text-muted: #5f6b7a;
+  --text-inverse: #ffffff;
+  --primary: var(--brand-700);
+  --primary-hover: var(--brand-900);
+  --primary-soft: var(--brand-100);
+  --link: var(--brand-500);
+  --focus-ring: 0 0 0 3px color-mix(in srgb, var(--brand-500) 35%, transparent);
+  --overlay: rgb(11 31 58 / 45%);
+  --shadow-sm: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 10%);
+  --shadow-md: 0 4px 12px rgb(16 24 40 / 10%);
+  --shadow-lg: 0 12px 32px rgb(16 24 40 / 18%);
+
+  /* --- Menú lateral (siempre oscuro, en ambos temas) --- */
+  --sidebar-bg: var(--brand-900);
+  --sidebar-bg-hover: color-mix(in srgb, var(--brand-700) 80%, transparent);
+  --sidebar-active: var(--brand-700);
+  --sidebar-text: #c9d6e6;
+  --sidebar-text-strong: #ffffff;
+  --sidebar-title: #7f93ab;
+  --sidebar-border: rgb(255 255 255 / 8%);
+  --sidebar-width: 260px;
+  --sidebar-width-collapsed: 72px;
+
+  /* --- Tipografía --- */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+
+  /* --- Espaciado, bordes y movimiento --- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --radius-sm: 4px;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --radius-full: 999px;
+  --header-height: 60px;
+  --transition: 150ms ease;
+
+  color-scheme: light;
+}
+
+/* Modo oscuro: mismas variables, otros valores. */
+[data-theme="dark"] {
+  --success: #4cc38a;
+  --success-soft: rgb(76 195 138 / 15%);
+  --danger: #f0717d;
+  --danger-soft: rgb(240 113 125 / 15%);
+  --warning: #f2b84b;
+  --warning-soft: rgb(242 184 75 / 15%);
+  --info: #5cc8e6;
+  --info-soft: rgb(92 200 230 / 15%);
+
+  --bg: #0c1420;
+  --surface: #131e2c;
+  --surface-2: #182536;
+  --surface-hover: #1e2d41;
+  --border: #26364a;
+  --border-strong: #35485f;
+  --text: #e3e9f0;
+  --text-muted: #93a2b4;
+  --primary: var(--brand-500);
+  --primary-hover: #3a6fa5;
+  --primary-soft: rgb(47 93 140 / 25%);
+  --link: var(--brand-300);
+  --overlay: rgb(0 0 0 / 60%);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
+  --shadow-md: 0 4px 12px rgb(0 0 0 / 45%);
+  --shadow-lg: 0 12px 32px rgb(0 0 0 / 55%);
+
+  --sidebar-bg: #08111d;
+  --sidebar-active: var(--brand-700);
+
+  color-scheme: dark;
+}
+
+/* Accesibilidad: quien pidió menos movimiento en su sistema no ve animaciones. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --transition: 0ms;
+  }
+}
