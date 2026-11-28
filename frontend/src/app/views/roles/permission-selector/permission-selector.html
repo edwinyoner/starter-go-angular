@@ -1,0 +1,71 @@
+<div class="toolbar">
+  <div class="input-group search">
+    <input
+      class="input"
+      type="search"
+      placeholder="Buscar módulo o permiso"
+      aria-label="Buscar permisos"
+      [value]="search()"
+      (input)="search.set($any($event.target).value)"
+    />
+    <i class="fa-solid fa-magnifying-glass input-addon text-muted" aria-hidden="true"></i>
+  </div>
+  <span class="count" aria-live="polite">
+    <strong>{{ selected().length }}</strong> de {{ catalog().length }} seleccionados
+  </span>
+  <button type="button" class="btn btn-sm" [disabled]="disabled() || visibleCount() === 0" (click)="markVisible()">
+    <i class="fa-solid fa-check-double" aria-hidden="true"></i> {{ search() ? 'Marcar resultados' : 'Marcar todos' }}
+  </button>
+  <button type="button" class="btn btn-sm" [disabled]="disabled() || selected().length === 0" (click)="clearAll()">
+    <i class="fa-solid fa-eraser" aria-hidden="true"></i> Limpiar
+  </button>
+</div>
+
+<div class="modules" [class.is-invalid]="invalid()">
+  @for (g of groups(); track g.module) {
+    <fieldset class="module" [disabled]="disabled()" [class.full]="allOn(g.permissions)">
+      <legend class="module-head">
+        <label class="checkbox">
+          <input
+            type="checkbox"
+            [checked]="allOn(g.permissions)"
+            [indeterminate]="someOn(g.permissions) && !allOn(g.permissions)"
+            (change)="toggleGroup(g)"
+            [attr.aria-label]="'Todos los permisos de ' + g.label"
+          />
+          <i [class]="g.icon + ' module-icon'" aria-hidden="true"></i>
+          <span class="module-name">{{ g.label }}</span>
+        </label>
+        <span class="module-count" [class.some]="selectedIn(g) > 0">{{ selectedIn(g) }}/{{ g.permissions.length }}</span>
+      </legend>
+      <ul>
+        @for (p of g.permissions; track p.id) {
+          <li>
+            <label
+              class="perm"
+              [class.on]="isSelected(p)"
+              [class.locked]="isLocked(p)"
+              [title]="isLocked(p) ? 'Solo puedes conceder permisos que tú mismo tienes' : p.name"
+            >
+              <input type="checkbox" [checked]="isSelected(p)" [disabled]="isLocked(p)" (change)="toggle(p)" [attr.data-perm]="p.name" />
+              <span class="perm-text">
+                <span class="perm-action">{{ label(p) }}</span>
+                @if (p.description) {
+                  <span class="perm-desc text-muted">{{ p.description }}</span>
+                }
+              </span>
+              @if (isLocked(p)) {
+                <i class="fa-solid fa-lock text-muted" aria-hidden="true"></i>
+              }
+              <code class="perm-code">{{ p.name }}</code>
+            </label>
+          </li>
+        }
+      </ul>
+    </fieldset>
+  } @empty {
+    <p class="empty text-muted">
+      {{ search() ? 'Ningún permiso coincide con la búsqueda.' : 'No hay permisos disponibles.' }}
+    </p>
+  }
+</div>

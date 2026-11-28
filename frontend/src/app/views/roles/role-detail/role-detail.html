@@ -1,0 +1,84 @@
+@if (role.error(); as e) {
+  <app-page-header title="Rol" icon="fa-solid fa-shield-halved" />
+  <div class="alert alert-danger" role="alert">
+    <i class="fa-solid fa-circle-xmark" aria-hidden="true"></i>
+    <span class="spacer">{{ e.status === 404 ? 'Este rol no existe o fue eliminado.' : e.message }}</span>
+    <a class="btn btn-sm" routerLink="/roles">Volver a la lista</a>
+  </div>
+} @else if (role.data(); as r) {
+  <app-page-header [title]="r.name" icon="fa-solid fa-shield-halved" [subtitle]="r.description ?? 'Sin descripción'">
+    <a class="btn" routerLink="/roles"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Volver</a>
+    @if (canEdit()) {
+      <a class="btn btn-edit" [routerLink]="['/roles', r.id, 'edit']"><i class="fa-solid fa-pen" aria-hidden="true"></i> Editar</a>
+    }
+    @if (canDeleteAtAll()) {
+      <button type="button" class="btn btn-delete" (click)="remove(r)" [disabled]="!deletable()" [title]="blockedReason(r) ?? 'Eliminar'">
+        <i class="fa-solid fa-trash" aria-hidden="true"></i> Eliminar
+      </button>
+    }
+  </app-page-header>
+
+  @if (isMyRole()) {
+    <div class="alert alert-info" style="margin-bottom: var(--space-4)">
+      <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+      <span>Es tu rol activo: si cambian sus permisos, tu menú se ajusta solo.</span>
+    </div>
+  }
+
+  <div class="detail">
+    <section class="card">
+      <div class="card-header"><h2>Resumen</h2></div>
+      <dl class="card-body facts">
+        <dt>Estado</dt>
+        <dd>
+          @if (r.status) {
+            <span class="badge badge-success">Activo</span>
+          } @else {
+            <span class="badge badge-danger">Inactivo</span>
+          }
+          @if (r.systemRole) {
+            <span class="badge badge-primary"><i class="fa-solid fa-lock" aria-hidden="true"></i> Sistema</span>
+          }
+        </dd>
+        <dt>Usuarios</dt>
+        <dd>
+          @if (canSeeUsers() && r.userCount > 0) {
+            <a [routerLink]="['/users']" [queryParams]="{ roleId: r.id }">{{ usersLabel(r.userCount) }}</a>
+          } @else {
+            {{ r.userCount === 0 ? 'Ninguno' : usersLabel(r.userCount) }}
+          }
+        </dd>
+        <dt>Permisos</dt>
+        <dd>{{ r.permissions.length }}</dd>
+        <dt>Creado</dt>
+        <dd>{{ r.createdAt | date: 'medium' }}</dd>
+        <dt>Última modificación</dt>
+        <dd>{{ r.updatedAt | date: 'medium' }}</dd>
+      </dl>
+    </section>
+
+    <section class="card">
+      <div class="card-header"><h2>Permisos por módulo</h2></div>
+      <div class="card-body modules">
+        @for (g of groups(); track g.module) {
+          <div class="module">
+            <h3><i [class]="g.icon" aria-hidden="true"></i> {{ g.label }}</h3>
+            <ul>
+              @for (p of g.permissions; track p.id) {
+                <li [title]="p.description ?? p.name">
+                  <i class="fa-solid fa-check" aria-hidden="true"></i>
+                  {{ label(p) }}
+                  <code>{{ p.name }}</code>
+                </li>
+              }
+            </ul>
+          </div>
+        } @empty {
+          <span class="text-muted">Sin permisos.</span>
+        }
+      </div>
+    </section>
+  </div>
+} @else {
+  <p class="row text-muted" role="status"><span class="spinner"></span> Cargando...</p>
+}

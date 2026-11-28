@@ -1,0 +1,147 @@
+<app-page-header title="Roles" icon="fa-solid fa-shield-halved" subtitle="Cada rol agrupa los permisos que reciben sus usuarios.">
+  <a class="btn" routerLink="/permissions" *appHasPermission="'permissions.read'">
+    <i class="fa-solid fa-table-cells" aria-hidden="true"></i> Matriz de permisos
+  </a>
+  <a class="btn btn-create" routerLink="/roles/new" *appHasPermission="['roles.create', 'permissions.read']">
+    <i class="fa-solid fa-plus" aria-hidden="true"></i> Nuevo rol
+  </a>
+</app-page-header>
+
+@if (canSeeTrash()) {
+  <div class="tabs" role="tablist" aria-label="Vista">
+    <button type="button" role="tab" class="tab" [class.active]="!query().deleted" [attr.aria-selected]="!query().deleted" (click)="patch({ deleted: false })">
+      <i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Activos
+    </button>
+    <button type="button" role="tab" class="tab" [class.active]="query().deleted" [attr.aria-selected]="query().deleted" (click)="patch({ deleted: true })">
+      <i class="fa-solid fa-trash" aria-hidden="true"></i> Papelera
+    </button>
+  </div>
+}
+
+<div class="card">
+  <div class="filters">
+    <div class="input-group search">
+      <input
+        class="input"
+        type="search"
+        placeholder="Buscar por nombre o descripción"
+        aria-label="Buscar por nombre o descripción"
+        [value]="search()"
+        (input)="search.set($any($event.target).value)"
+      />
+      <i class="fa-solid fa-magnifying-glass input-addon text-muted" aria-hidden="true"></i>
+    </div>
+    @if (!query().deleted) {
+      <select class="select" aria-label="Estado" (change)="patch({ status: statusFilter($any($event.target).value) })">
+        <option value="" [selected]="query().status === null">Todos los estados</option>
+        <option value="true" [selected]="query().status === true">Activos</option>
+        <option value="false" [selected]="query().status === false">Inactivos</option>
+      </select>
+    }
+  </div>
+
+  @if (roles.error(); as e) {
+    <div class="card-body">
+      <div class="alert alert-danger" role="alert"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> {{ e.message }}</div>
+    </div>
+  }
+
+  <div class="table-wrap" [attr.aria-busy]="roles.loading()">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Rol</th>
+          <th class="num">Usuarios</th>
+          <th class="num">Permisos</th>
+          <th>Estado</th>
+          <th>{{ query().deleted ? 'Eliminado' : 'Creado' }}</th>
+          <th class="actions">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (roles.loading() && !roles.data()) {
+          <tr>
+            <td colspan="6" class="empty"><span class="spinner"></span> Cargando...</td>
+          </tr>
+        }
+        @for (r of roles.data()?.content ?? []; track r.id) {
+          <tr [class.busy]="busyId() === r.id">
+            <td>
+              <div class="role-cell">
+                @if (query().deleted) {
+                  <span class="name">{{ r.name }}</span>
+                } @else {
+                  <a class="name" [routerLink]="['/roles', r.id]">{{ r.name }}</a>
+                }
+                @if (r.systemRole) {
+                  <span class="badge badge-primary" title="No se renombra, desactiva ni elimina"><i class="fa-solid fa-lock" aria-hidden="true"></i> Sistema</span>
+                }
+                @if (r.description) {
+                  <span class="text-muted desc">{{ r.description }}</span>
+                }
+              </div>
+            </td>
+            <td class="num">{{ r.userCount }}</td>
+            <td class="num">{{ r.permissions.length }}</td>
+            <td>
+              @if (r.status) {
+                <span class="badge badge-success">Activo</span>
+              } @else {
+                <span class="badge badge-danger">Inactivo</span>
+              }
+            </td>
+            <td class="text-muted">{{ (query().deleted ? r.deletedAt : r.createdAt) | date: 'short' }}</td>
+            <td class="actions">
+              @if (query().deleted) {
+                <button type="button" class="btn btn-sm btn-create" (click)="restore(r)" [disabled]="busyId() === r.id">
+                  <i class="fa-solid fa-trash-arrow-up" aria-hidden="true"></i> Restaurar
+                </button>
+              } @else {
+                <a class="btn btn-sm btn-icon btn-view" [routerLink]="['/roles', r.id]" aria-label="Ver" title="Ver">
+                  <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                </a>
+                @if (canEdit() && editable(r)) {
+                  <a *appHasPermission="'permissions.read'" class="btn btn-sm btn-icon btn-edit" [routerLink]="['/roles', r.id, 'edit']" aria-label="Editar" title="Editar">
+                    <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                  </a>
+                }
+                @if (canDelete() && !r.systemRole) {
+                  <!-- Con usuarios: el botón queda visible pero deshabilitado, con el motivo. -->
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-icon btn-delete"
+                    (click)="remove(r)"
+                    [disabled]="busyId() === r.id || !deletable(r)"
+                    aria-label="Eliminar"
+                    [title]="blockedReason(r) ?? 'Eliminar'"
+                  >
+                    <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                  </button>
+                }
+              }
+            </td>
+          </tr>
+        } @empty {
+          @if (!roles.loading()) {
+            <tr>
+              <td colspan="6" class="empty">
+                {{ query().deleted ? 'La papelera está vacía.' : 'No hay roles con estos filtros.' }}
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (roles.data(); as p) {
+    <app-pagination
+      [page]="p.pageNumber"
+      [size]="p.pageSize"
+      [total]="p.totalElements"
+      [pages]="p.totalPages"
+      (pageChange)="patch({ page: $event })"
+      (sizeChange)="patch({ size: $event })"
+    />
+  }
+</div>

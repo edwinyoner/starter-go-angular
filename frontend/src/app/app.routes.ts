@@ -80,6 +80,50 @@ export const routes: Routes = [
         },
         'users.update',
       ),
+      withPermissions(
+        {
+          path: 'roles',
+          title: 'Roles',
+          loadComponent: () => import('./views/roles/role-list/role-list').then((m) => m.RoleList),
+        },
+        'roles.read',
+      ),
+      // Crear y editar roles necesita además el catálogo de permisos.
+      withPermissions(
+        {
+          path: 'roles/new',
+          title: 'Nuevo rol',
+          loadComponent: () => import('./views/roles/role-form/role-form').then((m) => m.RoleForm),
+        },
+        'roles.create',
+        'permissions.read',
+      ),
+      withPermissions(
+        {
+          path: 'roles/:id',
+          title: 'Rol',
+          loadComponent: () => import('./views/roles/role-detail/role-detail').then((m) => m.RoleDetail),
+        },
+        'roles.read',
+      ),
+      withPermissions(
+        {
+          path: 'roles/:id/edit',
+          title: 'Editar rol',
+          loadComponent: () => import('./views/roles/role-form/role-form').then((m) => m.RoleForm),
+        },
+        'roles.update',
+        'permissions.read',
+      ),
+      withPermissions(
+        {
+          path: 'permissions',
+          title: 'Permisos',
+          loadComponent: () =>
+            import('./views/permissions/permission-matrix/permission-matrix').then((m) => m.PermissionMatrix),
+        },
+        'permissions.read',
+      ),
       {
         path: 'forbidden',
         title: 'Sin permiso',

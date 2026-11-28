@@ -1,0 +1,131 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+.search {
+  flex: 1 1 240px;
+}
+.count {
+  margin-right: auto;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.count strong {
+  color: var(--text);
+}
+
+.modules {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--space-3);
+  border-radius: var(--radius);
+}
+.modules.is-invalid {
+  outline: 2px solid var(--danger);
+  outline-offset: 4px;
+}
+
+/* Un módulo = una tarjeta. El borde se tiñe cuando está completo. */
+.module {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.module.full {
+  border-color: color-mix(in srgb, var(--action-create) 55%, var(--border));
+}
+.module-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  float: left; /* hace que el legend se comporte como un bloque normal dentro del borde */
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.module-head + * {
+  clear: both;
+}
+.module-icon {
+  color: var(--primary);
+  width: 1.1em;
+  text-align: center;
+}
+.module-name {
+  font-weight: 600;
+}
+.module-count {
+  font-size: var(--text-xs);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--surface-hover);
+  color: var(--text-muted);
+}
+.module-count.some {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+ul {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-2);
+}
+.perm {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.perm:hover {
+  background: var(--surface-hover);
+}
+.perm.on {
+  background: color-mix(in srgb, var(--action-create) 8%, transparent);
+}
+.perm.locked {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.perm input {
+  margin-top: 3px;
+}
+.perm-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.perm-action {
+  font-weight: 500;
+}
+.perm-desc {
+  font-size: var(--text-xs);
+}
+.perm-code {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+fieldset:disabled .perm {
+  cursor: default;
+}
+
+.empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: var(--space-5);
+  margin: 0;
+}

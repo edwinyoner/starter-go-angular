@@ -1,0 +1,35 @@
+.filters {
+  display: grid;
+  grid-template-columns: minmax(220px, 2fr) minmax(160px, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+@media (max-width: 700px) {
+  .filters {
+    grid-template-columns: 1fr;
+  }
+}
+
+.role-cell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-2);
+}
+.name {
+  font-weight: 600;
+  color: var(--text);
+}
+.desc {
+  flex-basis: 100%;
+  font-size: var(--text-xs);
+}
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+tr.busy {
+  opacity: 0.5;
+}

@@ -1,0 +1,129 @@
+<app-page-header
+  title="Permisos"
+  icon="fa-solid fa-lock"
+  subtitle="Solo lectura: cada permiso corresponde a una función del sistema. Para asignarlos, edita un rol."
+>
+  @if (canOpenRole()) {
+    <a class="btn" routerLink="/roles"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Ir a roles</a>
+  }
+</app-page-header>
+
+@if (catalog.error(); as e) {
+  <div class="alert alert-danger" role="alert"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> {{ e.message }}</div>
+} @else {
+  @if (catalog.data()) {
+    <div class="summary">
+      <div class="card stat">
+        <i class="fa-solid fa-key" aria-hidden="true"></i>
+        <div><strong>{{ total() }}</strong><span>permisos</span></div>
+      </div>
+      <div class="card stat">
+        <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+        <div><strong>{{ modules().length }}</strong><span>{{ modules().length === 1 ? 'módulo' : 'módulos' }}</span></div>
+      </div>
+      @if (roles.data(); as rs) {
+        <div class="card stat">
+          <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+          <div><strong>{{ rs.length }}</strong><span>{{ rs.length === 1 ? 'rol activo' : 'roles activos' }}</span></div>
+        </div>
+      }
+      @if (unassigned(); as n) {
+        <div class="card stat stat-warning" title="Ningún rol, salvo ADMIN, los tiene">
+          <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+          <div><strong>{{ n }}</strong><span>solo en ADMIN</span></div>
+        </div>
+      }
+    </div>
+  }
+
+  <div class="card">
+    <div class="filters">
+      <div class="input-group search">
+        <input
+          class="input"
+          type="search"
+          placeholder="Ej.: usuarios, eliminar, roles.create"
+          aria-label="Buscar permisos"
+          [value]="search()"
+          (input)="setSearch($any($event.target).value)"
+        />
+        <i class="fa-solid fa-magnifying-glass input-addon text-muted" aria-hidden="true"></i>
+      </div>
+      <select class="select" aria-label="Módulo" (change)="setModule($any($event.target).value)">
+        <option value="" [selected]="!module()">Todos los módulos</option>
+        @for (m of modules(); track m.value) {
+          <option [value]="m.value" [selected]="module() === m.value">{{ m.label }}</option>
+        }
+      </select>
+      <span class="count text-muted">
+        @if (filtered()) {
+          {{ shown() }} de {{ total() }}
+          <button type="button" class="btn btn-sm btn-ghost" (click)="clear()">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i> Limpiar
+          </button>
+        }
+      </span>
+    </div>
+
+    <div class="table-wrap" [attr.aria-busy]="catalog.loading()">
+      <table class="table matrix">
+        <thead>
+          <tr>
+            <th scope="col" class="perm-col">Permiso</th>
+            @for (c of columns(); track c.role.id) {
+              <th scope="col" class="role-col" [title]="roleTitle(c.role)">
+                @if (canOpenRole()) {
+                  <a [routerLink]="['/roles', c.role.id]">{{ c.role.name }}</a>
+                } @else {
+                  {{ c.role.name }}
+                }
+                <span class="role-count">{{ c.role.permissions.length }}/{{ total() }}</span>
+              </th>
+            }
+          </tr>
+        </thead>
+        @if (catalog.loading() && !catalog.data()) {
+          <tbody>
+            <tr><td [attr.colspan]="columns().length + 1" class="empty"><span class="spinner"></span> Cargando...</td></tr>
+          </tbody>
+        }
+        @for (g of groups(); track g.module) {
+          <tbody>
+            <tr class="module-row">
+              <th scope="colgroup" [attr.colspan]="columns().length + 1">
+                <i [class]="g.icon" aria-hidden="true"></i> {{ g.label }}
+                <span class="text-muted">({{ g.permissions.length }})</span>
+              </th>
+            </tr>
+            @for (p of g.permissions; track p.id) {
+              <tr>
+                <th scope="row" class="perm-col">
+                  <span class="perm-action">{{ label(p) }}</span>
+                  <code>{{ p.name }}</code>
+                  @if (p.description) {
+                    <span class="perm-desc text-muted">{{ p.description }}</span>
+                  }
+                </th>
+                @for (c of columns(); track c.role.id) {
+                  <td class="cell">
+                    @if (has(c.ids, p)) {
+                      <i class="fa-solid fa-circle-check yes" [attr.aria-label]="c.role.name + ' tiene ' + p.name" role="img"></i>
+                    } @else {
+                      <span class="no" [attr.aria-label]="c.role.name + ' no tiene ' + p.name" role="img">-</span>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        } @empty {
+          @if (catalog.data()) {
+            <tbody>
+              <tr><td [attr.colspan]="columns().length + 1" class="empty">Ningún permiso coincide con los filtros.</td></tr>
+            </tbody>
+          }
+        }
+      </table>
+    </div>
+  </div>
+}

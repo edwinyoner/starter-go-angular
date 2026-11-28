@@ -1,0 +1,128 @@
+.summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.stat {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+.stat i {
+  font-size: 1.25rem;
+  color: var(--primary);
+}
+.stat div {
+  display: flex;
+  flex-direction: column;
+}
+.stat strong {
+  font-size: var(--text-xl);
+  line-height: 1.1;
+}
+.stat span {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.stat-warning i {
+  color: var(--warning);
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: minmax(220px, 2fr) minmax(160px, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+@media (max-width: 700px) {
+  .filters {
+    grid-template-columns: 1fr;
+  }
+}
+.count {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+/* Las filas usan <th scope="row"> por accesibilidad, pero no deben verse
+   como la cabecera de la tabla (mayúsculas pequeñas y grises). */
+.matrix tbody th {
+  font-size: var(--text-sm);
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--text);
+}
+
+/* La primera columna queda fija al desplazar en horizontal (muchos roles). */
+.matrix .perm-col {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--surface);
+  min-width: 260px;
+  text-align: left;
+  font-weight: normal;
+}
+.matrix thead .perm-col {
+  z-index: 2;
+  font-weight: 600;
+}
+.perm-action {
+  font-weight: 600;
+  margin-right: var(--space-2);
+}
+.matrix code {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.perm-desc {
+  display: block;
+  font-size: var(--text-xs);
+}
+
+.role-col {
+  text-align: center;
+  white-space: nowrap;
+  min-width: 110px;
+}
+.role-col a {
+  color: var(--text);
+  font-weight: 600;
+}
+.role-count {
+  display: block;
+  font-size: var(--text-xs);
+  font-weight: normal;
+  color: var(--text-muted);
+}
+
+.module-row th {
+  position: sticky;
+  left: 0;
+  text-align: left;
+  background: var(--surface-2);
+  font-weight: 600;
+}
+.module-row i {
+  color: var(--primary);
+  margin-right: var(--space-1);
+}
+
+.cell {
+  text-align: center;
+}
+.yes {
+  color: var(--success);
+  font-size: 1.1rem;
+}
+.no {
+  color: var(--border-strong);
+}
