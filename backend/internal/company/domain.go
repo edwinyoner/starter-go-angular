@@ -101,9 +101,9 @@ type Input struct {
 }
 
 var (
-	// Teléfono fijo o celular: dígitos con +, espacios, guiones o paréntesis
-	// opcionales ("01 6123456", "+51 987 654 321").
-	phonePattern  = regexp.MustCompile(`^\+?[0-9(][0-9 ()-]{5,19}$`)
+	// Teléfono fijo o celular, solo dígitos (decisión del proyecto): de 6 a 15,
+	// el máximo internacional ("016123456", "987654321", "51987654321").
+	phonePattern  = regexp.MustCompile(`^[0-9]{6,15}$`)
 	digitsPattern = regexp.MustCompile(`^[0-9]{11}$`)
 
 	// Contenido permitido por tipo de dato (\p{L} = cualquier letra, con
@@ -146,13 +146,8 @@ func (in Input) Normalize() (Company, error) {
 			errs["email"] = "Debe ser un correo válido"
 		}
 	}
-	if in.Phone != "" {
-		// Formato y, además, cantidad real de dígitos (6 a 15, el máximo
-		// internacional): "1-----" pasa el formato pero no es un teléfono.
-		digits := strings.Count(strings.Map(keepDigits, in.Phone), "") - 1
-		if !phonePattern.MatchString(in.Phone) || digits < 6 || digits > 15 {
-			errs["phone"] = "Debe tener de 6 a 15 dígitos; se permiten espacios, guiones, paréntesis y + al inicio"
-		}
+	if in.Phone != "" && !phonePattern.MatchString(in.Phone) {
+		errs["phone"] = "Solo números, de 6 a 15 dígitos"
 	}
 	if in.Website != "" && !validWebsite(in.Website) {
 		errs["website"] = "Debe ser una dirección web completa, p. ej. https://empresa.pe"
@@ -243,13 +238,6 @@ func text(errs map[string]string, field, v string, required bool, minLen, maxLen
 	case !allowed.MatchString(v):
 		errs[field] = allowedMsg
 	}
-}
-
-func keepDigits(r rune) rune {
-	if r >= '0' && r <= '9' {
-		return r
-	}
-	return -1 // strings.Map descarta los runes negativos
 }
 
 // validWebsite exige http(s) con dominio: un "javascript:..." o una ruta

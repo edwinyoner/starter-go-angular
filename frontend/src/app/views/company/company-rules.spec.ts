@@ -29,11 +29,14 @@ describe('company-rules', () => {
     expect(validCompanyEmail('sin-arroba.pe')).toBe(false);
   });
 
-  it('teléfono: formato y cantidad de dígitos', () => {
-    expect(validPhone('(01) 612-3456')).toBe(true);
-    expect(validPhone('+51 987 654 321')).toBe(true);
-    expect(validPhone('1-----')).toBe(false);
-    expect(validPhone('abc123456')).toBe(false);
+  it('teléfono: solo números, de 6 a 15 dígitos', () => {
+    expect(validPhone('016123456')).toBe(true);
+    expect(validPhone('987654321')).toBe(true);
+    expect(validPhone('51987654321')).toBe(true);
+    expect(validPhone('12345')).toBe(false);
+    expect(validPhone('1234567890123456')).toBe(false);
+    expect(validPhone('(01) 612-3456')).toBe(false);
+    expect(validPhone('+51987654321')).toBe(false);
   });
 
   it('web y zona horaria', () => {

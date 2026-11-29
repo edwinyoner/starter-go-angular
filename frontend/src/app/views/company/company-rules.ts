@@ -17,7 +17,7 @@ export const PLACE_NAME = /^\p{L}[\p{L} .'-]*$/u;
 export const ADDRESS = /^[\p{L}\p{N}][\p{L}\p{N} .,#°º/()'-]*$/u;
 /** Eslogan: texto libre sin < > ni caracteres de control. */
 export const FREE_TEXT = /^[^\p{C}<>]*$/u;
-const PHONE = /^\+?[0-9(][0-9 ()-]{5,19}$/;
+const PHONE = /^[0-9]{6,15}$/;
 
 /** Prefijos de RUC que asigna SUNAT: 10 persona natural, 20 jurídica, etc. */
 const RUC_PREFIXES = ['10', '15', '16', '17', '20'];
@@ -49,10 +49,9 @@ export function validCompanyEmail(email: string): boolean {
   );
 }
 
-/** Formato y, además, de 6 a 15 dígitos reales ("1-----" no es un teléfono). */
+/** Fijo o celular, solo números: de 6 a 15 dígitos (decisión del proyecto). */
 export function validPhone(phone: string): boolean {
-  const digits = phone.replace(/\D/g, '').length;
-  return PHONE.test(phone) && digits >= 6 && digits <= 15;
+  return PHONE.test(phone);
 }
 
 /** Dirección web completa con http(s) y un dominio con punto. */

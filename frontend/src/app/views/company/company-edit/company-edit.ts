@@ -94,7 +94,7 @@ export class CompanyEdit implements OnInit {
     email: new FormControl('', { nonNullable: true, validators: [checkRule(validCompanyEmail, 'Ingresa un correo válido, p. ej. ventas@empresa.pe.')] }),
     phone: new FormControl('', {
       nonNullable: true,
-      validators: [checkRule(validPhone, 'De 6 a 15 dígitos; se permiten espacios, guiones, paréntesis y + al inicio.')],
+      validators: [checkRule(validPhone, 'Solo números, de 6 a 15 dígitos.')],
     }),
     website: new FormControl('', {
       nonNullable: true,

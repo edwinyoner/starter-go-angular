@@ -19,7 +19,7 @@ func companyBody(trade string) obj {
 		"legalName": "Winner Systems S.A.C.", "tradeName": trade, "systemName": trade + " App", "taxId": "20131312955",
 		"tagline": "Software a medida", "country": "Perú", "department": "Lima", "province": "Lima",
 		"district": "Miraflores", "fiscalAddress": "Av. Principal 123", "email": "contacto@empresa.pe",
-		"phone": "01 6123456", "website": "https://empresa.pe", "timezone": "America/Lima",
+		"phone": "016123456", "website": "https://empresa.pe", "timezone": "America/Lima",
 	}
 }
 

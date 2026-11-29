@@ -168,7 +168,7 @@
           </div>
           <label class="label" for="phone">Teléfono</label>
           <div class="cell">
-            <input id="phone" class="input" formControlName="phone" type="tel" maxlength="20" placeholder="(01) 612-3456" [class.is-invalid]="invalid('phone')" />
+            <input id="phone" class="input" formControlName="phone" type="tel" inputmode="numeric" maxlength="15" appDigitsOnly placeholder="016123456" [class.is-invalid]="invalid('phone')" />
             @if (invalid('phone')) {
               <span class="field-error">{{ message('phone') }}</span>
             }

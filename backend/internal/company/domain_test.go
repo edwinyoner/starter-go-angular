@@ -60,7 +60,7 @@ func TestInitials(t *testing.T) {
 func validInput() Input {
 	return Input{
 		LegalName: "  Winner Systems S.A.C. ", TradeName: "Winner Systems", SystemName: " FlotaPro ", TaxID: rucSUNAT,
-		Country: "Perú", Email: "Contacto@Empresa.PE", Phone: "+51 987 654 321", Website: "https://empresa.pe",
+		Country: "Perú", Email: "Contacto@Empresa.PE", Phone: "51987654321", Website: "https://empresa.pe",
 		Timezone: "America/Lima",
 	}
 }
@@ -140,8 +140,8 @@ func TestNormalizeFieldRules(t *testing.T) {
 			[]string{"", "ventas@empresa.pe"},
 			[]string{"empresa", "a@b", "Ana <ana@empresa.pe>"}},
 		{"phone", func(in *Input, v string) { in.Phone = v },
-			[]string{"", "01 6123456", "+51 987 654 321", "(01) 612-3456"},
-			[]string{"12345", "1-----", "+51 987 654 321 999 99", "abc123456"}},
+			[]string{"", "016123456", "987654321", "51987654321"},
+			[]string{"12345", "1234567890123456", "01 6123456", "+51987654321", "(01) 612-3456", "abc123456"}},
 		{"website", func(in *Input, v string) { in.Website = v },
 			[]string{"", "https://empresa.pe", "http://www.empresa.com.pe/contacto"},
 			[]string{"empresa.pe", "javascript:alert(1)", "https://localhost", "ftp://empresa.pe"}},
