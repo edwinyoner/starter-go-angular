@@ -59,7 +59,9 @@ func (s *Service) Update(ctx context.Context, actorID int64, in Input) (Company,
 //  3. Se actualiza la base; si falla, se borra el archivo nuevo.
 //  4. Solo entonces se borra el logo anterior.
 func (s *Service) SetLogo(ctx context.Context, actorID int64, upload []byte) (Company, error) {
-	img, err := imaging.ProcessAvatar(upload) // mismas reglas: JPG/PNG/WebP, 2 MB, 512 px
+	// Mismas reglas que la foto (JPG/PNG/WebP, 2 MB), pero se recorta el
+	// margen vacío para que el logo ocupe todo su espacio en el panel.
+	img, err := imaging.ProcessLogo(upload)
 	if err != nil {
 		return Company{}, err
 	}

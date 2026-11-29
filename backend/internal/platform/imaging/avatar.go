@@ -43,6 +43,12 @@ type Avatar struct {
 // El tipo se decide por el contenido real (firma del archivo), nunca por la
 // extensión ni por el Content-Type que envía el cliente, que se pueden falsear.
 func ProcessAvatar(data []byte) (Avatar, error) {
+	return process(data, AvatarSize, false)
+}
+
+// process valida, opcionalmente recorta el margen vacío (logos), reduce al
+// lado máximo y re-codifica.
+func process(data []byte, maxSide int, trim bool) (Avatar, error) {
 	if len(data) == 0 {
 		return Avatar{}, invalid("Selecciona una imagen")
 	}
@@ -68,7 +74,10 @@ func ProcessAvatar(data []byte) (Avatar, error) {
 		return Avatar{}, invalid("La imagen está dañada o no se puede leer")
 	}
 
-	img := fit(src, AvatarSize)
+	if trim {
+		src = trimMargins(src)
+	}
+	img := fit(src, maxSide)
 
 	// JPEG se mantiene en JPEG (fotos); PNG y WebP pasan a PNG para conservar
 	// la transparencia (la librería estándar no codifica WebP).
