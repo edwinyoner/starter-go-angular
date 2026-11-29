@@ -11,6 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/audit"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/config"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/httpx"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/middleware"
@@ -56,6 +57,8 @@ func NewRouter(cfg config.Config, log *slog.Logger, db *pgxpool.Pool, modules ..
 		middleware.SecurityHeaders(),
 		middleware.BodyLimit(),
 		middleware.CORS(cfg.HTTP.CORSOrigins),
+		// IP y navegador para la auditoría (después de resolver los proxies).
+		audit.Middleware(),
 	)
 	// Límite general por IP (RATE_LIMIT_API_PER_MINUTE). Va después de CORS:
 	// así un 429 también lleva las cabeceras CORS y el panel puede leerlo.

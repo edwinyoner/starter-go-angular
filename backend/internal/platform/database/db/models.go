@@ -25,6 +25,20 @@ type AccountToken struct {
 	UserAgent *string
 }
 
+type AuditLog struct {
+	ID         int64
+	OccurredAt time.Time
+	ActorID    *int64
+	ActorEmail *string
+	ActiveRole *string
+	Action     string
+	Entity     string
+	EntityID   *int64
+	Changes    []byte
+	IpAddress  *string
+	UserAgent  *string
+}
+
 type Company struct {
 	ID            int16
 	LegalName     string

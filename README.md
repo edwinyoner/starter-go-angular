@@ -37,8 +37,15 @@ módulos de negocio.
 - `GET /company/public` entrega solo la marca (sin sesión, para el login); los demás datos piden `company.read` y editarlos `company.update`.
 - En el panel: Configuración > Empresa (ver y editar, con las mismas validaciones que la API) y subida del logo. Al guardar, el login, el menú y el título de la pestaña cambian sin recargar.
 
+**Auditoría**
+- Tabla `audit_logs`: quién hizo qué, cuándo, con qué perfil y desde qué IP y navegador, con el antes y el después de cada campo que cambió.
+- Registra altas, ediciones, eliminaciones y restauraciones de usuarios y roles (con los permisos agregados y quitados), envío de credenciales, cambios del propio perfil, foto y contraseña, cambios de la empresa y del logo, inicios y cierres de sesión, verificación de correo y restablecimiento de contraseña. Los logins fallidos no se registran.
+- Cada registro se guarda en la misma transacción que el cambio: no hay cambios sin rastro ni rastros de algo que no pasó. Nunca guarda contraseñas, hashes ni tokens, y guardar sin cambios no deja registro.
+- Permanente y de solo lectura: un trigger de la base rechaza cualquier `UPDATE` o `DELETE`, también desde un cliente SQL.
+- `GET /audit` con el permiso `audit.read` (filtros por persona, módulo, acción, fechas y registro). En el panel: la vista Auditoría (con el antes -> después desplegable) y el "Historial de cambios" en el detalle de cada usuario y de cada rol.
+
 **Panel**
-- Dashboard, usuarios, roles, permisos (por módulo y por rol), empresa y mi perfil.
+- Dashboard, usuarios, roles, permisos (por módulo y por rol), empresa, auditoría y mi perfil.
 - Menú, botones y rutas filtrados por permiso, y recalculados en vivo: la sesión se sincroniza cada 10 s y al volver a la pestaña.
 - Listas y detalles que se refrescan solos cada 5 s, con los filtros guardados en la URL.
 - Menú lateral minimizable, modo claro, oscuro o del sistema, y diseño adaptable a celular.
@@ -168,8 +175,9 @@ Ejemplo con `productos`:
 4. **Código del módulo.**
    - Crear `internal/productos/` con `domain.go`, `service.go`, `repository.go` y `handler.go`.
    - Proteger cada ruta con `authz.Require(permissions.ProductosRead)` (y los demás permisos).
-5. **Cableado:** crear el handler en `internal/app/app.go` y pasarlo a `server.NewRouter` (recibe los módulos como lista).
-6. **Pruebas:** agregar las de integración en `internal/app/productos_test.go`.
+5. **Auditoría:** agregar `Audit(ctx, audit.Entry)` al repositorio (como en `internal/users/repository.go`) y, dentro de la transacción de cada cambio, registrar la acción (`producto.create`, `producto.update`...) con `audit.Changes{}.Set(campo, antes, después)`. Solo los campos que se quieran auditar; nunca contraseñas ni tokens.
+6. **Cableado:** crear el handler en `internal/app/app.go` y pasarlo a `server.NewRouter` (recibe los módulos como lista).
+7. **Pruebas:** agregar las de integración en `internal/app/productos_test.go`.
 
 **Frontend**
 1. **Pantallas:** `src/app/views/productos/` con:
@@ -187,6 +195,7 @@ Ejemplo con `productos`:
 2. **Rutas:** en `src/app/app.routes.ts`, envolver cada una con `withPermissions(ruta, 'productos.read')`.
 3. **Menú:** agregar la opción en `src/app/layout/nav.ts` con sus permisos.
 4. **Vista de permisos:** agregar nombre e ícono del módulo en `src/app/views/permissions/permission-groups.ts`. Si se omite, igual aparece, con un nombre genérico.
+5. **Auditoría:** agregar sus acciones, su entidad y sus campos en `src/app/views/audit/audit-labels.ts` para verlos con textos legibles (si se omiten, se ven con el nombre técnico). Para el historial en su detalle: `<app-audit-history entity="productos" [entityId]="p.id" />`.
 
 Convenciones del panel:
 - **Botones según la acción:** verde (`#28a745`) para crear, guardar y restaurar; rojo (`#dc3545`) para eliminar; ámbar (`#ffc107`) para editar; turquesa (`#17a2b8`) para ver; gris (`#6c757d`) con ícono de cerrar para cancelar, nunca rojo, para no confundirlo con eliminar (paleta de Bootstrap 4.1). Los colores son los mismos en ambos temas; solo cambian el texto y el ícono: blancos en claro, oscuros en oscuro. El botón principal (azul marino) siempre lleva texto blanco.

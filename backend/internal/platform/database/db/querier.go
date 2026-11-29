@@ -50,6 +50,7 @@ type Querier interface {
 	GetAssignedActiveRole(ctx context.Context, arg GetAssignedActiveRoleParams) (GetAssignedActiveRoleRow, error)
 	GetAssignedActiveRoleByName(ctx context.Context, arg GetAssignedActiveRoleByNameParams) (GetAssignedActiveRoleByNameRow, error)
 	GetCompany(ctx context.Context) (Company, error)
+	GetCompanyForUpdate(ctx context.Context) (Company, error)
 	// Consultas del módulo auth. sqlc genera una función Go tipada por cada una.
 	// Convención: el comentario "-- name: X :one|:many|:exec" define el nombre y
 	// cuántas filas devuelve.
@@ -80,6 +81,9 @@ type Querier interface {
 	// Concede un permiso (si ya lo tenía, no hace nada).
 	GrantPermission(ctx context.Context, arg GrantPermissionParams) error
 	InsertAccountToken(ctx context.Context, arg InsertAccountTokenParams) error
+	// Consultas de la auditoría (internal/platform/audit y internal/audit).
+	// Solo INSERT y SELECT: la tabla no se edita ni se borra (ver la migración).
+	InsertAuditLog(ctx context.Context, arg InsertAuditLogParams) error
 	InsertRefreshToken(ctx context.Context, arg InsertRefreshTokenParams) (int64, error)
 	InsertRole(ctx context.Context, arg InsertRoleParams) (int64, error)
 	InsertRolePermissions(ctx context.Context, arg InsertRolePermissionsParams) error

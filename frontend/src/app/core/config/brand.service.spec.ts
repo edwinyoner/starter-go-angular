@@ -15,9 +15,11 @@ describe('BrandService', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  function load(tradeName: string, logoUrl: string | null = null): void {
+  function load(tradeName: string, logoUrl: string | null = null, logoTrimmedUrl: string | null = null): void {
     brand.load().subscribe();
-    http.expectOne((r) => r.url.endsWith('/company/public')).flush({ tradeName, tagline: 'x', initials: 'XX', logoUrl });
+    http
+      .expectOne((r) => r.url.endsWith('/company/public'))
+      .flush({ tradeName, tagline: 'x', initials: 'XX', logoUrl, logoTrimmedUrl });
     TestBed.tick(); // corre el effect del favicon
   }
 
@@ -28,6 +30,12 @@ describe('BrandService', () => {
     expect(favicon()).toBe('http://localhost:8080/uploads/company/logo-abc.png');
     load('Mi Empresa', null);
     expect(favicon()).toBe('favicon.ico');
+  });
+
+  it('favicon: usa el logo original, no la copia recortada del login', () => {
+    load('Mi Empresa', 'http://api/uploads/company/logo-abc.png', 'http://api/uploads/company/logo-abc-trim.png');
+    expect(favicon()).toBe('http://api/uploads/company/logo-abc.png');
+    expect(brand.brand().logoTrimmedUrl).toBe('http://api/uploads/company/logo-abc-trim.png');
   });
 
   it('sistema de un cliente: muestra "Desarrollado por"', () => {

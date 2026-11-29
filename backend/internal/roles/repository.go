@@ -12,6 +12,7 @@ import (
 
 	"github.com/edwinyoner/starter-go-angular/backend/internal/permissions"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/apperr"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/audit"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/database"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/database/db"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/pagination"
@@ -34,6 +35,8 @@ type Repository interface {
 	UserCounts(ctx context.Context, roleIDs []int64) (map[int64]int64, error)
 	PermissionsOf(ctx context.Context, roleIDs []int64) (map[int64][]permissions.Permission, error)
 	PermissionNames(ctx context.Context, ids []int64) (map[int64]string, error)
+	// Audit registra una acción en la auditoría (audit_logs).
+	Audit(ctx context.Context, e audit.Entry) error
 	WithTx(ctx context.Context, fn func(tx Repository) error) error
 }
 
@@ -293,4 +296,10 @@ func mapWriteErr(err error) error {
 	default:
 		return fmt.Errorf("guardando rol: %w", err)
 	}
+}
+
+// Audit registra una acción en la auditoría. Dentro de WithTx usa la misma
+// transacción que el cambio.
+func (r *PostgresRepository) Audit(ctx context.Context, e audit.Entry) error {
+	return audit.Record(ctx, r.q, e)
 }

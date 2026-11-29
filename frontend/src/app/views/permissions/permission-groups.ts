@@ -18,6 +18,7 @@ const MODULES: Record<string, ModuleInfo> = {
   roles: { label: 'Roles', icon: 'fa-solid fa-shield-halved' },
   permissions: { label: 'Permisos', icon: 'fa-solid fa-lock' },
   company: { label: 'Empresa', icon: 'fa-solid fa-building' },
+  audit: { label: 'Auditoría', icon: 'fa-solid fa-clipboard-list' },
 };
 const MODULE_ORDER = Object.keys(MODULES);
 

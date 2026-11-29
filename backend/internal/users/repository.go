@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/apperr"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/audit"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/database"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/database/db"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/pagination"
@@ -34,6 +35,8 @@ type Repository interface {
 	ReplaceRoles(ctx context.Context, userID int64, roleIDs []int64) error
 	SoftDelete(ctx context.Context, id, actorID int64) error
 	Restore(ctx context.Context, id, actorID int64) error
+	// Audit registra una acción en la auditoría (audit_logs).
+	Audit(ctx context.Context, e audit.Entry) error
 	WithTx(ctx context.Context, fn func(tx Repository) error) error
 }
 
@@ -302,4 +305,10 @@ func mapWriteErr(err error) error {
 	default:
 		return fmt.Errorf("guardando usuario: %w", err)
 	}
+}
+
+// Audit registra una acción en la auditoría. Dentro de WithTx usa la misma
+// transacción que el cambio.
+func (r *PostgresRepository) Audit(ctx context.Context, e audit.Entry) error {
+	return audit.Record(ctx, r.q, e)
 }

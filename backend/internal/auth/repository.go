@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/audit"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/database/db"
 )
 
@@ -33,6 +34,8 @@ type Repository interface {
 
 	// WithTx ejecuta fn dentro de una transacción: si fn devuelve error, se
 	// deshace todo; si no, se confirma.
+	// Audit registra una acción en la auditoría (audit_logs).
+	Audit(ctx context.Context, e audit.Entry) error
 	WithTx(ctx context.Context, fn func(tx Repository) error) error
 }
 
@@ -202,4 +205,10 @@ func nullable(s string) *string {
 		return nil
 	}
 	return &s
+}
+
+// Audit registra una acción en la auditoría. Dentro de WithTx usa la misma
+// transacción que el cambio.
+func (r *PostgresRepository) Audit(ctx context.Context, e audit.Entry) error {
+	return audit.Record(ctx, r.q, e)
 }

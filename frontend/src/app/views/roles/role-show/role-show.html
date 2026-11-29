@@ -92,6 +92,9 @@
       </ol>
     </section>
   </div>
+  @if (canAudit()) {
+    <app-audit-history entity="roles" [entityId]="r.id" />
+  }
 } @else {
   <p class="row text-muted" role="status"><span class="spinner"></span> Cargando...</p>
 }

@@ -61,6 +61,36 @@ func (q *Queries) GetCompany(ctx context.Context) (Company, error) {
 	return i, err
 }
 
+const getCompanyForUpdate = `-- name: GetCompanyForUpdate :one
+SELECT id, legal_name, trade_name, tax_id, tagline, country, department, province, district, fiscal_address, email, phone, website, logo, timezone, created_at, updated_at, updated_by FROM company WHERE id = 1 FOR UPDATE
+`
+
+func (q *Queries) GetCompanyForUpdate(ctx context.Context) (Company, error) {
+	row := q.db.QueryRow(ctx, getCompanyForUpdate)
+	var i Company
+	err := row.Scan(
+		&i.ID,
+		&i.LegalName,
+		&i.TradeName,
+		&i.TaxID,
+		&i.Tagline,
+		&i.Country,
+		&i.Department,
+		&i.Province,
+		&i.District,
+		&i.FiscalAddress,
+		&i.Email,
+		&i.Phone,
+		&i.Website,
+		&i.Logo,
+		&i.Timezone,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.UpdatedBy,
+	)
+	return i, err
+}
+
 const replaceCompanyLogo = `-- name: ReplaceCompanyLogo :one
 UPDATE company c SET
     logo       = $1,

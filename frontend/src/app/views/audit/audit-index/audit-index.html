@@ -1,0 +1,161 @@
+<app-page-header heading="Auditoría" icon="fa-solid fa-clipboard-list" subtitle="Quién hizo qué, cuándo y desde dónde." />
+
+<div class="card">
+  <div class="filters">
+    <div class="input-group search">
+      <input
+        class="input"
+        type="search"
+        placeholder="Buscar por nombre o correo"
+        aria-label="Buscar por nombre o correo de quien lo hizo"
+        [value]="search()"
+        (input)="search.set($any($event.target).value)"
+      />
+      <i class="fa-solid fa-magnifying-glass input-addon text-muted" aria-hidden="true"></i>
+    </div>
+    <select class="select" aria-label="Módulo" (change)="patch({ entity: $any($event.target).value, entityId: null })">
+      <option value="" [selected]="!query().entity">Todos los módulos</option>
+      @for (e of entities; track e.value) {
+        <option [value]="e.value" [selected]="query().entity === e.value">{{ e.label }}</option>
+      }
+    </select>
+    <select class="select" aria-label="Acción" (change)="patch({ action: $any($event.target).value })">
+      <option value="" [selected]="!query().action">Todas las acciones</option>
+      @for (g of actionGroups; track g.label) {
+        <optgroup [label]="g.label">
+          @for (a of g.actions; track a.value) {
+            <option [value]="a.value" [selected]="query().action === a.value">{{ a.label }}</option>
+          }
+        </optgroup>
+      }
+    </select>
+    <label class="date-filter">
+      <span class="text-muted">Desde</span>
+      <input class="input" type="date" [value]="query().from" [max]="query().to || null" (change)="patch({ from: $any($event.target).value })" />
+    </label>
+    <label class="date-filter">
+      <span class="text-muted">Hasta</span>
+      <input class="input" type="date" [value]="query().to" [min]="query().from || null" (change)="patch({ to: $any($event.target).value })" />
+    </label>
+  </div>
+
+  @if (hasFilters()) {
+    <div class="active-filters">
+      @if (query().entityId) {
+        <span class="badge badge-primary">Solo {{ target({ entity: query().entity, entityId: query().entityId }) }}</span>
+      }
+      <button type="button" class="btn btn-sm btn-cancel" (click)="clear()">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i> Quitar filtros
+      </button>
+    </div>
+  }
+
+  @if (logs.error(); as e) {
+    <div class="card-body">
+      <div class="alert alert-danger" role="alert"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> {{ e.message }}</div>
+    </div>
+  }
+
+  <div class="table-wrap" [attr.aria-busy]="logs.loading()">
+    <table class="table audit-table">
+      <colgroup>
+        <col class="col-date" />
+        <col class="col-actor" />
+        <col class="col-action" />
+        <col class="col-target" />
+        <col class="col-detail" />
+        <col class="col-origin" />
+      </colgroup>
+      <thead>
+        <tr>
+          <th [attr.aria-sort]="query().sortDirection === 'desc' ? 'descending' : 'ascending'">
+            <button type="button" class="sort" (click)="toggleOrder()" [title]="query().sortDirection === 'desc' ? 'Ver primero lo más antiguo' : 'Ver primero lo más reciente'">
+              Fecha <i class="fa-solid" [class.fa-arrow-down-wide-short]="query().sortDirection === 'desc'" [class.fa-arrow-up-short-wide]="query().sortDirection === 'asc'" aria-hidden="true"></i>
+            </button>
+          </th>
+          <th>Quién</th>
+          <th>Acción</th>
+          <th>Registro</th>
+          <th>Cambios</th>
+          <th>Origen</th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (logs.loading() && !logs.data()) {
+          <tr>
+            <td colspan="6" class="empty"><span class="spinner"></span> Cargando...</td>
+          </tr>
+        }
+        @for (l of logs.data()?.content ?? []; track l.id) {
+          @let a = info(l.action);
+          @let sum = summary(l);
+          @let expanded = open().has(l.id);
+          <tr [class.expanded]="expanded">
+            <td class="date">
+              <span>{{ l.occurredAt | date: 'dd/MM/yyyy' }}</span>
+              <small class="text-muted">{{ l.occurredAt | date: 'h:mm:ss a' }}</small>
+            </td>
+            <td>
+              <div class="stack">
+                <span class="strong ellipsis">{{ actor(l) }}</span>
+                <span class="text-muted small ellipsis">
+                  @if (l.activeRole) {
+                    {{ l.activeRole }}
+                  }
+                  @if (l.actorName && l.actorEmail) {
+                    · {{ l.actorEmail }}
+                  }
+                </span>
+              </div>
+            </td>
+            <td>
+              <span class="action">
+                <span [class]="'tone tone-' + a.tone"><i [class]="a.icon" aria-hidden="true"></i></span>
+                <span class="ellipsis" [title]="l.action">{{ a.label }}</span>
+              </span>
+            </td>
+            <td class="ellipsis">{{ target(l) }}</td>
+            <td>
+              @if (sum) {
+                <button type="button" class="toggle" (click)="toggle(l.id)" [attr.aria-expanded]="expanded" [title]="expanded ? 'Ocultar cambios' : 'Ver cambios'">
+                  <i class="fa-solid fa-chevron-right" [class.rot]="expanded" aria-hidden="true"></i>
+                  <span class="ellipsis">{{ sum }}</span>
+                </button>
+              } @else {
+                <span class="text-muted">—</span>
+              }
+            </td>
+            <td>
+              <div class="stack">
+                <span class="ellipsis">{{ l.ipAddress ?? '—' }}</span>
+                <span class="text-muted small ellipsis" [title]="l.userAgent ?? ''">{{ browser(l.userAgent) }}</span>
+              </div>
+            </td>
+          </tr>
+          @if (expanded) {
+            <tr class="detail">
+              <td colspan="6"><app-audit-changes [changes]="l.changes" /></td>
+            </tr>
+          }
+        } @empty {
+          @if (!logs.loading()) {
+            <tr>
+              <td colspan="6" class="empty">No hay registros con estos filtros.</td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (logs.data(); as p) {
+    <app-pagination
+      [page]="p.pageNumber"
+      [size]="p.pageSize"
+      [total]="p.totalElements"
+      [pages]="p.totalPages"
+      (pageChange)="patch({ page: $event })"
+      (sizeChange)="patch({ size: $event })"
+    />
+  }
+</div>

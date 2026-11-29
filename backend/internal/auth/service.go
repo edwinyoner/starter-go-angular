@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/apperr"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/audit"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/authz"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/jwt"
 )
@@ -104,15 +105,28 @@ func (s *Service) Login(ctx context.Context, in LoginInput) (Session, error) {
 	if err != nil {
 		return Session{}, err
 	}
-	if _, err := s.repo.CreateRefreshToken(ctx, NewRefreshToken{
-		UserID:    acc.ID,
-		FamilyID:  uuid.New(),
-		TokenHash: hash,
-		RoleID:    role.ID,
-		ExpiresAt: s.now().Add(ttl),
-		UserAgent: truncate(in.UserAgent, 500),
-		IP:        truncate(in.IP, 45),
-	}); err != nil {
+	// El login aún no tiene sesión: el actor de la auditoría es la cuenta que
+	// acaba de entrar, con el perfil que eligió. Solo se registran los
+	// ingresos exitosos (decisión del proyecto: los fallidos no).
+	ctx = audit.WithActor(ctx, acc.ID, acc.Email, role.Name)
+	err = s.repo.WithTx(ctx, func(tx Repository) error {
+		if _, err := tx.CreateRefreshToken(ctx, NewRefreshToken{
+			UserID:    acc.ID,
+			FamilyID:  uuid.New(),
+			TokenHash: hash,
+			RoleID:    role.ID,
+			ExpiresAt: s.now().Add(ttl),
+			UserAgent: truncate(in.UserAgent, 500),
+			IP:        truncate(in.IP, 45),
+		}); err != nil {
+			return err
+		}
+		return tx.Audit(ctx, audit.Entry{
+			Action: "auth.login", Entity: "users", EntityID: &acc.ID,
+			Changes: audit.Changes{}.Note("remember_me", in.RememberMe),
+		})
+	})
+	if err != nil {
 		return Session{}, err
 	}
 
@@ -253,7 +267,23 @@ func (s *Service) Logout(ctx context.Context, rawToken string) error {
 		if err != nil {
 			return err
 		}
-		return tx.RevokeFamily(ctx, tok.FamilyID)
+		if err := tx.RevokeFamily(ctx, tok.FamilyID); err != nil {
+			return err
+		}
+		if tok.RevokedAt != nil {
+			return nil // esa sesión ya había terminado: no es un cierre nuevo
+		}
+		// Sin access token válido no hay actor en el contexto: se toma de la
+		// sesión que se cierra.
+		actx := ctx
+		if acc, err := tx.FindAccountByID(ctx, tok.UserID); err == nil {
+			roleName := ""
+			if r, err := tx.FindAssignedRole(ctx, tok.UserID, tok.RoleID); err == nil {
+				roleName = r.Name
+			}
+			actx = audit.WithActor(ctx, acc.ID, acc.Email, roleName)
+		}
+		return tx.Audit(actx, audit.Entry{Action: "auth.logout", Entity: "users", EntityID: &tok.UserID})
 	})
 }
 

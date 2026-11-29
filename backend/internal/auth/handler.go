@@ -9,6 +9,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/audit"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/authz"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/httpx"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/ratelimit"
@@ -193,6 +194,8 @@ func (h *Handler) Authenticate() gin.HandlerFunc {
 			return
 		}
 		authz.Set(c, p)
+		// Quién hace la petición, para la auditoría de cualquier módulo.
+		c.Request = c.Request.WithContext(audit.WithActor(c.Request.Context(), p.UserID, p.Email, p.RoleName))
 		c.Next()
 	}
 }

@@ -52,6 +52,8 @@ const (
 
 	CompanyRead   = "company.read"
 	CompanyUpdate = "company.update"
+
+	AuditRead = "audit.read"
 )
 
 // Catalog lista todos los permisos en el orden en que se muestran.
@@ -73,4 +75,7 @@ var Catalog = []Definition{
 	// Empresa: una sola, no se crea ni se elimina (sin create, delete ni restore).
 	{CompanyRead, "Ver los datos de la empresa"},
 	{CompanyUpdate, "Actualizar los datos y el logo de la empresa"},
+
+	// Auditoría: solo lectura; el registro no se edita ni se borra.
+	{AuditRead, "Ver el registro de auditoría: quién hizo qué y cuándo"},
 }

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/apperr"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/audit"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/mail"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/password"
 )
@@ -144,7 +145,15 @@ func (s *Service) VerifyEmail(ctx context.Context, raw string) error {
 		if err := tx.RevokePending(ctx, acc.ID, PurposeVerification); err != nil {
 			return err
 		}
-		return tx.MarkEmailVerified(ctx, acc.ID)
+		if err := tx.MarkEmailVerified(ctx, acc.ID); err != nil {
+			return err
+		}
+		// Ruta pública: el actor es el dueño del enlace.
+		actx := audit.WithActor(ctx, acc.ID, acc.Email, "")
+		return tx.Audit(actx, audit.Entry{
+			Action: "account.email_verify", Entity: "users", EntityID: &acc.ID,
+			Changes: audit.Changes{}.Note("email", acc.Email),
+		})
 	})
 	if err != nil {
 		return err
@@ -242,7 +251,11 @@ func (s *Service) ResetPassword(ctx context.Context, raw, next, confirm string) 
 		if err := tx.MarkTokenUsed(ctx, t.ID); err != nil {
 			return err
 		}
-		return tx.RevokePending(ctx, acc.ID, PurposeReset)
+		if err := tx.RevokePending(ctx, acc.ID, PurposeReset); err != nil {
+			return err
+		}
+		actx := audit.WithActor(ctx, acc.ID, acc.Email, "")
+		return tx.Audit(actx, audit.Entry{Action: "account.password_reset", Entity: "users", EntityID: &acc.ID})
 	})
 	if err != nil {
 		return err

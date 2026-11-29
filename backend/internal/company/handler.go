@@ -44,6 +44,8 @@ type publicResponse struct {
 	Tagline   string  `json:"tagline"` // eslogan, o "Panel administrativo" si no hay
 	Initials  string  `json:"initials"`
 	LogoURL   *string `json:"logoUrl"`
+	// Copia sin margen vacío, solo para la cabecera del login.
+	LogoTrimmedURL *string `json:"logoTrimmedUrl"`
 }
 
 type response struct {
@@ -105,6 +107,7 @@ func (h *Handler) public(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, publicResponse{
 		TradeName: co.TradeName, Tagline: co.TaglineOrDefault(), Initials: co.Initials(), LogoURL: h.svc.LogoURL(co),
+		LogoTrimmedURL: h.svc.LogoTrimmedURL(co),
 	})
 }
 

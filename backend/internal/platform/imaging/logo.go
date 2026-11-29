@@ -9,15 +9,33 @@ import (
 // logos suelen ser anchos (texto) y se muestran grandes en el login.
 const LogoSize = 800
 
-// ProcessLogo aplica las mismas validaciones que ProcessAvatar y además
-// RECORTA el margen vacío alrededor del logo.
+// Logo son las dos versiones que se guardan del logo de la empresa.
+type Logo struct {
+	// Original: tal como se subió (re-codificado). Menú lateral, favicon,
+	// correos y ficha de la empresa.
+	Original Avatar
+	// Trimmed: sin el margen vacío. Solo la cabecera de las tarjetas de
+	// acceso (login), que lo muestra grande en un alto fijo.
+	Trimmed Avatar
+}
+
+// ProcessLogo aplica las mismas validaciones que ProcessAvatar y devuelve el
+// logo original y una copia RECORTADA, sin el margen vacío.
 //
-// Por qué: muchos logos vienen en un cuadrado con mucho margen (transparente
-// o blanco) y el texto en una franja del medio. Mostrado en una caja de alto
-// fijo (login, menú lateral, correos), el logo quedaría diminuto. Recortado,
-// ocupa todo el espacio que el panel le da.
-func ProcessLogo(data []byte) (Avatar, error) {
-	return process(data, LogoSize, true)
+// Por qué la copia: muchos logos vienen en un cuadrado con mucho margen
+// (transparente o blanco) y el texto en una franja del medio; en la cabecera
+// del login quedaría diminuto. En el resto del panel se usa el original
+// (decisión del proyecto).
+func ProcessLogo(data []byte) (Logo, error) {
+	original, err := process(data, LogoSize, false)
+	if err != nil {
+		return Logo{}, err
+	}
+	trimmed, err := process(data, LogoSize, true)
+	if err != nil {
+		return Logo{}, err
+	}
+	return Logo{Original: original, Trimmed: trimmed}, nil
 }
 
 // trimMargins recorta los bordes que son "fondo":

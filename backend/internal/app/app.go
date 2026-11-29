@@ -19,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/edwinyoner/starter-go-angular/backend/internal/account"
+	auditlog "github.com/edwinyoner/starter-go-angular/backend/internal/audit"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/auth"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/company"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/notify"
@@ -157,8 +158,9 @@ func Build(ctx context.Context, cfg config.Config, db *pgxpool.Pool, sender mail
 	}), authn, pictureURL)
 
 	companyHandler := company.NewHandler(companySvc, authn)
+	auditHandler := auditlog.NewHandler(auditlog.NewPostgresRepository(db), authn)
 
-	router := server.NewRouter(cfg, log, db, authHandler, captcha.NewModule(cfg.Captcha), accountHandler, permissionsHandler, rolesHandler, usersHandler, companyHandler)
+	router := server.NewRouter(cfg, log, db, authHandler, captcha.NewModule(cfg.Captcha), accountHandler, permissionsHandler, rolesHandler, usersHandler, companyHandler, auditHandler)
 	files.Mount(router) // GET /uploads/... sirve las fotos de perfil y el logo
 
 	return &App{Router: router, Mailer: mailer, auth: authSvc, account: accountSvc}, nil

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input, linkedSignal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal } from '@angular/core';
 
 import { APP_VERSION } from '../../core/config/app-version';
 import { BrandService } from '../../core/config/brand.service';
@@ -14,13 +14,13 @@ import { BrandService } from '../../core/config/brand.service';
       <div class="auth-card card">
         @let b = brand.brand();
         @let name = b.name.trim();
-        @let showLogo = !!b.logoUrl && !logoFailed();
+        @let logo = logoSrc();
         <!-- Cabecera de la marca (decisión del proyecto): solo el logo; sin logo
              (o si no carga), solo el nombre; sin ninguno de los dos, no hay cabecera. -->
-        @if (showLogo || name) {
+        @if (logo || name) {
           <div class="auth-brand">
-            @if (showLogo) {
-              <img class="auth-logo" [src]="b.logoUrl" [alt]="name" (error)="logoFailed.set(true)" />
+            @if (logo) {
+              <img class="auth-logo" [src]="logo" [alt]="name" (error)="logoAttempt.set(logoAttempt() + 1)" />
             } @else {
               <div class="auth-name">{{ name }}</div>
             }
@@ -75,7 +75,7 @@ import { BrandService } from '../../core/config/brand.service';
     }
     /* El logo llena el alto disponible sin deformarse; si es muy ancho, lo
        limita el ancho de la tarjeta. La API ya le recortó el margen vacío al
-       subirlo (imaging.ProcessLogo), así que lo que se ve es el logo entero. */
+       subirlo (copia logoTrimmedUrl), así que lo que se ve es el logo entero. */
     .auth-logo {
       height: 100%;
       width: auto;
@@ -119,8 +119,18 @@ export class AuthLayout {
   readonly heading = input.required<string>();
   readonly subtitle = input('');
   protected readonly brand = inject(BrandService);
-  /** Si el logo no carga se muestran las iniciales. */
-  protected readonly logoFailed = linkedSignal({ source: () => this.brand.brand().logoUrl, computation: () => false });
+  /**
+   * Logos a probar, en orden: la copia recortada (solo aquí, grande en la
+   * cabecera) y el original (un logo subido antes de existir la copia no la
+   * tiene). Si ninguno carga, se muestra el nombre.
+   */
+  private readonly logoCandidates = computed(() => {
+    const b = this.brand.brand();
+    return [b.logoTrimmedUrl, b.logoUrl].filter((u): u is string => !!u);
+  });
+  /** Cuántos fallaron; vuelve a 0 si cambia la marca. */
+  protected readonly logoAttempt = linkedSignal({ source: this.logoCandidates, computation: () => 0 });
+  protected readonly logoSrc = computed(() => this.logoCandidates()[this.logoAttempt()] ?? null);
   protected readonly year = new Date().getFullYear();
   protected readonly version = APP_VERSION;
 }

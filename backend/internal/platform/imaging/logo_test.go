@@ -38,10 +38,13 @@ func TestProcessLogoTrimsTransparentMargin(t *testing.T) {
 	require.NoError(t, png.Encode(&buf, canvas(512, 512, color.NRGBA{}, image.Rect(64, 180, 448, 332))))
 	logo, err := ProcessLogo(buf.Bytes())
 	require.NoError(t, err)
-	assert.Equal(t, ".png", logo.Ext)
-	w, h := size(t, logo)
+	assert.Equal(t, ".png", logo.Trimmed.Ext)
+	w, h := size(t, logo.Trimmed)
 	assert.Equal(t, 384, w)
 	assert.Equal(t, 152, h)
+	w, h = size(t, logo.Original)
+	assert.Equal(t, 512, w, "el original conserva su margen")
+	assert.Equal(t, 512, h)
 }
 
 func TestProcessLogoTrimsWhiteJPEG(t *testing.T) {
@@ -49,7 +52,7 @@ func TestProcessLogoTrimsWhiteJPEG(t *testing.T) {
 	require.NoError(t, jpeg.Encode(&buf, canvas(400, 300, color.White, image.Rect(100, 100, 300, 200)), &jpeg.Options{Quality: 90}))
 	logo, err := ProcessLogo(buf.Bytes())
 	require.NoError(t, err)
-	w, h := size(t, logo)
+	w, h := size(t, logo.Trimmed)
 	// La compresión JPEG difumina el borde: se admite un par de píxeles.
 	assert.InDelta(t, 200, w, 4)
 	assert.InDelta(t, 100, h, 4)
@@ -60,7 +63,7 @@ func TestProcessLogoBlankKeepsImage(t *testing.T) {
 	require.NoError(t, png.Encode(&buf, canvas(50, 40, color.NRGBA{}, image.Rectangle{})))
 	logo, err := ProcessLogo(buf.Bytes())
 	require.NoError(t, err)
-	w, h := size(t, logo)
+	w, h := size(t, logo.Trimmed)
 	assert.Equal(t, 50, w)
 	assert.Equal(t, 40, h)
 }

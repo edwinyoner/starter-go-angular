@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { AuditHistory } from '../../audit/audit-history';
 import { CurrentUserService } from '../../../core/auth/current-user.service';
 import { liveQuery } from '../../../shared/data/live-query';
 import { PageHeader } from '../../../shared/ui/page-header';
@@ -22,7 +23,7 @@ import { UserAccess } from './user-access';
  */
 @Component({
   selector: 'app-user-show',
-  imports: [RouterLink, DatePipe, PageHeader, Avatar, UserAccess],
+  imports: [RouterLink, DatePipe, PageHeader, Avatar, UserAccess, AuditHistory],
   templateUrl: './user-show.html',
   styleUrl: './user-show.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,6 +39,9 @@ export class UserShow {
     computed(() => Number(this.id())),
     (id) => this.api.get(id),
   );
+
+  /** Historial de cambios: solo con permiso de auditoría. */
+  protected readonly canAudit = computed(() => this.currentUser.has('audit.read'));
 
   protected readonly isSelf = computed(() => Number(this.id()) === this.currentUser.user()?.id);
 

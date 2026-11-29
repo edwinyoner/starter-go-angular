@@ -11,6 +11,9 @@ ON CONFLICT (id) DO NOTHING;
 -- name: GetCompany :one
 SELECT * FROM company WHERE id = 1;
 
+-- name: GetCompanyForUpdate :one
+SELECT * FROM company WHERE id = 1 FOR UPDATE;
+
 -- name: UpdateCompany :one
 -- Reemplaza todos los datos editables. El logo se cambia aparte.
 UPDATE company SET

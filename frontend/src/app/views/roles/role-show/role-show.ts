@@ -4,6 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
 
+import { AuditHistory } from '../../audit/audit-history';
 import { CurrentUserService } from '../../../core/auth/current-user.service';
 import { liveQuery } from '../../../shared/data/live-query';
 import { PageHeader } from '../../../shared/ui/page-header';
@@ -28,7 +29,7 @@ import { RoleModules } from './role-modules';
  */
 @Component({
   selector: 'app-role-show',
-  imports: [RouterLink, DatePipe, PageHeader, RoleModules],
+  imports: [RouterLink, DatePipe, PageHeader, RoleModules, AuditHistory],
   templateUrl: './role-show.html',
   styleUrl: './role-show.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,6 +51,9 @@ export class RoleShow {
     this.currentUser.has('permissions.read') ? this.permissionsApi.all().pipe(catchError(() => of(null))) : of(null),
     { initialValue: null },
   );
+
+  /** Historial de cambios: solo con permiso de auditoría. */
+  protected readonly canAudit = computed(() => this.currentUser.has('audit.read'));
 
   protected readonly isMyRole = computed(() => this.role.data()?.name === this.currentUser.activeRole());
 

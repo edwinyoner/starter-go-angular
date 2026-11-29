@@ -124,6 +124,14 @@ export const routes: Routes = [
         },
         'permissions.read',
       ),
+      withPermissions(
+        {
+          path: 'audit',
+          title: 'Auditoría',
+          loadComponent: () => import('./views/audit/audit-index/audit-index').then((m) => m.AuditIndex),
+        },
+        'audit.read',
+      ),
       // Empresa: registro único, solo ver (show) y editar (edit).
       withPermissions(
         {

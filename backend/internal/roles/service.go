@@ -7,6 +7,7 @@ import (
 
 	"github.com/edwinyoner/starter-go-angular/backend/internal/permissions"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/apperr"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/audit"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/authz"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/pagination"
 )
@@ -103,8 +104,10 @@ func (s *Service) Create(ctx context.Context, actor authz.Principal, in CreateIn
 		if err := tx.ReplacePermissions(ctx, id, role.PermissionIDs); err != nil {
 			return err
 		}
-		created, err = tx.Get(ctx, id)
-		return err
+		if created, err = tx.Get(ctx, id); err != nil {
+			return err
+		}
+		return recordRole(ctx, tx, "role.create", nil, created)
 	})
 	if err != nil {
 		return View{}, err
@@ -173,8 +176,10 @@ func (s *Service) Update(ctx context.Context, actor authz.Principal, id int64, i
 				return err
 			}
 		}
-		updated, err = tx.Get(ctx, role.ID)
-		return err
+		if updated, err = tx.Get(ctx, role.ID); err != nil {
+			return err
+		}
+		return recordRole(ctx, tx, "role.update", &original, updated)
 	})
 	if err != nil {
 		return View{}, err
@@ -198,7 +203,10 @@ func (s *Service) Delete(ctx context.Context, actor authz.Principal, id int64) e
 		if err := role.EnsureCanBeDeleted(count); err != nil {
 			return err
 		}
-		return tx.SoftDelete(ctx, role.ID, actor.UserID)
+		if err := tx.SoftDelete(ctx, role.ID, actor.UserID); err != nil {
+			return err
+		}
+		return recordRole(ctx, tx, "role.delete", &role, role)
 	})
 }
 
@@ -215,8 +223,10 @@ func (s *Service) Restore(ctx context.Context, actor authz.Principal, id int64) 
 		if err := tx.Restore(ctx, role.ID, actor.UserID); err != nil {
 			return err
 		}
-		restored, err = tx.Get(ctx, role.ID)
-		return err
+		if restored, err = tx.Get(ctx, role.ID); err != nil {
+			return err
+		}
+		return recordRole(ctx, tx, "role.restore", &restored, restored)
 	})
 	if err != nil {
 		return View{}, err
@@ -290,4 +300,65 @@ func (s *Service) viewsWith(ctx context.Context, repo Repository, items []Role) 
 		out[i] = View{Role: r, Permissions: perms[r.ID], UserCount: counts[r.ID]}
 	}
 	return out, nil
+}
+
+// recordRole registra una acción sobre un rol (en la transacción tx). Los
+// permisos se guardan por NOMBRE (users.read...) y no por id: así el registro
+// se entiende sin cruzar tablas. En un alta (before nil) van todos; en una
+// edición, solo los agregados y los quitados. Sin cambios reales no se
+// registra nada.
+func recordRole(ctx context.Context, tx Repository, action string, before *Role, after Role) error {
+	c := audit.Changes{}
+	var beforeIDs []int64
+	if before == nil {
+		c.Set("name", nil, after.Name)
+		c.Set("description", nil, after.Description)
+		c.Set("status", nil, after.Active)
+	} else {
+		c.Set("name", before.Name, after.Name)
+		c.Set("description", before.Description, after.Description)
+		c.Set("status", before.Active, after.Active)
+		beforeIDs = before.PermissionIDs
+	}
+	added, removed := diffIDs(beforeIDs, after.PermissionIDs)
+	if len(added)+len(removed) > 0 {
+		names, err := tx.PermissionNames(ctx, append(slices.Clone(added), removed...))
+		if err != nil {
+			return err
+		}
+		if len(added) > 0 {
+			c.Note("permissions_added", sortedNames(names, added))
+		}
+		if len(removed) > 0 {
+			c.Note("permissions_removed", sortedNames(names, removed))
+		}
+	}
+	if action == "role.update" && len(c) == 0 {
+		return nil
+	}
+	return tx.Audit(ctx, audit.Entry{Action: action, Entity: "roles", EntityID: &after.ID, Changes: c})
+}
+
+// diffIDs devuelve los ids que están en b y no en a (agregados) y al revés.
+func diffIDs(a, b []int64) (added, removed []int64) {
+	for _, id := range b {
+		if !slices.Contains(a, id) {
+			added = append(added, id)
+		}
+	}
+	for _, id := range a {
+		if !slices.Contains(b, id) {
+			removed = append(removed, id)
+		}
+	}
+	return added, removed
+}
+
+func sortedNames(names map[int64]string, ids []int64) []string {
+	out := make([]string, 0, len(ids))
+	for _, id := range ids {
+		out = append(out, names[id])
+	}
+	slices.Sort(out)
+	return out
 }

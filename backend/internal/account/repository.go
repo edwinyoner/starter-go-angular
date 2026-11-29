@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/audit"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/database/db"
 )
 
@@ -30,6 +31,8 @@ type Repository interface {
 	MarkEmailVerified(ctx context.Context, userID int64) error
 	UpdatePassword(ctx context.Context, userID int64, hash string) error
 	DeleteStale(ctx context.Context, before time.Time) (int64, error)
+	// Audit registra una acción en la auditoría (audit_logs).
+	Audit(ctx context.Context, e audit.Entry) error
 	WithTx(ctx context.Context, fn func(tx Repository) error) error
 }
 
@@ -149,4 +152,10 @@ func optional(s string, max int) *string {
 		s = strings.ToValidUTF8(s[:max], "")
 	}
 	return &s
+}
+
+// Audit registra una acción en la auditoría. Dentro de WithTx usa la misma
+// transacción que el cambio.
+func (r *PostgresRepository) Audit(ctx context.Context, e audit.Entry) error {
+	return audit.Record(ctx, r.q, e)
 }

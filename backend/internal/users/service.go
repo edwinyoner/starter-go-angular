@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/apperr"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/audit"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/imaging"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/mail"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/pagination"
@@ -179,7 +180,10 @@ func (s *Service) Create(ctx context.Context, actor Actor, in CreateInput) (User
 			return err
 		}
 		u.Roles = roles
-		return tx.ReplaceRoles(ctx, id, u.RoleIDs())
+		if err := tx.ReplaceRoles(ctx, id, u.RoleIDs()); err != nil {
+			return err
+		}
+		return record(ctx, tx, "user.create", id, userChanges(User{}, u, true))
 	})
 	if err != nil {
 		return User{}, err
@@ -294,7 +298,10 @@ func (s *Service) Update(ctx context.Context, actor Actor, id int64, in UpdateIn
 		}
 
 		after = u
-		return tx.Update(ctx, u, actor.UserID)
+		if err := tx.Update(ctx, u, actor.UserID); err != nil {
+			return err
+		}
+		return recordChanges(ctx, tx, "user.update", u.ID, userChanges(before, after, false))
 	})
 	if err != nil {
 		return User{}, err
@@ -345,7 +352,10 @@ func (s *Service) Delete(ctx context.Context, actor Actor, id int64) error {
 			return err
 		}
 		deleted = u
-		return tx.SoftDelete(ctx, id, actor.UserID)
+		if err := tx.SoftDelete(ctx, id, actor.UserID); err != nil {
+			return err
+		}
+		return record(ctx, tx, "user.delete", id, nil)
 	})
 	if err != nil {
 		return err
@@ -365,7 +375,10 @@ func (s *Service) Restore(ctx context.Context, actor Actor, id int64) (User, err
 		if err := u.EnsureCanBeRestoredBy(actor); err != nil {
 			return err
 		}
-		return tx.Restore(ctx, id, actor.UserID)
+		if err := tx.Restore(ctx, id, actor.UserID); err != nil {
+			return err
+		}
+		return record(ctx, tx, "user.restore", id, nil)
 	})
 	if err != nil {
 		return User{}, err
@@ -428,6 +441,10 @@ func (s *Service) ResendCredentials(ctx context.Context, actor Actor, id int64, 
 		if err := tx.UpdatePassword(ctx, id, hash, actor.UserID); err != nil {
 			return err
 		}
+		// Sin la contraseña: solo que se generó y se envió una nueva.
+		if err := record(ctx, tx, "user.credentials_send", id, nil); err != nil {
+			return err
+		}
 		if link != "" {
 			err = s.mailer.WelcomeWithCredentials(ctx, recipient(u), plain, roleNames(u.Roles), link, s.verifier.VerificationTTL())
 		} else {
@@ -483,7 +500,10 @@ func (s *Service) UpdateProfile(ctx context.Context, actor Actor, in ProfileInpu
 			mailboxChanged = u.ChangeEmail(email, s.now())
 		}
 		after = u
-		return tx.Update(ctx, u, actor.UserID)
+		if err := tx.Update(ctx, u, actor.UserID); err != nil {
+			return err
+		}
+		return recordChanges(ctx, tx, "user.profile_update", u.ID, userChanges(before, after, false))
 	})
 	if err != nil {
 		return User{}, err
@@ -558,7 +578,14 @@ func (s *Service) replacePicture(ctx context.Context, actor Actor, targetID int6
 		if u.ProfilePicture != nil {
 			old = *u.ProfilePicture
 		}
-		return tx.UpdatePicture(ctx, targetID, key, actor.UserID)
+		if err := tx.UpdatePicture(ctx, targetID, key, actor.UserID); err != nil {
+			return err
+		}
+		action := "user.picture_update"
+		if key == nil {
+			action = "user.picture_remove"
+		}
+		return record(ctx, tx, action, targetID, nil)
 	})
 	return old, err
 }
@@ -606,7 +633,13 @@ func (s *Service) ChangePassword(ctx context.Context, actor Actor, current, next
 	if err != nil {
 		return err
 	}
-	if err := s.repo.UpdatePassword(ctx, u.ID, hash, actor.UserID); err != nil {
+	err = s.repo.WithTx(ctx, func(tx Repository) error {
+		if err := tx.UpdatePassword(ctx, u.ID, hash, actor.UserID); err != nil {
+			return err
+		}
+		return record(ctx, tx, "user.password_change", u.ID, nil)
+	})
+	if err != nil {
 		return err
 	}
 	s.revokeSessions(ctx, u.ID)
@@ -684,4 +717,43 @@ func sameRoles(a, b []RoleRef) bool {
 		}
 	}
 	return true
+}
+
+// --- auditoría ---
+
+// record registra una acción sobre un usuario (en la transacción tx).
+func record(ctx context.Context, tx Repository, action string, id int64, changes audit.Changes) error {
+	return tx.Audit(ctx, audit.Entry{Action: action, Entity: "users", EntityID: &id, Changes: changes})
+}
+
+// recordChanges solo registra si algo cambió de verdad: guardar el formulario
+// sin tocar nada no deja rastro.
+func recordChanges(ctx context.Context, tx Repository, action string, id int64, changes audit.Changes) error {
+	if len(changes) == 0 {
+		return nil
+	}
+	return record(ctx, tx, action, id, changes)
+}
+
+// userChanges compara los campos que se auditan. Nunca la contraseña ni su
+// hash; la foto se registra como acción aparte. En un alta (created) el
+// "antes" va vacío (null) en lugar de los valores en cero.
+func userChanges(before, after User, created bool) audit.Changes {
+	c := audit.Changes{}
+	was := func(v any) any {
+		if created {
+			return nil
+		}
+		return v
+	}
+	c.Set("first_name", was(before.FirstName), after.FirstName)
+	c.Set("last_name", was(before.LastName), after.LastName)
+	c.Set("email", was(before.Email), after.Email)
+	c.Set("phone_number", was(before.PhoneNumber), after.PhoneNumber)
+	c.Set("status", was(before.Active), after.Active)
+	if !created {
+		c.Set("email_verified", before.EmailVerified, after.EmailVerified)
+	}
+	c.Set("roles", was(roleNames(before.Roles)), roleNames(after.Roles))
+	return c
 }
