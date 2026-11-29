@@ -75,6 +75,7 @@ type Account struct {
 	PasswordChangedAt *time.Time
 	EmailChangedAt    *time.Time
 	DeletedAt         *time.Time
+	CreatedAt         time.Time
 }
 
 func (a Account) FullName() string { return a.FirstName + " " + a.LastName }
@@ -109,6 +110,12 @@ func (a Account) SessionEndReasonFor(issuedAt time.Time, precision time.Duration
 		return changedAt != nil && issuedAt.Before(changedAt.Truncate(precision))
 	}
 	switch {
+	case invalidatedBy(&a.CreatedAt):
+		// Emitida ANTES de que existiera esta cuenta: era de otra cuenta que
+		// tuvo el mismo id (la base se recreó o se restauró un respaldo con
+		// el mismo JWT_SECRET). Sin esta regla, ese token abriría la cuenta
+		// nueva sin contraseña.
+		return ReasonSessionExpired, false
 	case a.DeletedAt != nil:
 		return ReasonAccountDeleted, false
 	case !a.Active:

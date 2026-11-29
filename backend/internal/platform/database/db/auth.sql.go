@@ -80,7 +80,7 @@ func (q *Queries) GetAssignedActiveRoleByName(ctx context.Context, arg GetAssign
 const getLoginAccountByEmail = `-- name: GetLoginAccountByEmail :one
 
 SELECT id, first_name, last_name, email, password_hash, profile_picture,
-       status, email_verified, password_changed_at, email_changed_at, deleted_at
+       status, email_verified, password_changed_at, email_changed_at, deleted_at, created_at
 FROM users
 WHERE lower(email) = lower($1) AND deleted_at IS NULL
 `
@@ -97,6 +97,7 @@ type GetLoginAccountByEmailRow struct {
 	PasswordChangedAt *time.Time
 	EmailChangedAt    *time.Time
 	DeletedAt         *time.Time
+	CreatedAt         time.Time
 }
 
 // Consultas del módulo auth. sqlc genera una función Go tipada por cada una.
@@ -119,6 +120,7 @@ func (q *Queries) GetLoginAccountByEmail(ctx context.Context, email string) (Get
 		&i.PasswordChangedAt,
 		&i.EmailChangedAt,
 		&i.DeletedAt,
+		&i.CreatedAt,
 	)
 	return i, err
 }
@@ -161,7 +163,7 @@ func (q *Queries) GetRefreshTokenByHashForUpdate(ctx context.Context, tokenHash 
 
 const getSessionAccount = `-- name: GetSessionAccount :one
 SELECT id, first_name, last_name, email, password_hash, profile_picture,
-       status, email_verified, password_changed_at, email_changed_at, deleted_at
+       status, email_verified, password_changed_at, email_changed_at, deleted_at, created_at
 FROM users
 WHERE id = $1
 `
@@ -178,6 +180,7 @@ type GetSessionAccountRow struct {
 	PasswordChangedAt *time.Time
 	EmailChangedAt    *time.Time
 	DeletedAt         *time.Time
+	CreatedAt         time.Time
 }
 
 // Validación de sesión: incluye eliminados para poder responder ACCOUNT_DELETED
@@ -197,6 +200,7 @@ func (q *Queries) GetSessionAccount(ctx context.Context, id int64) (GetSessionAc
 		&i.PasswordChangedAt,
 		&i.EmailChangedAt,
 		&i.DeletedAt,
+		&i.CreatedAt,
 	)
 	return i, err
 }

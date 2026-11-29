@@ -47,6 +47,10 @@ func TestSessionEndReasonFor(t *testing.T) {
 		{"refresh creado un microsegundo antes",
 			Account{Active: true, PasswordChangedAt: ptr(changed)}, changed.Add(-time.Microsecond), 0, ReasonPasswordChanged},
 		{"refresh creado después", Account{Active: true, PasswordChangedAt: ptr(changed)}, changed.Add(time.Microsecond), 0, ""},
+		// Token de otra cuenta que tuvo el mismo id (base recreada).
+		{"token anterior a la creación de la cuenta",
+			Account{Active: true, CreatedAt: changed}, changed.Add(-time.Second), time.Millisecond, ReasonSessionExpired},
+		{"token posterior a la creación", Account{Active: true, CreatedAt: changed}, changed.Add(time.Millisecond), time.Millisecond, ""},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

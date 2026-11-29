@@ -102,6 +102,7 @@ func toAccount(r db.GetSessionAccountRow) Account {
 		PasswordChangedAt: r.PasswordChangedAt,
 		EmailChangedAt:    r.EmailChangedAt,
 		DeletedAt:         r.DeletedAt,
+		CreatedAt:         r.CreatedAt,
 	}
 }
 

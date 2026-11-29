@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"context"
 	"fmt"
 	"testing"
 
@@ -135,6 +136,16 @@ func TestSessionEndReasons(t *testing.T) {
 		require.Equal(t, 200, s)
 		_, b := call("GET", "/users/me", token, nil)
 		assert.Equal(t, "ROLE_REMOVED", code(b))
+	}) // Base recreada (o respaldo restaurado) con el mismo JWT_SECRET: un token
+	// viejo del navegador trae un id que ahora es de OTRA cuenta, creada
+	// después. No debe abrirla. Se simula moviendo created_at al futuro.
+	t.Run("token emitido antes de que existiera la cuenta", func(t *testing.T) {
+		id, token := activeUser(t, "fin.recreada@test.local", "FIN_UNO")
+		_, err := pool.Exec(context.Background(), `UPDATE users SET created_at = now() + interval '1 second' WHERE id = $1`, id)
+		require.NoError(t, err)
+		s, b := call("GET", "/users/me", token, nil)
+		assert.Equal(t, 401, s)
+		assert.Equal(t, "SESSION_EXPIRED", code(b))
 	})
 }
 

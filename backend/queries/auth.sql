@@ -6,7 +6,7 @@
 -- Login: busca sin distinguir mayúsculas y excluye eliminados (un usuario en la
 -- papelera no puede entrar).
 SELECT id, first_name, last_name, email, password_hash, profile_picture,
-       status, email_verified, password_changed_at, email_changed_at, deleted_at
+       status, email_verified, password_changed_at, email_changed_at, deleted_at, created_at
 FROM users
 WHERE lower(email) = lower(sqlc.arg(email)) AND deleted_at IS NULL;
 
@@ -14,7 +14,7 @@ WHERE lower(email) = lower(sqlc.arg(email)) AND deleted_at IS NULL;
 -- Validación de sesión: incluye eliminados para poder responder ACCOUNT_DELETED
 -- en lugar de un genérico "no encontrado".
 SELECT id, first_name, last_name, email, password_hash, profile_picture,
-       status, email_verified, password_changed_at, email_changed_at, deleted_at
+       status, email_verified, password_changed_at, email_changed_at, deleted_at, created_at
 FROM users
 WHERE id = $1;
 
