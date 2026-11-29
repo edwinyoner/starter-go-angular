@@ -26,11 +26,11 @@
       <div class="alert alert-danger board-full" role="alert"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> {{ error() }}</div>
     }
 
-    <!-- Fila 1: marca e información general. Misma forma que la ficha (company-show):
-         etiqueta a la izquierda y el campo a la derecha. -->
+    <!-- Fila 1: información general (con el logo) y marca. Misma forma que la
+         vista de solo lectura (company-show): etiqueta y campo. -->
     <section class="card">
       <div class="card-header">
-        <h2>Marca</h2>
+        <h2>Información general</h2>
         @if (logo().kind !== 'none') {
           <span class="badge badge-warning">Logo sin guardar</span>
         }
@@ -62,11 +62,18 @@
           </div>
         </div>
         <div class="rows">
-          <label class="label" for="systemName">Nombre del sistema <span class="required">*</span></label>
+          <label class="label" for="taxId">RUC <span class="required">*</span></label>
           <div class="cell">
-            <input id="systemName" class="input" formControlName="systemName" maxlength="100" placeholder="Ej.: FlotaPro" [class.is-invalid]="invalid('systemName')" />
-            @if (invalid('systemName')) {
-              <span class="field-error">{{ message('systemName') }}</span>
+            <input id="taxId" class="input" formControlName="taxId" inputmode="numeric" maxlength="11" appDigitsOnly placeholder="20123456789" [class.is-invalid]="invalid('taxId')" />
+            @if (invalid('taxId')) {
+              <span class="field-error">{{ message('taxId') }}</span>
+            }
+          </div>
+          <label class="label" for="legalName">Razón social <span class="required">*</span></label>
+          <div class="cell">
+            <input id="legalName" class="input" formControlName="legalName" maxlength="200" placeholder="Ej.: Mi Empresa S.A.C." [class.is-invalid]="invalid('legalName')" />
+            @if (invalid('legalName')) {
+              <span class="field-error">{{ message('legalName') }}</span>
             }
           </div>
           <label class="label" for="tradeName">Nombre comercial <span class="required">*</span></label>
@@ -76,32 +83,25 @@
               <span class="field-error">{{ message('tradeName') }}</span>
             }
           </div>
-          <label class="label" for="tagline">Eslogan</label>
-          <div class="cell">
-            <input id="tagline" class="input" formControlName="tagline" maxlength="150" placeholder="Panel administrativo" [class.is-invalid]="invalid('tagline')" />
-            @if (invalid('tagline')) {
-              <span class="field-error">{{ message('tagline') }}</span>
-            }
-          </div>
         </div>
       </div>
     </section>
 
     <section class="card">
-      <div class="card-header"><h2>Información general</h2></div>
+      <div class="card-header"><h2>Marca</h2></div>
       <div class="card-body rows">
-          <label class="label" for="legalName">Razón social <span class="required">*</span></label>
+          <label class="label" for="systemName">Nombre del sistema <span class="required">*</span></label>
           <div class="cell">
-            <input id="legalName" class="input" formControlName="legalName" maxlength="200" placeholder="Ej.: Mi Empresa S.A.C." [class.is-invalid]="invalid('legalName')" />
-            @if (invalid('legalName')) {
-              <span class="field-error">{{ message('legalName') }}</span>
+            <input id="systemName" class="input" formControlName="systemName" maxlength="100" placeholder="Ej.: FlotaPro" [class.is-invalid]="invalid('systemName')" />
+            @if (invalid('systemName')) {
+              <span class="field-error">{{ message('systemName') }}</span>
             }
           </div>
-          <label class="label" for="taxId">RUC <span class="required">*</span></label>
+          <label class="label" for="tagline">Eslogan</label>
           <div class="cell">
-            <input id="taxId" class="input" formControlName="taxId" inputmode="numeric" maxlength="11" placeholder="20123456789" [class.is-invalid]="invalid('taxId')" />
-            @if (invalid('taxId')) {
-              <span class="field-error">{{ message('taxId') }}</span>
+            <input id="tagline" class="input" formControlName="tagline" maxlength="150" placeholder="Panel administrativo" [class.is-invalid]="invalid('tagline')" />
+            @if (invalid('tagline')) {
+              <span class="field-error">{{ message('tagline') }}</span>
             }
           </div>
           <label class="label" for="website">Sitio web</label>

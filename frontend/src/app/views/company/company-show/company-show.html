@@ -19,33 +19,35 @@
       </div>
     }
 
-    <!-- Fila 1: marca e información general -->
+    <!-- Fila 1: información general (con el logo) y marca -->
     <section class="card">
-      <div class="card-header"><h2>Marca</h2></div>
+      <div class="card-header"><h2>Información general</h2></div>
       <div class="card-body brand">
         @if (c.logoUrl && !logoFailed()) {
-          <img class="logo" [src]="c.logoUrl" [alt]="'Logo de ' + c.systemName" (error)="logoFailed.set(true)" />
+          <img class="logo" [src]="c.logoUrl" [alt]="'Logo de ' + c.tradeName" (error)="logoFailed.set(true)" />
         } @else {
           <span class="logo logo-initials" role="img" [attr.aria-label]="c.systemName">{{ c.initials }}</span>
         }
         <dl class="facts">
-          <dt>Nombre del sistema</dt>
-          <dd>{{ c.systemName }}</dd>
+          <dt>RUC</dt>
+          <dd>{{ c.taxId ?? 'Sin registrar' }}</dd>
+          <dt>Razón social</dt>
+          <dd>{{ c.legalName }}</dd>
           <dt>Nombre comercial</dt>
           <dd>{{ c.tradeName }}</dd>
-          <dt>Eslogan</dt>
-          <dd>{{ c.tagline ?? 'Sin registrar' }}</dd>
+          <dt>Última modificación</dt>
+          <dd>{{ c.updatedAt | date: 'medium' }}</dd>
         </dl>
       </div>
     </section>
 
     <section class="card">
-      <div class="card-header"><h2>Información general</h2></div>
+      <div class="card-header"><h2>Marca</h2></div>
       <dl class="card-body facts">
-        <dt>Razón social</dt>
-        <dd>{{ c.legalName }}</dd>
-        <dt>RUC</dt>
-        <dd>{{ c.taxId ?? 'Sin registrar' }}</dd>
+        <dt>Nombre del sistema</dt>
+        <dd>{{ c.systemName }}</dd>
+        <dt>Eslogan</dt>
+        <dd>{{ c.tagline ?? 'Sin registrar' }}</dd>
         <dt>Sitio web</dt>
         <dd>
           @if (c.website) {
@@ -54,8 +56,6 @@
             Sin registrar
           }
         </dd>
-        <dt>Última modificación</dt>
-        <dd>{{ c.updatedAt | date: 'medium' }}</dd>
       </dl>
     </section>
 

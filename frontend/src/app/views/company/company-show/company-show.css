@@ -14,7 +14,7 @@
   }
 }
 
-/* Marca: logo a la izquierda, datos a la derecha. */
+/* Información general: logo a la izquierda, datos a la derecha. */
 .brand {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

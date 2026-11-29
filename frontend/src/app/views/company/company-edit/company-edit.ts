@@ -5,6 +5,7 @@ import { Observable, concat, defer, last, of, switchMap } from 'rxjs';
 
 import { ApiError, toApiError } from '../../../core/http/api-error';
 import { BrandService } from '../../../core/config/brand.service';
+import { DigitsOnly } from '../../../shared/forms/digits-only';
 import { applyServerErrors } from '../../../shared/forms/validators';
 import { PICTURE_TYPES, checkPicture } from '../../../shared/ui/picture-editor';
 import { PageHeader } from '../../../shared/ui/page-header';
@@ -46,7 +47,7 @@ type LogoChange = { kind: 'none' } | { kind: 'upload'; file: File; preview: stri
  */
 @Component({
   selector: 'app-company-edit',
-  imports: [ReactiveFormsModule, RouterLink, PageHeader],
+  imports: [ReactiveFormsModule, RouterLink, PageHeader, DigitsOnly],
   templateUrl: './company-edit.html',
   styleUrl: './company-edit.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

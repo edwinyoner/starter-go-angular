@@ -26,7 +26,8 @@
    ancho de etiqueta en todas las tarjetas deja los campos alineados. */
 .rows {
   display: grid;
-  grid-template-columns: 8.5rem minmax(0, 1fr);
+  /* 10rem: cabe "Nombre del sistema *" en una línea. */
+  grid-template-columns: 10rem minmax(0, 1fr);
   gap: var(--space-3) var(--space-4);
   align-content: start;
   align-items: start;
@@ -47,7 +48,8 @@
   min-width: 0;
 }
 
-/* Marca: logo a la izquierda, nombre y eslogan a la derecha. */
+/* Información general: logo a la izquierda; RUC, razón social y nombre
+   comercial a la derecha. */
 .brand {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
