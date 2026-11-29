@@ -2,6 +2,7 @@
 export interface Company {
   legalName: string;
   tradeName: string;
+  systemName: string;
   taxId: string | null;
   tagline: string | null;
   country: string;
@@ -27,6 +28,7 @@ export interface Company {
 export interface UpdateCompany {
   legalName: string;
   tradeName: string;
+  systemName: string;
   taxId: string;
   tagline: string;
   country: string;

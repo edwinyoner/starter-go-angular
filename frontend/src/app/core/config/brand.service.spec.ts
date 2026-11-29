@@ -19,7 +19,7 @@ describe('BrandService', () => {
     brand.load().subscribe();
     http
       .expectOne((r) => r.url.endsWith('/company/public'))
-      .flush({ tradeName, tagline: 'x', initials: 'XX', logoUrl, logoTrimmedUrl });
+      .flush({ tradeName, systemName: 'FlotaPro', tagline: 'x', initials: 'XX', logoUrl, logoTrimmedUrl });
     TestBed.tick(); // corre el effect del favicon
   }
 
@@ -41,6 +41,7 @@ describe('BrandService', () => {
   it('sistema de un cliente: muestra "Desarrollado por"', () => {
     load('Mi Empresa');
     expect(brand.brand().name).toBe('Mi Empresa');
+    expect(brand.brand().systemName).toBe('FlotaPro');
     expect(brand.credit()).toBe(BRAND.owner);
   });
 
@@ -53,5 +54,6 @@ describe('BrandService', () => {
     brand.load().subscribe();
     http.expectOne((r) => r.url.endsWith('/company/public')).flush('', { status: 500, statusText: 'Error' });
     expect(brand.brand().name).toBe(BRAND.name);
+    expect(brand.brand().systemName).toBe(BRAND.systemName);
   });
 });

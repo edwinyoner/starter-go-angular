@@ -62,6 +62,13 @@
           </div>
         </div>
         <div class="rows">
+          <label class="label" for="systemName">Nombre del sistema <span class="required">*</span></label>
+          <div class="cell">
+            <input id="systemName" class="input" formControlName="systemName" maxlength="100" placeholder="Ej.: FlotaPro" [class.is-invalid]="invalid('systemName')" />
+            @if (invalid('systemName')) {
+              <span class="field-error">{{ message('systemName') }}</span>
+            }
+          </div>
           <label class="label" for="tradeName">Nombre comercial <span class="required">*</span></label>
           <div class="cell">
             <input id="tradeName" class="input" formControlName="tradeName" maxlength="100" [class.is-invalid]="invalid('tradeName')" />

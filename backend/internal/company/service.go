@@ -80,6 +80,7 @@ func companyChanges(b, a Company) audit.Changes {
 	return audit.Changes{}.
 		Set("legal_name", b.LegalName, a.LegalName).
 		Set("trade_name", b.TradeName, a.TradeName).
+		Set("system_name", b.SystemName, a.SystemName).
 		Set("tax_id", b.TaxID, a.TaxID).
 		Set("tagline", b.Tagline, a.Tagline).
 		Set("country", b.Country, a.Country).
@@ -188,7 +189,7 @@ func (s *Service) LogoURL(c Company) *string {
 }
 
 // Brand arma la marca de los correos con los datos ACTUALES de la empresa: al
-// cambiar el nombre o el logo en el panel, el siguiente correo ya los usa.
+// cambiar el nombre del sistema o el logo en el panel, el siguiente correo ya los usa.
 // Implementa notify.BrandSource. Si la base falla, el correo sale igual con
 // la marca del entorno: un aviso no debe perderse por eso.
 func (s *Service) Brand(ctx context.Context) mail.Brand {
@@ -205,7 +206,7 @@ func (s *Service) Brand(ctx context.Context) mail.Brand {
 		return s.fallback
 	}
 	b := s.fallback
-	b.AppName = c.TradeName
+	b.AppName = c.SystemName
 	if u := s.LogoURL(c); u != nil {
 		b.LogoURL = *u
 	}

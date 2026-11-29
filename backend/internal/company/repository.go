@@ -71,7 +71,7 @@ func (r *PostgresRepository) Get(ctx context.Context) (Company, error) {
 
 func (r *PostgresRepository) Update(ctx context.Context, c Company, actorID int64) (Company, error) {
 	row, err := r.q.UpdateCompany(ctx, db.UpdateCompanyParams{
-		LegalName: c.LegalName, TradeName: c.TradeName, TaxID: c.TaxID, Tagline: c.Tagline,
+		LegalName: c.LegalName, TradeName: c.TradeName, SystemName: c.SystemName, TaxID: c.TaxID, Tagline: c.Tagline,
 		Country: c.Country, Department: c.Department, Province: c.Province, District: c.District,
 		FiscalAddress: c.FiscalAddress, Email: c.Email, Phone: c.Phone, Website: c.Website,
 		Timezone: c.Timezone, UpdatedBy: &actorID,
@@ -98,7 +98,7 @@ func (r *PostgresRepository) ReplaceLogo(ctx context.Context, key *string, actor
 
 func fromRow(r db.Company) Company {
 	return Company{
-		LegalName: r.LegalName, TradeName: r.TradeName, TaxID: r.TaxID, Tagline: r.Tagline,
+		LegalName: r.LegalName, TradeName: r.TradeName, SystemName: r.SystemName, TaxID: r.TaxID, Tagline: r.Tagline,
 		Country: r.Country, Department: r.Department, Province: r.Province, District: r.District,
 		FiscalAddress: r.FiscalAddress, Email: r.Email, Phone: r.Phone, Website: r.Website, Logo: r.Logo,
 		Timezone:  r.Timezone,

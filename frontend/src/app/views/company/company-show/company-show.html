@@ -24,11 +24,13 @@
       <div class="card-header"><h2>Marca</h2></div>
       <div class="card-body brand">
         @if (c.logoUrl && !logoFailed()) {
-          <img class="logo" [src]="c.logoUrl" [alt]="'Logo de ' + c.tradeName" (error)="logoFailed.set(true)" />
+          <img class="logo" [src]="c.logoUrl" [alt]="'Logo de ' + c.systemName" (error)="logoFailed.set(true)" />
         } @else {
-          <span class="logo logo-initials" role="img" [attr.aria-label]="c.tradeName">{{ c.initials }}</span>
+          <span class="logo logo-initials" role="img" [attr.aria-label]="c.systemName">{{ c.initials }}</span>
         }
         <dl class="facts">
+          <dt>Nombre del sistema</dt>
+          <dd>{{ c.systemName }}</dd>
           <dt>Nombre comercial</dt>
           <dd>{{ c.tradeName }}</dd>
           <dt>Eslogan</dt>

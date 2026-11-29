@@ -10,7 +10,10 @@ const DEFAULT_FAVICON = 'favicon.ico';
 
 /** Lo que el panel necesita de la empresa para mostrar su marca. */
 export interface Brand {
+  /** Nombre comercial de la empresa: pie con los derechos y "En <empresa> desde". */
   name: string;
+  /** Nombre del sistema: login sin logo, menú lateral, pestaña y correos. */
+  systemName: string;
   tagline: string;
   initials: string;
   /** Logo original: menú lateral, favicon y el resto del panel. */
@@ -21,6 +24,7 @@ export interface Brand {
 
 interface PublicCompany {
   tradeName: string;
+  systemName: string;
   tagline: string;
   initials: string;
   logoUrl: string | null;
@@ -33,7 +37,7 @@ interface PublicCompany {
  *
  *   - Se carga una vez al arrancar (provideAppInitializer), antes de la
  *     primera pantalla: así el login ya sale con el nombre correcto, sin
- *     parpadear desde "Starter".
+ *     parpadear desde el de respaldo.
  *   - Usa la ruta PÚBLICA /company/public porque el login no tiene sesión; los
  *     datos sensibles (RUC, contacto) quedan detrás de company.read.
  *   - Si la API falla, se queda la marca de respaldo (brand.ts) y el panel
@@ -47,6 +51,7 @@ export class BrandService {
 
   private readonly state = signal<Brand>({
     name: BRAND.name,
+    systemName: BRAND.systemName,
     tagline: BRAND.tagline,
     initials: BRAND.initials,
     logoUrl: null,
@@ -76,6 +81,7 @@ export class BrandService {
       map((c) => {
         this.state.set({
           name: c.tradeName,
+          systemName: c.systemName,
           tagline: c.tagline,
           initials: c.initials,
           logoUrl: c.logoUrl,

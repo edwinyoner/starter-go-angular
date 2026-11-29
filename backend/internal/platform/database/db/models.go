@@ -58,6 +58,7 @@ type Company struct {
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
 	UpdatedBy     *int64
+	SystemName    string
 }
 
 type Permission struct {

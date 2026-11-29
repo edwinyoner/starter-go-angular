@@ -5,11 +5,11 @@ import { RouterStateSnapshot, TitleStrategy } from '@angular/router';
 import { BrandService } from './brand.service';
 
 /**
- * Título de la pestaña: "Usuarios | Mi Empresa". Cada ruta declara solo su
- * parte ("title: 'Usuarios'") y el nombre comercial se agrega aquí.
+ * Título de la pestaña: "Usuarios | Mi Sistema". Cada ruta declara solo su
+ * parte ("title: 'Usuarios'") y el nombre del sistema se agrega aquí.
  *
  * Es un effect sobre la página actual y la marca: si alguien cambia el nombre
- * comercial en Configuración > Empresa, la pestaña se actualiza sin navegar.
+ * del sistema en Configuración > Empresa, la pestaña se actualiza sin navegar.
  */
 @Injectable({ providedIn: 'root' })
 export class BrandTitleStrategy extends TitleStrategy {
@@ -21,7 +21,7 @@ export class BrandTitleStrategy extends TitleStrategy {
     super();
     effect(() => {
       const page = this.page();
-      const name = this.brand().name;
+      const name = this.brand().systemName;
       this.title.setTitle(page ? `${page} | ${name}` : name);
     });
   }

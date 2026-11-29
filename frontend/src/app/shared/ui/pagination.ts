@@ -26,19 +26,23 @@ import { PAGE_SIZES } from '../data/page';
           }
         </select>
       </label>
-      <button type="button" class="btn btn-sm btn-icon" [disabled]="page() === 0" (click)="pageChange.emit(page() - 1)" aria-label="Página anterior">
-        <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
-      </button>
-      <span aria-current="page">{{ page() + 1 }} / {{ pages() || 1 }}</span>
-      <button
-        type="button"
-        class="btn btn-sm btn-icon"
-        [disabled]="page() + 1 >= pages()"
-        (click)="pageChange.emit(page() + 1)"
-        aria-label="Página siguiente"
-      >
-        <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
-      </button>
+      <!-- Anterior, página y siguiente van juntos: en un celular angosto bajan
+           de línea en bloque, sin dejar una flecha sola. -->
+      <span class="pager">
+        <button type="button" class="btn btn-sm btn-icon" [disabled]="page() === 0" (click)="pageChange.emit(page() - 1)" aria-label="Página anterior">
+          <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+        </button>
+        <span aria-current="page">{{ page() + 1 }} / {{ pages() || 1 }}</span>
+        <button
+          type="button"
+          class="btn btn-sm btn-icon"
+          [disabled]="page() + 1 >= pages()"
+          (click)="pageChange.emit(page() + 1)"
+          aria-label="Página siguiente"
+        >
+          <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+        </button>
+      </span>
     </nav>
   `,
   styles: `
@@ -49,6 +53,12 @@ import { PAGE_SIZES } from '../data/page';
       flex-wrap: wrap;
       padding: var(--space-3) var(--space-4);
       border-top: 1px solid var(--border);
+    }
+    .pager {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-3);
+      white-space: nowrap;
     }
     .size {
       width: auto;

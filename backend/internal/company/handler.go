@@ -26,7 +26,7 @@ func NewHandler(svc *Service, authn gin.HandlerFunc) *Handler {
 
 func (h *Handler) RegisterRoutes(api *gin.RouterGroup) {
 	// Pública: el login la necesita antes de que exista una sesión. Solo
-	// devuelve la marca (nombre, eslogan, iniciales, logo); el RUC y los
+	// devuelve la marca (nombres, eslogan, iniciales, logo); el RUC y los
 	// datos de contacto requieren sesión y permiso.
 	api.GET("/company/public", h.public)
 
@@ -40,10 +40,11 @@ func (h *Handler) RegisterRoutes(api *gin.RouterGroup) {
 // --- Contrato ---
 
 type publicResponse struct {
-	TradeName string  `json:"tradeName"`
-	Tagline   string  `json:"tagline"` // eslogan, o "Panel administrativo" si no hay
-	Initials  string  `json:"initials"`
-	LogoURL   *string `json:"logoUrl"`
+	TradeName  string  `json:"tradeName"`  // empresa: pie con los derechos
+	SystemName string  `json:"systemName"` // sistema: login, menú y pestaña
+	Tagline    string  `json:"tagline"`    // eslogan, o "Panel administrativo" si no hay
+	Initials   string  `json:"initials"`
+	LogoURL    *string `json:"logoUrl"`
 	// Copia sin margen vacío, solo para la cabecera del login.
 	LogoTrimmedURL *string `json:"logoTrimmedUrl"`
 }
@@ -51,6 +52,7 @@ type publicResponse struct {
 type response struct {
 	LegalName     string    `json:"legalName"`
 	TradeName     string    `json:"tradeName"`
+	SystemName    string    `json:"systemName"`
 	TaxID         *string   `json:"taxId"`
 	Tagline       *string   `json:"tagline"`
 	Country       string    `json:"country"`
@@ -75,6 +77,7 @@ type response struct {
 type updateRequest struct {
 	LegalName     string `json:"legalName" binding:"max=500"`
 	TradeName     string `json:"tradeName" binding:"max=500"`
+	SystemName    string `json:"systemName" binding:"max=500"`
 	TaxID         string `json:"taxId" binding:"max=50"`
 	Tagline       string `json:"tagline" binding:"max=500"`
 	Country       string `json:"country" binding:"max=500"`
@@ -90,7 +93,7 @@ type updateRequest struct {
 
 func (h *Handler) toResponse(c Company) response {
 	return response{
-		LegalName: c.LegalName, TradeName: c.TradeName, TaxID: c.TaxID, Tagline: c.Tagline,
+		LegalName: c.LegalName, TradeName: c.TradeName, SystemName: c.SystemName, TaxID: c.TaxID, Tagline: c.Tagline,
 		Country: c.Country, Department: c.Department, Province: c.Province, District: c.District,
 		FiscalAddress: c.FiscalAddress, Email: c.Email, Phone: c.Phone, Website: c.Website,
 		LogoURL: h.svc.LogoURL(c), Initials: c.Initials(), Timezone: c.Timezone, CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt, UpdatedBy: c.UpdatedBy,
@@ -106,7 +109,7 @@ func (h *Handler) public(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, publicResponse{
-		TradeName: co.TradeName, Tagline: co.TaglineOrDefault(), Initials: co.Initials(), LogoURL: h.svc.LogoURL(co),
+		TradeName: co.TradeName, SystemName: co.SystemName, Tagline: co.TaglineOrDefault(), Initials: co.Initials(), LogoURL: h.svc.LogoURL(co),
 		LogoTrimmedURL: h.svc.LogoTrimmedURL(co),
 	})
 }

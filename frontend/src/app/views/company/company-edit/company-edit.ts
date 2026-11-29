@@ -66,6 +66,11 @@ export class CompanyEdit implements OnInit {
       nonNullable: true,
       validators: [Validators.required, textRule(2, 100, BUSINESS_NAME, BUSINESS_MSG)],
     }),
+    // Cómo se llama el sistema (login sin logo, menú, pestaña y correos).
+    systemName: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, textRule(2, 100, BUSINESS_NAME, BUSINESS_MSG)],
+    }),
     taxId: new FormControl('', {
       nonNullable: true,
       validators: [
@@ -127,6 +132,7 @@ export class CompanyEdit implements OnInit {
         this.form.setValue({
           legalName: c.legalName,
           tradeName: c.tradeName,
+          systemName: c.systemName,
           taxId: c.taxId ?? '',
           tagline: c.tagline ?? '',
           country: c.country,

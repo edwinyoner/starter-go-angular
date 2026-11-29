@@ -66,6 +66,7 @@ const FIELDS: Record<string, string> = {
   permissions_removed: 'Permisos quitados',
   legal_name: 'Razón social',
   trade_name: 'Nombre comercial',
+  system_name: 'Nombre del sistema',
   tax_id: 'RUC',
   tagline: 'Eslogan',
   country: 'País',

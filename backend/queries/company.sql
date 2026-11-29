@@ -4,8 +4,8 @@
 -- name: EnsureCompany :exec
 -- Solo en el primer arranque: si la fila ya existe, no se toca (los datos
 -- editados desde el panel nunca se sobrescriben con los del entorno).
-INSERT INTO company (id, legal_name, trade_name, tax_id)
-VALUES (1, $1, $2, $3)
+INSERT INTO company (id, legal_name, trade_name, system_name, tax_id)
+VALUES (1, $1, $2, $3, $4)
 ON CONFLICT (id) DO NOTHING;
 
 -- name: GetCompany :one
@@ -19,6 +19,7 @@ SELECT * FROM company WHERE id = 1 FOR UPDATE;
 UPDATE company SET
     legal_name     = sqlc.arg(legal_name),
     trade_name     = sqlc.arg(trade_name),
+    system_name    = sqlc.arg(system_name),
     tax_id         = sqlc.arg(tax_id),
     tagline        = sqlc.narg(tagline),
     country        = sqlc.arg(country),

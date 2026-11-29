@@ -136,4 +136,9 @@ label.disabled {
     grid-template-columns: 1fr;
     justify-items: center;
   }
+  /* El logo va centrado, pero los campos usan todo el ancho como en las
+     demás tarjetas. */
+  .brand .rows {
+    justify-self: stretch;
+  }
 }

@@ -13,9 +13,10 @@ import (
 )
 
 // companyBody arma un PUT /company completo (la API reemplaza todos los datos).
+// El nombre del sistema es el comercial + " App", para distinguirlos.
 func companyBody(trade string) obj {
 	return obj{
-		"legalName": "Winner Systems S.A.C.", "tradeName": trade, "taxId": "20131312955",
+		"legalName": "Winner Systems S.A.C.", "tradeName": trade, "systemName": trade + " App", "taxId": "20131312955",
 		"tagline": "Software a medida", "country": "Perú", "department": "Lima", "province": "Lima",
 		"district": "Miraflores", "fiscalAddress": "Av. Principal 123", "email": "contacto@empresa.pe",
 		"phone": "01 6123456", "website": "https://empresa.pe", "timezone": "America/Lima",
@@ -33,7 +34,8 @@ func TestCompany(t *testing.T) {
 		s, b := call("GET", "/company", admin, nil)
 		require.Equal(t, 200, s, "%v", b)
 		assert.Equal(t, "Starter Pruebas", b["tradeName"])
-		assert.Equal(t, "SP", b["initials"])
+		assert.Equal(t, "Sistema Pruebas", b["systemName"])
+		assert.Equal(t, "SP", b["initials"], "iniciales del nombre del sistema")
 		assert.Nil(t, b["logoUrl"])
 		assert.Equal(t, "America/Lima", b["timezone"])
 		assert.Equal(t, "Perú", b["country"])
@@ -85,6 +87,7 @@ func TestCompany(t *testing.T) {
 
 		_, pub := call("GET", "/company/public", "", nil)
 		assert.Equal(t, "Winner Systems", pub["tradeName"])
+		assert.Equal(t, "Winner Systems App", pub["systemName"])
 		assert.Equal(t, "Software a medida", pub["tagline"])
 
 		// El siguiente correo ya sale con el nombre nuevo, sin reiniciar la API.
@@ -93,8 +96,8 @@ func TestCompany(t *testing.T) {
 		require.Equal(t, 200, s)
 		m, ok := mailbox.waitFor("empresa.marca@test.local", "welcome_credentials")
 		require.True(t, ok)
-		assert.Contains(t, m.Subject, "Winner Systems")
-		assert.Contains(t, m.Text, "Winner Systems")
+		assert.Contains(t, m.Subject, "Winner Systems App", "los correos usan el nombre del sistema")
+		assert.Contains(t, m.Text, "Winner Systems App")
 
 		// Vaciar un opcional lo borra.
 		body := companyBody("Winner Systems")

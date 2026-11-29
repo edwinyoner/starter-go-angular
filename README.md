@@ -32,8 +32,8 @@ módulos de negocio.
 - Foto de perfil (JPG, PNG o WebP hasta 2 MB), que solo cambia o quita su dueño desde Mi perfil: se valida el contenido real del archivo, se re-codifica y se le quitan los metadatos EXIF.
 
 **Empresa**
-- Una sola empresa por instalación (la base no admite una segunda): razón social, nombre comercial, RUC validado con el dígito verificador de SUNAT, eslogan, ubicación (país, departamento, provincia, distrito y domicilio fiscal), contacto, logo y zona horaria.
-- El nombre comercial, el eslogan y el logo se usan solos en el login, el menú y los correos; las iniciales se calculan del nombre.
+- Una sola empresa por instalación (la base no admite una segunda): razón social, nombre comercial, nombre del sistema, RUC validado con el dígito verificador de SUNAT, eslogan, ubicación (país, departamento, provincia, distrito y domicilio fiscal), contacto, logo y zona horaria.
+- El nombre del sistema (por defecto "System") y el logo se usan solos en el login, el menú lateral, el título de la pestaña y los correos; las iniciales se calculan de ese nombre. El nombre comercial queda para lo legal: el pie con los derechos y los datos de la empresa.
 - `GET /company/public` entrega solo la marca (sin sesión, para el login); los demás datos piden `company.read` y editarlos `company.update`.
 - En el panel: Configuración > Empresa (ver y editar, con las mismas validaciones que la API) y subida del logo. Al guardar, el login, el menú y el título de la pestaña cambian sin recargar.
 
@@ -154,7 +154,7 @@ Frontend (dentro de `frontend/`): `npm start`, `npm run build`, `npm test`.
    - `frontend/package.json` (`version`): versión que muestra el pie de página.
    - `frontend/src/styles/tokens.css`: colores del bloque "Marca", y su versión en modo oscuro.
    - `frontend/src/index.html`: título inicial de la pestaña.
-4. **Empresa:** `COMPANY_LEGAL_NAME`, `COMPANY_TRADE_NAME` y `COMPANY_TAX_ID` en `.env` para el primer arranque; luego todo se edita en el panel, incluido el logo, que también usan los correos.
+4. **Empresa:** `COMPANY_LEGAL_NAME`, `COMPANY_TRADE_NAME`, `COMPANY_SYSTEM_NAME` y `COMPANY_TAX_ID` en `.env` para el primer arranque; luego todo se edita en el panel, incluido el logo, que también usan los correos.
 5. **Correos** (en `.env`): `MAIL_FROM`, `MAIL_FROM_NAME` y `BRAND_COLOR`. `APP_NAME` es el nombre inicial de la empresa y del remitente; `BRAND_LOGO_URL` solo se usa mientras la empresa no tenga logo.
 6. **Identificadores:**
    - `JWT_ISSUER` en `.env`.

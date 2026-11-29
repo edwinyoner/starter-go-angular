@@ -11,15 +11,16 @@ import (
 
 const ensureCompany = `-- name: EnsureCompany :exec
 
-INSERT INTO company (id, legal_name, trade_name, tax_id)
-VALUES (1, $1, $2, $3)
+INSERT INTO company (id, legal_name, trade_name, system_name, tax_id)
+VALUES (1, $1, $2, $3, $4)
 ON CONFLICT (id) DO NOTHING
 `
 
 type EnsureCompanyParams struct {
-	LegalName string
-	TradeName string
-	TaxID     *string
+	LegalName  string
+	TradeName  string
+	SystemName string
+	TaxID      *string
 }
 
 // Consultas del módulo company (internal/company). La tabla tiene una sola
@@ -27,12 +28,17 @@ type EnsureCompanyParams struct {
 // Solo en el primer arranque: si la fila ya existe, no se toca (los datos
 // editados desde el panel nunca se sobrescriben con los del entorno).
 func (q *Queries) EnsureCompany(ctx context.Context, arg EnsureCompanyParams) error {
-	_, err := q.db.Exec(ctx, ensureCompany, arg.LegalName, arg.TradeName, arg.TaxID)
+	_, err := q.db.Exec(ctx, ensureCompany,
+		arg.LegalName,
+		arg.TradeName,
+		arg.SystemName,
+		arg.TaxID,
+	)
 	return err
 }
 
 const getCompany = `-- name: GetCompany :one
-SELECT id, legal_name, trade_name, tax_id, tagline, country, department, province, district, fiscal_address, email, phone, website, logo, timezone, created_at, updated_at, updated_by FROM company WHERE id = 1
+SELECT id, legal_name, trade_name, tax_id, tagline, country, department, province, district, fiscal_address, email, phone, website, logo, timezone, created_at, updated_at, updated_by, system_name FROM company WHERE id = 1
 `
 
 func (q *Queries) GetCompany(ctx context.Context) (Company, error) {
@@ -57,12 +63,13 @@ func (q *Queries) GetCompany(ctx context.Context) (Company, error) {
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.UpdatedBy,
+		&i.SystemName,
 	)
 	return i, err
 }
 
 const getCompanyForUpdate = `-- name: GetCompanyForUpdate :one
-SELECT id, legal_name, trade_name, tax_id, tagline, country, department, province, district, fiscal_address, email, phone, website, logo, timezone, created_at, updated_at, updated_by FROM company WHERE id = 1 FOR UPDATE
+SELECT id, legal_name, trade_name, tax_id, tagline, country, department, province, district, fiscal_address, email, phone, website, logo, timezone, created_at, updated_at, updated_by, system_name FROM company WHERE id = 1 FOR UPDATE
 `
 
 func (q *Queries) GetCompanyForUpdate(ctx context.Context) (Company, error) {
@@ -87,6 +94,7 @@ func (q *Queries) GetCompanyForUpdate(ctx context.Context) (Company, error) {
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.UpdatedBy,
+		&i.SystemName,
 	)
 	return i, err
 }
@@ -120,26 +128,28 @@ const updateCompany = `-- name: UpdateCompany :one
 UPDATE company SET
     legal_name     = $1,
     trade_name     = $2,
-    tax_id         = $3,
-    tagline        = $4,
-    country        = $5,
-    department     = $6,
-    province       = $7,
-    district       = $8,
-    fiscal_address = $9,
-    email          = $10,
-    phone          = $11,
-    website        = $12,
-    timezone       = $13,
+    system_name    = $3,
+    tax_id         = $4,
+    tagline        = $5,
+    country        = $6,
+    department     = $7,
+    province       = $8,
+    district       = $9,
+    fiscal_address = $10,
+    email          = $11,
+    phone          = $12,
+    website        = $13,
+    timezone       = $14,
     updated_at     = now(),
-    updated_by     = $14
+    updated_by     = $15
 WHERE id = 1
-RETURNING id, legal_name, trade_name, tax_id, tagline, country, department, province, district, fiscal_address, email, phone, website, logo, timezone, created_at, updated_at, updated_by
+RETURNING id, legal_name, trade_name, tax_id, tagline, country, department, province, district, fiscal_address, email, phone, website, logo, timezone, created_at, updated_at, updated_by, system_name
 `
 
 type UpdateCompanyParams struct {
 	LegalName     string
 	TradeName     string
+	SystemName    string
 	TaxID         *string
 	Tagline       *string
 	Country       string
@@ -159,6 +169,7 @@ func (q *Queries) UpdateCompany(ctx context.Context, arg UpdateCompanyParams) (C
 	row := q.db.QueryRow(ctx, updateCompany,
 		arg.LegalName,
 		arg.TradeName,
+		arg.SystemName,
 		arg.TaxID,
 		arg.Tagline,
 		arg.Country,
@@ -192,6 +203,7 @@ func (q *Queries) UpdateCompany(ctx context.Context, arg UpdateCompanyParams) (C
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.UpdatedBy,
+		&i.SystemName,
 	)
 	return i, err
 }

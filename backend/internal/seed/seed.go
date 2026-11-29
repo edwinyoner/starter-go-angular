@@ -162,9 +162,10 @@ func seedCompany(ctx context.Context, q *db.Queries, cfg config.SeedConfig) erro
 	// configuraciones armadas a mano (pruebas) para no guardar un nombre vacío.
 	trade := cmp.Or(cfg.CompanyTradeName, "Mi empresa")
 	err := q.EnsureCompany(ctx, db.EnsureCompanyParams{
-		LegalName: cmp.Or(cfg.CompanyLegalName, trade),
-		TradeName: trade,
-		TaxID:     taxID,
+		LegalName:  cmp.Or(cfg.CompanyLegalName, trade),
+		TradeName:  trade,
+		SystemName: cmp.Or(cfg.CompanySystemName, "System"),
+		TaxID:      taxID,
 	})
 	if err != nil {
 		return fmt.Errorf("sembrando empresa: %w", err)

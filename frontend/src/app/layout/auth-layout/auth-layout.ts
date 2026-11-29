@@ -13,10 +13,11 @@ import { BrandService } from '../../core/config/brand.service';
     <main class="auth">
       <div class="auth-card card">
         @let b = brand.brand();
-        @let name = b.name.trim();
+        @let name = b.systemName.trim();
         @let logo = logoSrc();
         <!-- Cabecera de la marca (decisión del proyecto): solo el logo; sin logo
-             (o si no carga), solo el nombre; sin ninguno de los dos, no hay cabecera. -->
+             (o si no carga), solo el nombre del sistema; sin ninguno, no hay cabecera.
+             El pie lleva el nombre comercial: los derechos son de la empresa. -->
         @if (logo || name) {
           <div class="auth-brand">
             @if (logo) {

@@ -149,11 +149,13 @@ type SeedConfig struct {
 	AdminLastName  string
 
 	// Datos de la empresa para el PRIMER arranque (luego se editan en el panel
-	// y estos valores ya no se usan). Si se omiten, el nombre es APP_NAME y el
-	// RUC queda pendiente de completar en el panel.
-	CompanyLegalName string
-	CompanyTradeName string
-	CompanyTaxID     string
+	// y estos valores ya no se usan). Si se omiten, el nombre comercial es
+	// APP_NAME, el del sistema es "System" y el RUC queda pendiente de
+	// completar en el panel.
+	CompanyLegalName  string
+	CompanyTradeName  string
+	CompanySystemName string
+	CompanyTaxID      string
 }
 
 // StorageConfig controla dónde se guardan los archivos subidos.
@@ -226,13 +228,14 @@ func Load() (Config, error) {
 			BcryptCost:         p.int("BCRYPT_COST", 12),
 		},
 		Seed: SeedConfig{
-			AdminEmail:       strings.ToLower(p.str("ADMIN_EMAIL", "")),
-			AdminPassword:    os.Getenv("ADMIN_PASSWORD"), // sin recortar: los espacios cuentan
-			AdminFirstName:   p.str("ADMIN_FIRST_NAME", "Admin"),
-			AdminLastName:    p.str("ADMIN_LAST_NAME", "Sistema"),
-			CompanyLegalName: p.str("COMPANY_LEGAL_NAME", ""),
-			CompanyTradeName: p.str("COMPANY_TRADE_NAME", ""),
-			CompanyTaxID:     p.str("COMPANY_TAX_ID", ""),
+			AdminEmail:        strings.ToLower(p.str("ADMIN_EMAIL", "")),
+			AdminPassword:     os.Getenv("ADMIN_PASSWORD"), // sin recortar: los espacios cuentan
+			AdminFirstName:    p.str("ADMIN_FIRST_NAME", "Admin"),
+			AdminLastName:     p.str("ADMIN_LAST_NAME", "Sistema"),
+			CompanyLegalName:  p.str("COMPANY_LEGAL_NAME", ""),
+			CompanyTradeName:  p.str("COMPANY_TRADE_NAME", ""),
+			CompanySystemName: p.str("COMPANY_SYSTEM_NAME", "System"),
+			CompanyTaxID:      p.str("COMPANY_TAX_ID", ""),
 		},
 		Storage: StorageConfig{
 			Dir:           p.str("STORAGE_DIR", "storage"),

@@ -1,14 +1,14 @@
 <aside class="sidebar" [class.collapsed]="collapsed()" aria-label="Menú principal">
-  <!-- Marca de la empresa: logo (si hay) y nombre, sin eslogan; minimizado, solo el logo o las iniciales -->
+  <!-- Marca: logo (si hay) y nombre del sistema, sin eslogan; minimizado, solo el logo o las iniciales -->
   @let b = brand();
-  <a class="brand" routerLink="/dashboard" (click)="navigate.emit()" [title]="b.name">
+  <a class="brand" routerLink="/dashboard" (click)="navigate.emit()" [title]="b.systemName">
     @if (b.logoUrl && !logoFailed()) {
       <img class="brand-logo" [src]="b.logoUrl" alt="" (error)="logoFailed.set(true)" />
     } @else if (collapsed()) {
       <span class="brand-initials">{{ b.initials }}</span>
     }
     @if (!collapsed()) {
-      <span class="brand-name">{{ b.name }}</span>
+      <span class="brand-name">{{ b.systemName }}</span>
     }
   </a>
 

@@ -1,14 +1,16 @@
 /**
- * Marca de RESPALDO del panel. La marca real (nombre comercial, eslogan,
- * iniciales y logo) viene de la tabla company por GET /company/public y la
+ * Marca de RESPALDO del panel. La marca real (nombre comercial, nombre del
+ * sistema, eslogan, iniciales y logo) viene de la tabla company por GET /company/public y la
  * mantiene BrandService. Estos valores solo se ven si la API no responde al
  * arrancar, para que el login nunca quede sin nombre.
  */
 export const BRAND = {
-  /** Nombre visible en el menú, el login y el título de la pestaña. */
+  /** Nombre comercial de la empresa: pie con los derechos. */
   name: 'Starter',
-  /** Iniciales que se muestran con el menú minimizado. */
-  initials: 'ST',
+  /** Nombre del sistema: menú, login sin logo y título de la pestaña. */
+  systemName: 'System',
+  /** Iniciales del sistema, con el menú minimizado. */
+  initials: 'SY',
   /** Texto bajo el nombre. */
   tagline: 'Panel administrativo',
   /**

@@ -2,8 +2,8 @@
 // social, nombre comercial, RUC, contacto y logo. Hay una sola empresa por
 // instalación (cada cliente tiene su propio despliegue).
 //
-// De aquí salen, de forma automática, el nombre y el logo que muestran el
-// login, el menú lateral, el título de la pestaña y los correos.
+// De aquí salen, de forma automática, el nombre del sistema y el logo que
+// muestran el login, el menú lateral, el título de la pestaña y los correos.
 //
 // Este archivo contiene solo las reglas (sin Gin ni SQL).
 package company
@@ -28,7 +28,8 @@ const DefaultTagline = "Panel administrativo"
 // Company son los datos de la empresa.
 type Company struct {
 	LegalName     string  // razón social
-	TradeName     string  // nombre comercial: lo que se ve en el panel y los correos
+	TradeName     string  // nombre comercial: el de la empresa (pie con los derechos, datos legales)
+	SystemName    string  // nombre del sistema: login sin logo, menú lateral, pestaña y correos
 	TaxID         *string // RUC; nil solo antes de completarlo por primera vez
 	Tagline       *string // eslogan
 	Country       string
@@ -46,10 +47,10 @@ type Company struct {
 	UpdatedBy     *int64
 }
 
-// Initials se calculan del nombre comercial (no se guardan): con dos o más
+// Initials se calculan del nombre del sistema (no se guardan): con dos o más
 // palabras, la primera letra de las dos primeras ("Winner Systems" = "WS");
-// con una sola, sus dos primeras letras ("Starter" = "ST").
-func (c Company) Initials() string { return Initials(c.TradeName) }
+// con una sola, sus dos primeras letras ("System" = "SY").
+func (c Company) Initials() string { return Initials(c.SystemName) }
 
 // Initials es la regla anterior aplicada a cualquier nombre.
 func Initials(name string) string {
@@ -85,6 +86,7 @@ func (c Company) TaglineOrDefault() string {
 type Input struct {
 	LegalName     string
 	TradeName     string
+	SystemName    string
 	TaxID         string
 	Tagline       string
 	Country       string
@@ -123,6 +125,7 @@ func (in Input) Normalize() (Company, error) {
 	// control ni marcas HTML que luego se mostrarían en el panel y los correos.
 	text(errs, "legalName", in.LegalName, true, 3, 200, businessName, "Solo letras, números, espacios y . , & ' \" ( ) / -")
 	text(errs, "tradeName", in.TradeName, true, 2, 100, businessName, "Solo letras, números, espacios y . , & ' \" ( ) / -")
+	text(errs, "systemName", in.SystemName, true, 2, 100, businessName, "Solo letras, números, espacios y . , & ' \" ( ) / -")
 	if in.TaxID == "" {
 		errs["taxId"] = "Es obligatorio"
 	} else if !ValidRUC(in.TaxID) {
@@ -166,6 +169,7 @@ func (in Input) Normalize() (Company, error) {
 	return Company{
 		LegalName:     in.LegalName,
 		TradeName:     in.TradeName,
+		SystemName:    in.SystemName,
 		TaxID:         &in.TaxID,
 		Tagline:       optional(in.Tagline),
 		Country:       in.Country,
@@ -216,7 +220,7 @@ func ValidRUC(ruc string) bool {
 func (in Input) trimmed() Input {
 	t := strings.TrimSpace
 	return Input{
-		LegalName: t(in.LegalName), TradeName: t(in.TradeName), TaxID: t(in.TaxID), Tagline: t(in.Tagline),
+		LegalName: t(in.LegalName), TradeName: t(in.TradeName), SystemName: t(in.SystemName), TaxID: t(in.TaxID), Tagline: t(in.Tagline),
 		Country: t(in.Country), Department: t(in.Department), Province: t(in.Province), District: t(in.District),
 		FiscalAddress: t(in.FiscalAddress), Email: strings.ToLower(t(in.Email)), Phone: t(in.Phone),
 		Website: t(in.Website), Timezone: t(in.Timezone),

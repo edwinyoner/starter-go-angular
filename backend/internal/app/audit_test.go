@@ -97,9 +97,9 @@ func TestAudit(t *testing.T) {
 		require.NoError(t, pool.QueryRow(context.Background(), `SELECT row_to_json(c) FROM company c`).Scan(&saved))
 		t.Cleanup(func() {
 			_, err := pool.Exec(context.Background(), `
-				UPDATE company c SET (legal_name, trade_name, tax_id, tagline, country, department, province, district,
+				UPDATE company c SET (legal_name, trade_name, system_name, tax_id, tagline, country, department, province, district,
 				    fiscal_address, email, phone, website, logo, timezone, updated_at, updated_by) =
-				  (o.legal_name, o.trade_name, o.tax_id, o.tagline, o.country, o.department, o.province, o.district,
+				  (o.legal_name, o.trade_name, o.system_name, o.tax_id, o.tagline, o.country, o.department, o.province, o.district,
 				    o.fiscal_address, o.email, o.phone, o.website, o.logo, o.timezone, o.updated_at, o.updated_by)
 				FROM json_populate_record(NULL::company, $1) o WHERE c.id = 1`, saved)
 			require.NoError(t, err)
@@ -110,7 +110,10 @@ func TestAudit(t *testing.T) {
 		require.Equal(t, 200, s)
 		items := auditPage(t, admin, "entity=company&action=company.update")
 		require.NotEmpty(t, items)
-		assert.Equal(t, obj{"trade_name": []any{"Audit Uno", "Audit Dos"}}, items[0]["changes"])
+		assert.Equal(t, obj{
+			"trade_name":  []any{"Audit Uno", "Audit Dos"},
+			"system_name": []any{"Audit Uno App", "Audit Dos App"},
+		}, items[0]["changes"])
 	})
 
 	t.Run("logout con la cuenta que cierra; filtros y orden", func(t *testing.T) {

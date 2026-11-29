@@ -59,7 +59,7 @@ func TestInitials(t *testing.T) {
 
 func validInput() Input {
 	return Input{
-		LegalName: "  Winner Systems S.A.C. ", TradeName: "Winner Systems", TaxID: rucSUNAT,
+		LegalName: "  Winner Systems S.A.C. ", TradeName: "Winner Systems", SystemName: " FlotaPro ", TaxID: rucSUNAT,
 		Country: "Perú", Email: "Contacto@Empresa.PE", Phone: "+51 987 654 321", Website: "https://empresa.pe",
 		Timezone: "America/Lima",
 	}
@@ -71,6 +71,8 @@ func TestNormalizeValid(t *testing.T) {
 	assert.Equal(t, "Winner Systems S.A.C.", c.LegalName, "recorta espacios")
 	assert.Equal(t, "contacto@empresa.pe", *c.Email, "correo en minúsculas")
 	assert.Equal(t, "Perú", c.Country)
+	assert.Equal(t, "FlotaPro", c.SystemName, "recorta espacios")
+	assert.Equal(t, "FL", c.Initials(), "las iniciales salen del nombre del sistema")
 	assert.Nil(t, c.Tagline, "vacío = sin dato")
 	assert.Equal(t, DefaultTagline, c.TaglineOrDefault())
 }
@@ -84,11 +86,11 @@ func TestNormalizeErrors(t *testing.T) {
 	var e *apperr.Error
 	require.ErrorAs(t, err, &e)
 	assert.Equal(t, apperr.KindInvalid, e.Kind)
-	for _, f := range []string{"legalName", "tradeName", "taxId", "country", "email", "phone", "website", "timezone"} {
+	for _, f := range []string{"legalName", "tradeName", "systemName", "taxId", "country", "email", "phone", "website", "timezone"} {
 		assert.Contains(t, e.Fields, f, "debe marcar %s", f)
 	}
 
-	_, err = Input{LegalName: "Empresa", TradeName: "Empresa", Country: "Perú", Timezone: "America/Lima"}.Normalize()
+	_, err = Input{LegalName: "Empresa", TradeName: "Empresa", SystemName: "System", Country: "Perú", Timezone: "America/Lima"}.Normalize()
 	require.ErrorAs(t, err, &e)
 	assert.Equal(t, map[string]string{"taxId": "Es obligatorio"}, e.Fields, "el RUC es obligatorio al guardar")
 
@@ -113,6 +115,9 @@ func TestNormalizeFieldRules(t *testing.T) {
 		{"tradeName", func(in *Input, v string) { in.TradeName = v },
 			[]string{"WS", "Starter 2"},
 			[]string{"A", "Empresa;DROP", strings.Repeat("a", 101)}},
+		{"systemName", func(in *Input, v string) { in.SystemName = v },
+			[]string{"System", "FlotaPro 2", "Caja & Ventas"},
+			[]string{"", "S", "<b>Sistema</b>", strings.Repeat("a", 101)}},
 		{"tagline", func(in *Input, v string) { in.Tagline = v },
 			[]string{"", "Software a medida: rápido y seguro!"},
 			[]string{"ab", "<script>", "Hola\u0007"}},
