@@ -1,4 +1,4 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { Injectable, NgZone, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, catchError, finalize, map, of, shareReplay, switchMap, tap, throwError } from 'rxjs';
@@ -48,8 +48,10 @@ export class AuthService {
     return this.http.get<string[]>(`${API}/auth/login-roles`);
   }
 
-  login(req: LoginRequest): Observable<CurrentUser> {
-    return this.http.post<SessionResponse>(`${API}/auth/login`, req).pipe(
+  /** captchaToken: el del proveedor (CaptchaService), si hay captcha activo. */
+  login(req: LoginRequest, captchaToken: string | null = null): Observable<CurrentUser> {
+    const headers = captchaToken ? new HttpHeaders({ 'X-Captcha-Token': captchaToken }) : undefined;
+    return this.http.post<SessionResponse>(`${API}/auth/login`, req, { headers }).pipe(
       tap((s) => {
         this.tokens.start(s.accessToken, s.refreshToken, req.rememberMe);
         // La inactividad se cuenta desde el inicio de sesión.

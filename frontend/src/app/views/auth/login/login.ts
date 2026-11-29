@@ -1,10 +1,12 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, OnDestroy, OnInit, inject, signal, viewChild } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { toApiError } from '../../../core/http/api-error';
 import { AccountService } from '../../../core/auth/account.service';
 import { AuthService } from '../../../core/auth/auth.service';
+import { CaptchaService } from '../../../core/auth/captcha.service';
 import { isSessionEndReason, isVoluntary, sessionEndMessage } from '../../../core/auth/session-end';
 import { AuthLayout } from '../../../layout/auth-layout/auth-layout';
 import { applyServerErrors, safeReturnUrl } from '../../../shared/forms/validators';
@@ -34,11 +36,16 @@ function readRemembered(): Remembered | null {
   templateUrl: './login.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class Login implements OnInit {
+export class Login implements OnInit, AfterViewInit, OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly account = inject(AccountService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly captcha = inject(CaptchaService);
+
+  /** Contenedor del captcha (Turnstile aparece aquí solo si pide un clic). */
+  private readonly captchaBox = viewChild.required<ElementRef<HTMLElement>>('captchaBox');
+  protected readonly captchaProvider = toSignal(this.captcha.config$, { initialValue: { provider: 'none' as const } });
 
   protected readonly form = new FormGroup({
     email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] }),
@@ -95,7 +102,15 @@ export class Login implements OnInit {
     });
   }
 
-  protected submit(): void {
+  ngAfterViewInit(): void {
+    void this.captcha.attach(this.captchaBox().nativeElement).catch(() => undefined);
+  }
+
+  ngOnDestroy(): void {
+    this.captcha.detach();
+  }
+
+  protected async submit(): Promise<void> {
     if (this.form.invalid || this.loading()) {
       this.form.markAllAsTouched();
       return;
@@ -105,7 +120,17 @@ export class Login implements OnInit {
     this.canResend.set(false);
     const v = this.form.getRawValue();
     const email = v.email.trim();
-    this.auth.login({ ...v, email }).subscribe({
+    // Token del captcha (null si el proyecto no usa captcha). Si no se pudo
+    // obtener (script bloqueado o desafío sin resolver), no se envía el login.
+    let captchaToken: string | null;
+    try {
+      captchaToken = await this.captcha.token();
+    } catch {
+      this.loading.set(false);
+      this.notice.set({ kind: 'danger', text: 'No pudimos confirmar que eres una persona. Recarga la página e inténtalo de nuevo.' });
+      return;
+    }
+    this.auth.login({ ...v, email }, captchaToken).subscribe({
       next: () => {
         if (v.rememberMe) {
           localStorage.setItem(REMEMBERED_KEY, JSON.stringify({ email, role: v.selectedRole } satisfies Remembered));

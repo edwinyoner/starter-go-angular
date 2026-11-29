@@ -13,7 +13,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
           @if (icon()) {
             <i [class]="icon()" aria-hidden="true"></i>
           }
-          {{ title() }}
+          {{ heading() }}
         </h1>
         @if (subtitle()) {
           <p class="text-muted">{{ subtitle() }}</p>
@@ -48,7 +48,12 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PageHeader {
-  readonly title = input.required<string>();
+  /**
+   * Título visible. Se llama heading y no title a propósito: un atributo
+   * title en el elemento haría que el navegador muestre ese texto como
+   * tooltip al pasar el mouse por todo el componente.
+   */
+  readonly heading = input.required<string>();
   readonly subtitle = input('');
   readonly icon = input('');
 }

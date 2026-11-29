@@ -15,7 +15,7 @@ const LINK_ERRORS = new Set(['TOKEN_INVALID', 'TOKEN_EXPIRED', 'TOKEN_USED']);
   selector: 'app-reset-password',
   imports: [ReactiveFormsModule, RouterLink, AuthLayout, PasswordInput],
   template: `
-    <app-auth-layout title="Nueva contraseña" subtitle="Elige la contraseña con la que vas a ingresar.">
+    <app-auth-layout heading="Nueva contraseña" subtitle="Elige la contraseña con la que vas a ingresar.">
       @if (!token()) {
         <div class="alert alert-danger" role="alert">
           <i class="fa-solid fa-link-slash" aria-hidden="true"></i>

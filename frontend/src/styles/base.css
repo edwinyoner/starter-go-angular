@@ -131,3 +131,21 @@ kbd {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- Captcha del login (core/auth/captcha.service.ts) ---------- */
+/* El recuadro de Turnstile ocupa el ancho del formulario, como los campos.
+   Sin proveedor el contenedor queda vacío y no suma espacio. */
+.captcha > * {
+  width: 100%;
+  margin-bottom: var(--space-3);
+}
+.captcha-note {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+/* Insignia flotante de reCAPTCHA oculta: Google lo permite si el formulario
+   muestra el aviso de Privacidad y Condiciones (lo hace el login). */
+.grecaptcha-badge {
+  visibility: hidden;
+}

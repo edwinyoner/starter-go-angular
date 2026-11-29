@@ -23,7 +23,7 @@ type State =
   selector: 'app-verify-email',
   imports: [ReactiveFormsModule, RouterLink, AuthLayout],
   template: `
-    <app-auth-layout title="Verificación de correo">
+    <app-auth-layout heading="Verificación de correo">
       @switch (state().kind) {
         @case ('loading') {
           <p class="row text-muted" role="status"><span class="spinner"></span> Verificando tu correo...</p>

@@ -8,7 +8,7 @@ import { PageHeader } from '../../shared/ui/page-header';
   selector: 'app-dashboard',
   imports: [PageHeader],
   template: `
-    <app-page-header title="Dashboard" icon="fa-solid fa-gauge-high" [subtitle]="'Bienvenido, ' + fullName()" />
+    <app-page-header heading="Dashboard" icon="fa-solid fa-gauge-high" [subtitle]="'Bienvenido, ' + fullName()" />
     <div class="card card-body">
       <p class="text-muted">Aquí irán los indicadores del sistema.</p>
     </div>

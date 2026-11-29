@@ -1,11 +1,11 @@
 @if (company.error(); as e) {
-  <app-page-header title="Empresa" icon="fa-solid fa-building" />
+  <app-page-header heading="Empresa" icon="fa-solid fa-building" />
   <div class="alert alert-danger" role="alert">
     <i class="fa-solid fa-circle-xmark" aria-hidden="true"></i>
     <span class="spacer">{{ e.message }}</span>
   </div>
 } @else if (company.data(); as c) {
-  <app-page-header title="Empresa" icon="fa-solid fa-building">
+  <app-page-header heading="Empresa" icon="fa-solid fa-building">
     @if (canEdit()) {
       <a class="btn btn-edit" routerLink="/company/edit"><i class="fa-solid fa-pen" aria-hidden="true"></i> Editar</a>
     }

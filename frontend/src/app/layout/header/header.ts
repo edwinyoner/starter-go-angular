@@ -36,7 +36,10 @@ export class Header {
   /** Opción elegida: su ícono va en la barra. */
   protected readonly current = computed(() => this.themes.find((t) => t.mode === this.mode()) ?? this.themes[2]);
 
-  protected setTheme(mode: ThemeMode): void {
-    this.theme.set(mode);
+  /** Modo que viene con el próximo clic (en el orden de `themes`, en círculo). */
+  protected readonly next = computed(() => this.themes[(this.themes.indexOf(this.current()) + 1) % this.themes.length]);
+
+  protected cycleTheme(): void {
+    this.theme.set(this.next().mode);
   }
 }

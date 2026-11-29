@@ -13,21 +13,23 @@ import { BrandService } from '../../core/config/brand.service';
     <main class="auth">
       <div class="auth-card card">
         @let b = brand.brand();
-        <div class="auth-brand">
-          @if (b.logoUrl && !logoFailed()) {
-            <img class="auth-logo" [src]="b.logoUrl" alt="" (error)="logoFailed.set(true)" />
-          } @else {
-            <span class="auth-initials" aria-hidden="true">{{ b.initials }}</span>
-          }
-          <div>
-            <div class="auth-name">{{ b.name }}</div>
-            <div class="auth-tagline">{{ b.tagline }}</div>
+        @let name = b.name.trim();
+        @let showLogo = !!b.logoUrl && !logoFailed();
+        <!-- Cabecera de la marca (decisión del proyecto): solo el logo; sin logo
+             (o si no carga), solo el nombre; sin ninguno de los dos, no hay cabecera. -->
+        @if (showLogo || name) {
+          <div class="auth-brand">
+            @if (showLogo) {
+              <img class="auth-logo" [src]="b.logoUrl" [alt]="name" (error)="logoFailed.set(true)" />
+            } @else {
+              <div class="auth-name">{{ name }}</div>
+            }
           </div>
-        </div>
+        }
         <div class="card-body">
           <!-- Encabezado centrado; el formulario de debajo queda alineado a la izquierda. -->
           <header class="auth-head">
-            <h1 class="auth-title">{{ title() }}</h1>
+            <h1 class="auth-title">{{ heading() }}</h1>
             @if (subtitle()) {
               <p class="text-muted">{{ subtitle() }}</p>
             }
@@ -35,7 +37,9 @@ import { BrandService } from '../../core/config/brand.service';
           <ng-content />
         </div>
       </div>
-      <p class="auth-footer">&copy; {{ year }} {{ brand.brand().name }} &middot; v{{ version }}</p>
+      <p class="auth-footer">
+        &copy; {{ year }}@if (brand.brand().name.trim(); as n) { {{ n }}} &middot; v{{ version }}
+      </p>
     </main>
   `,
   styles: `
@@ -59,37 +63,37 @@ import { BrandService } from '../../core/config/brand.service';
       align-items: center;
       justify-content: center; /* marca centrada, igual que el título */
       gap: var(--space-3);
-      padding: var(--space-4) var(--space-5);
+      /* Alto fijo (decisión del proyecto): el logo se adapta a él, no al revés.
+         14 px arriba y abajo para que no quede pegado a los bordes. */
+      box-sizing: border-box;
+      height: 117px;
+      padding: 14px var(--space-5);
       /* Sin franja de color (decisión del proyecto): mismo fondo que la tarjeta y
          una línea fina que la separa del formulario. */
       border-bottom: 1px solid var(--border);
       color: var(--text);
     }
-    .auth-initials {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 40px;
-      height: 40px;
-      border-radius: var(--radius);
-      background: var(--primary);
-      color: var(--text-inverse);
-      font-weight: 700;
-    }
+    /* El logo llena el alto disponible sin deformarse; si es muy ancho, lo
+       limita el ancho de la tarjeta. La API ya le recortó el margen vacío al
+       subirlo (imaging.ProcessLogo), así que lo que se ve es el logo entero. */
     .auth-logo {
-      width: 40px;
-      height: 40px;
+      height: 100%;
+      width: auto;
+      max-width: 100%;
       object-fit: contain;
-      border-radius: var(--radius);
     }
+    /* Solo el nombre: grande y en hasta dos líneas dentro del alto fijo. */
     .auth-name {
+      font-size: var(--text-xl);
       font-weight: 700;
+      line-height: 1.25;
       letter-spacing: 0.06em;
+      text-align: center;
       text-transform: uppercase;
-    }
-    .auth-tagline {
-      font-size: var(--text-xs);
-      color: var(--text-muted);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
     .auth-head {
       text-align: center;
@@ -107,7 +111,12 @@ import { BrandService } from '../../core/config/brand.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AuthLayout {
-  readonly title = input.required<string>();
+  /**
+   * Título visible. Se llama heading y no title a propósito: un atributo
+   * title en el elemento haría que el navegador muestre ese texto como
+   * tooltip al pasar el mouse por todo el componente.
+   */
+  readonly heading = input.required<string>();
   readonly subtitle = input('');
   protected readonly brand = inject(BrandService);
   /** Si el logo no carga se muestran las iniciales. */

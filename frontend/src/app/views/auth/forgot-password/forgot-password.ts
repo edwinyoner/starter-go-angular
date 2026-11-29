@@ -15,7 +15,7 @@ import { AuthLayout } from '../../../layout/auth-layout/auth-layout';
   selector: 'app-forgot-password',
   imports: [ReactiveFormsModule, RouterLink, AuthLayout],
   template: `
-    <app-auth-layout title="Recuperar contraseña" subtitle="Te enviaremos un enlace para crear una nueva.">
+    <app-auth-layout heading="Recuperar contraseña" subtitle="Te enviaremos un enlace para crear una nueva.">
       @if (sent(); as message) {
         <div class="alert alert-success" role="status">
           <i class="fa-solid fa-envelope-circle-check" aria-hidden="true"></i>

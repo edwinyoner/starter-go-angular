@@ -1,12 +1,12 @@
 @if (user.error(); as e) {
-  <app-page-header title="Usuario" icon="fa-solid fa-user" />
+  <app-page-header heading="Usuario" icon="fa-solid fa-user" />
   <div class="alert alert-danger" role="alert">
     <i class="fa-solid fa-circle-xmark" aria-hidden="true"></i>
     <span class="spacer">{{ e.status === 404 ? 'Este usuario no existe o fue eliminado.' : e.message }}</span>
     <a class="btn btn-sm" routerLink="/users">Volver a la lista</a>
   </div>
 } @else if (user.data(); as u) {
-  <app-page-header title="Detalle del usuario" icon="fa-solid fa-id-card">
+  <app-page-header heading="Detalle del usuario" icon="fa-solid fa-id-card">
     <!-- Solo lectura: editar, eliminar y reenviar credenciales viven en la lista y en Editar. -->
     <a class="btn" routerLink="/users"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Volver</a>
   </app-page-header>

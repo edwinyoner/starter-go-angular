@@ -1,12 +1,12 @@
 @if (role.error(); as e) {
-  <app-page-header title="Rol" icon="fa-solid fa-shield-halved" />
+  <app-page-header heading="Rol" icon="fa-solid fa-shield-halved" />
   <div class="alert alert-danger" role="alert">
     <i class="fa-solid fa-circle-xmark" aria-hidden="true"></i>
     <span class="spacer">{{ e.status === 404 ? 'Este rol no existe o fue eliminado.' : e.message }}</span>
     <a class="btn btn-sm" routerLink="/roles">Volver a la lista</a>
   </div>
 } @else if (role.data(); as r) {
-  <app-page-header title="Detalle del rol" icon="fa-solid fa-shield-halved">
+  <app-page-header heading="Detalle del rol" icon="fa-solid fa-shield-halved">
     <!-- Solo lectura: editar y eliminar viven en la lista. -->
     <a class="btn" routerLink="/roles"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Volver</a>
   </app-page-header>

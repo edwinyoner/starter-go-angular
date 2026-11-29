@@ -14,6 +14,7 @@ import { TokenStorage } from './token-storage';
 const PUBLIC_PATHS = new Set([
   '/auth/login',
   '/auth/login-roles',
+  '/auth/captcha',
   '/company/public',
   '/auth/refresh',
   '/auth/logout',

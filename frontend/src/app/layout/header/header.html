@@ -5,30 +5,18 @@
 
   <span class="spacer"></span>
 
-  <!-- Tema: menú accesible del Angular CDK (teclado, foco y cierre con Esc) -->
+  <!-- Tema (decisión del proyecto): sin menú, cada clic pasa al siguiente
+       modo (Claro, Oscuro, Según el sistema). El ícono es el del modo actual
+       y el texto de ayuda dice cuál viene. -->
   <button
     type="button"
     class="btn btn-ghost btn-icon"
-    [cdkMenuTriggerFor]="themeMenu"
-    [attr.aria-label]="'Tema: ' + current().label"
-    [title]="'Tema: ' + current().label"
+    (click)="cycleTheme()"
+    [attr.aria-label]="'Tema: ' + current().label + '. Cambiar a ' + next().label"
+    [title]="'Tema: ' + current().label + ' (clic: ' + next().label + ')'"
   >
-    <!-- El ícono es el de la opción elegida (también "Según el sistema"). -->
     <i [class]="current().icon + ' theme-' + current().mode" aria-hidden="true"></i>
   </button>
-  <ng-template #themeMenu>
-    <div class="menu" cdkMenu>
-      @for (t of themes; track t.mode) {
-        <button type="button" class="menu-item" cdkMenuItem (cdkMenuItemTriggered)="setTheme(t.mode)">
-          <i [class]="t.icon + ' theme-icon theme-' + t.mode" aria-hidden="true"></i>
-          <span class="spacer">{{ t.label }}</span>
-          @if (mode() === t.mode) {
-            <i class="fa-solid fa-check" aria-label="seleccionado"></i>
-          }
-        </button>
-      }
-    </div>
-  </ng-template>
 
   @if (user(); as u) {
     <button type="button" class="user-button" [cdkMenuTriggerFor]="userMenu" aria-label="Menú de usuario">

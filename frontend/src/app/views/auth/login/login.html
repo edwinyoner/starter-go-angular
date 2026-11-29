@@ -1,4 +1,4 @@
-<app-auth-layout title="Iniciar sesión" subtitle="Elige tu perfil e ingresa con tu correo y contraseña.">
+<app-auth-layout heading="Iniciar sesión" subtitle="Elige tu perfil e ingresa con tu correo y contraseña.">
   @if (notice(); as n) {
     <div [class]="'alert alert-' + n.kind" [attr.role]="n.kind === 'danger' ? 'alert' : 'status'">
       <i
@@ -92,12 +92,26 @@
       <a routerLink="/forgot-password">¿Olvidaste tu contraseña?</a>
     </div>
 
-    <button type="submit" class="btn btn-primary btn-block" [disabled]="loading()">
-      @if (loading()) {
-        <span class="spinner"></span> Ingresando...
-      } @else {
-        <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i> Ingresar
+    <!-- Captcha: invisible salvo que el proveedor pida un clic. Va junto al
+         botón en un bloque propio: así, vacío, no suma el espacio del formulario. -->
+    <div>
+      <div #captchaBox class="captcha"></div>
+      @if (captchaProvider().provider === 'recaptcha') {
+        <!-- Google exige este aviso si se oculta su insignia flotante (base.css). -->
+        <p class="captcha-note text-muted">
+          Protegido por reCAPTCHA de Google:
+          <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacidad</a> y
+          <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Condiciones</a>.
+        </p>
       }
-    </button>
+
+      <button type="submit" class="btn btn-primary btn-block" [disabled]="loading()">
+        @if (loading()) {
+          <span class="spinner"></span> Ingresando...
+        } @else {
+          <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i> Ingresar
+        }
+      </button>
+    </div>
   </form>
 </app-auth-layout>
