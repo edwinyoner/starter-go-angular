@@ -69,24 +69,7 @@
   color: var(--tone);
   background: color-mix(in srgb, var(--tone) 14%, transparent);
 }
-.tone-view {
-  --tone: var(--action-view);
-}
-.tone-create {
-  --tone: var(--action-create);
-}
-.tone-edit {
-  --tone: #c98f00; /* ámbar más hondo: el de los botones casi no se ve sobre su fondo claro */
-}
-.tone-delete {
-  --tone: var(--action-delete);
-}
-.tone-other {
-  --tone: var(--primary-text);
-}
-:host-context([data-theme='dark']) .tone-edit {
-  --tone: var(--action-edit);
-}
+/* Los colores .tone-* son globales (components.css). */
 .perm-text {
   flex: 1;
   display: flex;

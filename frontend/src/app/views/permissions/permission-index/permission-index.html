@@ -124,9 +124,9 @@
               </div>
               @if (view() === 'role') {
                 @if (on) {
-                  <span class="state yes"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Permitido</span>
+                  <span class="state yes" role="img" aria-label="Permitido"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> <span class="state-text" aria-hidden="true">Permitido</span></span>
                 } @else {
-                  <span class="state no"><i class="fa-solid fa-circle-minus" aria-hidden="true"></i> No permitido</span>
+                  <span class="state no" role="img" aria-label="No permitido"><i class="fa-solid fa-circle-minus" aria-hidden="true"></i> <span class="state-text" aria-hidden="true">No permitido</span></span>
                 }
               } @else if (canSeeRoles()) {
                 <!-- Hasta 2 roles a la vista y "+n" con el resto en el title: así la fila no crece. -->

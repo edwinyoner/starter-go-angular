@@ -273,6 +273,28 @@
   vertical-align: middle;
 }
 
+/* ---------- Color por acción (íconos de permisos) ----------
+   --tone toma el color del botón de esa acción: ver, crear, editar, eliminar.
+   Lo usan Permisos y el detalle del rol (color: var(--tone)). */
+.tone-view {
+  --tone: var(--action-view);
+}
+.tone-create {
+  --tone: var(--action-create);
+}
+.tone-edit {
+  --tone: #c98f00; /* ámbar más hondo: el de los botones casi no se ve sobre su fondo claro */
+}
+.tone-delete {
+  --tone: var(--action-delete);
+}
+.tone-other {
+  --tone: var(--primary-text);
+}
+[data-theme='dark'] .tone-edit {
+  --tone: var(--action-edit);
+}
+
 /* ---------- Insignias ---------- */
 .badge {
   display: inline-flex;
