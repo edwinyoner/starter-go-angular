@@ -84,3 +84,40 @@ func TestLoginFailuresPerAccount(t *testing.T) {
 	other.Body.Close()
 	assert.Equal(t, 401, other.StatusCode, "otras cuentas siguen intentando")
 }
+
+// TestAPILimitAndCaptchaConfig: el límite general por IP cuenta todas las
+// rutas (las sondas no), el login publica el proveedor de captcha y el pool
+// aplica el tope por consulta.
+func TestAPILimitAndCaptchaConfig(t *testing.T) {
+	skipShort(t)
+	cfg := baseCfg
+	cfg.Limits.APIPerMinute = 3
+	a, err := app.Build(context.Background(), cfg, pool, mailbox, quiet)
+	require.NoError(t, err)
+	srv := httptest.NewServer(a.Router)
+	defer srv.Close()
+
+	get := func(path string) *http.Response {
+		res, err := http.Get(srv.URL + path)
+		require.NoError(t, err)
+		res.Body.Close()
+		return res
+	}
+	assert.Equal(t, 200, get("/api/v1/auth/captcha").StatusCode)
+	assert.Equal(t, 200, get("/api/v1/auth/login-roles").StatusCode)
+	assert.Equal(t, 200, get("/api/v1/company/public").StatusCode)
+	res := get("/api/v1/auth/captcha")
+	assert.Equal(t, 429, res.StatusCode, "la cuarta petición de la misma IP, en otra ruta, ya no pasa")
+	assert.NotEmpty(t, res.Header.Get("Retry-After"))
+	assert.Equal(t, 200, get("/health").StatusCode, "las sondas no cuentan")
+
+	// Sin proveedor, el panel sabe que no debe mostrar captcha.
+	s, b := call("GET", "/auth/captcha", "", nil)
+	assert.Equal(t, 200, s)
+	assert.Equal(t, "none", b["provider"])
+	assert.NotContains(t, b, "siteKey")
+
+	var timeout string
+	require.NoError(t, pool.QueryRow(context.Background(), "SHOW statement_timeout").Scan(&timeout))
+	assert.Equal(t, "10s", timeout)
+}

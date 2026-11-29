@@ -16,19 +16,19 @@ import (
 
 // Handler expone el módulo por HTTP. Implementa server.Module.
 type Handler struct {
-	svc        *Service
-	pictureURL func(*string) *string // clave de la foto -> URL pública
-	loginLimit gin.HandlerFunc       // límite de intentos de login por IP
-	failures   *ratelimit.Failures   // intentos fallidos por cuenta (correo)
+	svc         *Service
+	pictureURL  func(*string) *string // clave de la foto -> URL pública
+	loginGuards []gin.HandlerFunc     // defensas previas al login (límite por IP, captcha, tope simultáneo)
+	failures    *ratelimit.Failures   // intentos fallidos por cuenta (correo)
 }
 
 // pictureURL convierte la foto guardada en URL pública (lo resuelve el
-// almacenamiento; auth no sabe dónde viven los archivos). loginLimit frena
-// los intentos de adivinar contraseñas por fuerza bruta.
+// almacenamiento; auth no sabe dónde viven los archivos). loginGuards son las
+// defensas que corren antes del login (ver app.go): frenan la fuerza bruta.
 // failures bloquea por un tiempo una cuenta tras varios fallos seguidos,
 // aunque lleguen desde IPs distintas.
-func NewHandler(svc *Service, pictureURL func(*string) *string, loginLimit gin.HandlerFunc, failures *ratelimit.Failures) *Handler {
-	return &Handler{svc: svc, pictureURL: pictureURL, loginLimit: loginLimit, failures: failures}
+func NewHandler(svc *Service, pictureURL func(*string) *string, loginGuards []gin.HandlerFunc, failures *ratelimit.Failures) *Handler {
+	return &Handler{svc: svc, pictureURL: pictureURL, loginGuards: loginGuards, failures: failures}
 }
 
 // RegisterRoutes monta las rutas públicas de autenticación en /api/v1/auth.
@@ -36,7 +36,7 @@ func NewHandler(svc *Service, pictureURL func(*string) *string, loginLimit gin.H
 // se autorizan con el refresh token del cuerpo.
 func (h *Handler) RegisterRoutes(api *gin.RouterGroup) {
 	g := api.Group("/auth", noStore)
-	g.POST("/login", h.loginLimit, h.login)
+	g.POST("/login", append(append([]gin.HandlerFunc{}, h.loginGuards...), h.login)...)
 	g.GET("/login-roles", h.loginRoles)
 	g.POST("/refresh", h.refresh)
 	g.POST("/logout", h.logout)

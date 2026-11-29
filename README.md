@@ -210,6 +210,14 @@ Convenciones del panel:
   - Intentos de login limitados por IP (`RATE_LIMIT_LOGIN_PER_MINUTE`) y por cuenta: tras `RATE_LIMIT_LOGIN_FAILURES_PER_ACCOUNT` contraseñas fallidas, esa cuenta queda bloqueada 15 minutos aunque los intentos lleguen desde IPs distintas.
   - Peticiones de más de 1 MB rechazadas con 413 (las fotos y el logo tienen su propio tope de 2 MB).
   - Cabeceras de seguridad en todas las respuestas, incluida HSTS (el navegador usa solo HTTPS).
+  - Límite general por IP a toda la API (`RATE_LIMIT_API_PER_MINUTE`, 1200 por minuto). Un usuario con el panel abierto hace unas 20 o 30 por minuto; el margen es para oficinas donde muchos salen por la misma IP.
+  - Tope de logins simultáneos (`LOGIN_MAX_CONCURRENT`, por defecto el doble de los núcleos): comprobar una contraseña cuesta CPU a propósito, y así un ataque al login no deja sin servicio a quienes ya están dentro. El excedente recibe 503 `SERVER_BUSY`.
+  - Tope de tiempo por consulta en PostgreSQL (`DATABASE_STATEMENT_TIMEOUT`, 10 s).
+- **Captcha en el login** (`CAPTCHA_PROVIDER`). Turnstile se muestra en el login ("Verificando..." y luego "Correcto", con el logo de Cloudflare) para dar confianza; en modo Gestionado pide un clic solo al tráfico de riesgo. reCAPTCHA v3 es invisible. La API valida el token con el proveedor antes de comprobar la contraseña: un bot sin token válido recibe 403 `CAPTCHA_FAILED` sin gastar CPU. Si el proveedor no responde, el login se rechaza (503 `CAPTCHA_UNAVAILABLE`) en lugar de dejar pasar sin verificar.
+  - **Cloudflare Turnstile** (`turnstile`), gratis y sin límite de uso: en el panel de Cloudflare, Turnstile > Add widget, con el dominio del panel (y `localhost` para desarrollo) y modo "Invisible" o "Managed". Copiar la Site Key a `CAPTCHA_SITE_KEY` y la Secret Key a `CAPTCHA_SECRET_KEY`.
+  - La API solo acepta tokens resueltos en los dominios del panel: por defecto el de `FRONTEND_URL`, o los de `CAPTCHA_HOSTNAMES`. Así nadie puede resolver captchas en otra página y usarlos aquí. Los resultados de las claves de prueba se aceptan en desarrollo y se rechazan en producción.
+  - **reCAPTCHA de Google Cloud** (`recaptcha`, v3 con puntaje): en Google Cloud, Security > reCAPTCHA > Create key, tipo "Website" con el dominio del panel (sin desafío de casilla). Luego crear una API key restringida a la "reCAPTCHA Enterprise API". `CAPTCHA_SITE_KEY` = la clave del sitio, `CAPTCHA_SECRET_KEY` = la API key, `RECAPTCHA_PROJECT_ID` = el id del proyecto, `RECAPTCHA_MIN_SCORE` = 0.5 (subirlo si pasan bots, bajarlo si se rechaza a personas). Revisar la cuota gratuita vigente en la página de precios de Google.
+  - Para probar Turnstile en local sin cuenta: `CAPTCHA_SITE_KEY=1x00000000000000000000AA` y `CAPTCHA_SECRET_KEY=1x0000000000000000000000000000000AA` (claves de prueba de Cloudflare que siempre aprueban; con `2x0000000000000000000000000000000AA` siempre rechaza).
 - **HTTPS obligatorio:** la API y el panel se publican solo por HTTPS, con el certificado en el proxy inverso; el puerto HTTP solo redirige a HTTPS.
 - **Base de datos:** PostgreSQL no se expone a Internet (en `docker-compose.yml` escucha solo en `127.0.0.1`). Si la base está en otro servidor, usar `sslmode=require` o `verify-full` en `DATABASE_URL`.
 - **Cabeceras del panel:** el servidor web que entrega el panel debe enviar estas cabeceras (ejemplo para nginx):
@@ -221,6 +229,10 @@ Convenciones del panel:
   add_header Referrer-Policy "strict-origin-when-cross-origin" always;
   add_header Content-Security-Policy "default-src 'self'; script-src 'self' <hashes>; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" always;
   ```
+
+  Con captcha, la CSP debe permitir al proveedor:
+  - Turnstile: agregar `https://challenges.cloudflare.com` a `script-src` y añadir `frame-src https://challenges.cloudflare.com`.
+  - reCAPTCHA: agregar `https://www.google.com https://www.gstatic.com` a `script-src`, añadir `frame-src https://www.google.com` y agregar `https://www.google.com` a `connect-src`.
 
   `<hashes>` son los de los dos scripts en línea de `index.html` (evitan el destello del tema y revisan la sesión). Se obtienen tras compilar con:
 
@@ -240,6 +252,32 @@ Convenciones del panel:
   - Solo a esas IPs se les acepta `X-Forwarded-For` para conocer la IP real del cliente; a cualquier otra se le ignora, así nadie puede inventarse la IP.
   - Sin esa variable, todos los clientes compartirían la IP del proxy y los límites de intentos serían globales: los fallos de uno bloquearían a todos.
   - La API no arranca con un valor inválido ni con un rango que abarque todo Internet (`0.0.0.0/0`).
+- **Protección contra ataques masivos (DDoS): Cloudflare delante del dominio.** Ningún código detiene un ataque que satura la red del servidor; hay que absorberlo antes. El plan gratuito de Cloudflare ya incluye protección DDoS sin límite de volumen.
+  1. Agregar el dominio en Cloudflare y cambiar sus servidores DNS por los que indica.
+  2. Registros del panel y la API con la nube naranja (proxy) activada; SSL/TLS en modo "Full (strict)".
+  3. Cerrar el firewall del servidor a todo lo que no venga de los rangos de Cloudflare (https://www.cloudflare.com/ips/): así nadie llega directo a su IP.
+  4. Si llega un ataque, activar "Under Attack Mode" mientras dure.
+  5. nginx debe tomar la IP real del visitante de Cloudflare y limitar antes de la API:
+
+     ```nginx
+     # http { ... }
+     # Un set_real_ip_from por cada rango de https://www.cloudflare.com/ips/
+     set_real_ip_from 173.245.48.0/20;
+     real_ip_header CF-Connecting-IP;
+     limit_req_zone $binary_remote_addr zone=api:10m rate=30r/s;
+     limit_conn_zone $binary_remote_addr zone=conn:10m;
+
+     # server { ... }
+     client_max_body_size 3m;
+     location /api/ {
+       limit_req zone=api burst=60 nodelay;
+       limit_conn conn 30;
+       proxy_set_header X-Forwarded-For $remote_addr;
+       proxy_pass http://127.0.0.1:8080;
+     }
+     ```
+
+     Y en la API, `TRUSTED_PROXIES=127.0.0.1` (la IP de nginx).
 - **Varias instancias:** los límites de intentos se guardan en memoria. Con varias instancias de la API, cada una cuenta por separado.
 
 ## Licencia

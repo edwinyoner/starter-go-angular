@@ -39,7 +39,34 @@ type Config struct {
 	Mail     MailConfig
 	Account  AccountConfig
 	Limits   LimitsConfig
+	Captcha  CaptchaConfig
 }
+
+// Proveedores de captcha admitidos (CAPTCHA_PROVIDER).
+const (
+	CaptchaNone      = "none"
+	CaptchaTurnstile = "turnstile" // Cloudflare Turnstile
+	CaptchaRecaptcha = "recaptcha" // reCAPTCHA de Google Cloud (Enterprise, v3 con puntaje)
+)
+
+// CaptchaConfig protege el login de bots. Cada proyecto elige el proveedor;
+// en desarrollo queda en "none".
+type CaptchaConfig struct {
+	Provider  string  // none | turnstile | recaptcha
+	SiteKey   string  // clave pública: la usa el panel
+	SecretKey string  // Turnstile: clave secreta; reCAPTCHA: API key de Google Cloud
+	ProjectID string  // solo reCAPTCHA: id del proyecto de Google Cloud
+	MinScore  float64 // solo reCAPTCHA: puntaje mínimo (0 = bot, 1 = persona)
+	// Hostnames: dominios del panel desde los que se acepta un token (el
+	// proveedor informa en cuál se resolvió). Por defecto, el de FRONTEND_URL.
+	Hostnames []string
+	// AllowTestKeys acepta resultados de las claves de prueba de Turnstile
+	// (siempre aprueban): solo fuera de producción.
+	AllowTestKeys bool
+}
+
+// Enabled indica si hay un proveedor configurado.
+func (c CaptchaConfig) Enabled() bool { return c.Provider != "" && c.Provider != CaptchaNone }
 
 // AppConfig contiene datos generales y de marca, configurables por cliente.
 type AppConfig struct {
@@ -74,6 +101,10 @@ type LimitsConfig struct {
 	EmailPer15Minutes int // solicitudes que envían correo cada 15 minutos
 	// Fallos de contraseña por CUENTA cada 15 minutos (aunque cambie la IP).
 	LoginFailuresPerAccount int
+	// Peticiones por minuto de una IP a TODA la API (0 = sin límite).
+	APIPerMinute int
+	// Logins atendidos a la vez (0 = el doble de los núcleos de la CPU).
+	LoginMaxConcurrent int
 }
 
 // HTTPConfig controla el servidor HTTP.
@@ -95,6 +126,8 @@ type DatabaseConfig struct {
 	MaxConns         int32
 	MinConns         int32
 	MigrateOnStartup bool // aplica migraciones pendientes al arrancar la API
+	// StatementTimeout corta cualquier consulta que tarde más (0 = sin tope).
+	StatementTimeout time.Duration
 }
 
 // AuthConfig controla tokens y contraseñas.
@@ -178,6 +211,7 @@ func Load() (Config, error) {
 			MaxConns:         int32(p.int("DATABASE_MAX_CONNS", 10)),
 			MinConns:         int32(p.int("DATABASE_MIN_CONNS", 1)),
 			MigrateOnStartup: p.bool("DATABASE_MIGRATE_ON_STARTUP", true),
+			StatementTimeout: p.duration("DATABASE_STATEMENT_TIMEOUT", 10*time.Second),
 		},
 		Log: LogConfig{
 			Level: p.str("LOG_LEVEL", "info"),
@@ -224,7 +258,23 @@ func Load() (Config, error) {
 			LoginPerMinute:          p.int("RATE_LIMIT_LOGIN_PER_MINUTE", 10),
 			EmailPer15Minutes:       p.int("RATE_LIMIT_EMAIL_PER_15M", 5),
 			LoginFailuresPerAccount: p.int("RATE_LIMIT_LOGIN_FAILURES_PER_ACCOUNT", 10),
+			APIPerMinute:            p.int("RATE_LIMIT_API_PER_MINUTE", 1200),
+			LoginMaxConcurrent:      p.int("LOGIN_MAX_CONCURRENT", 0),
 		},
+		Captcha: CaptchaConfig{
+			Provider:  strings.ToLower(p.str("CAPTCHA_PROVIDER", CaptchaNone)),
+			SiteKey:   p.str("CAPTCHA_SITE_KEY", ""),
+			SecretKey: os.Getenv("CAPTCHA_SECRET_KEY"),
+			ProjectID: p.str("RECAPTCHA_PROJECT_ID", ""),
+			MinScore:  p.float("RECAPTCHA_MIN_SCORE", 0.5),
+			Hostnames: p.list("CAPTCHA_HOSTNAMES", nil),
+		},
+	}
+	cfg.Captcha.AllowTestKeys = !cfg.IsProduction()
+	if len(cfg.Captcha.Hostnames) == 0 {
+		if u, err := url.Parse(cfg.App.FrontendURL); err == nil && u.Hostname() != "" {
+			cfg.Captcha.Hostnames = []string{u.Hostname()}
+		}
 	}
 	if cfg.Mail.FromName == "" {
 		cfg.Mail.FromName = cfg.App.Name
@@ -261,6 +311,20 @@ func Load() (Config, error) {
 	errs = append(errs, validateMail(cfg)...)
 	errs = append(errs, validateTrustedProxies(cfg.HTTP.TrustedProxies)...)
 	errs = append(errs, validateProductionURLs(cfg)...)
+	errs = append(errs, validateCaptcha(cfg.Captcha)...)
+	if cfg.IsProduction() && cfg.Captcha.Enabled() {
+		for _, h := range cfg.Captcha.Hostnames {
+			if h == "localhost" || h == "127.0.0.1" || h == "::1" {
+				errs = append(errs, errors.New("en producción CAPTCHA_HOSTNAMES no puede incluir localhost"))
+			}
+		}
+	}
+	if cfg.Limits.APIPerMinute < 0 || cfg.Limits.LoginMaxConcurrent < 0 {
+		errs = append(errs, errors.New("RATE_LIMIT_API_PER_MINUTE y LOGIN_MAX_CONCURRENT no pueden ser negativos"))
+	}
+	if cfg.Database.StatementTimeout < 0 {
+		errs = append(errs, errors.New("DATABASE_STATEMENT_TIMEOUT no puede ser negativo"))
+	}
 	if !isHTTPURL(cfg.App.FrontendURL) {
 		errs = append(errs, errors.New("FRONTEND_URL debe ser una URL http(s), p. ej. https://panel.cliente.com"))
 	}
@@ -341,6 +405,29 @@ func validateTrustedProxies(entries []string) []error {
 	return errs
 }
 
+// validateCaptcha exige las claves del proveedor elegido: un captcha a medio
+// configurar dejaría a todos sin poder iniciar sesión.
+func validateCaptcha(c CaptchaConfig) []error {
+	var errs []error
+	switch c.Provider {
+	case CaptchaNone:
+	case CaptchaTurnstile:
+		if c.SiteKey == "" || c.SecretKey == "" {
+			errs = append(errs, errors.New("con CAPTCHA_PROVIDER=turnstile, CAPTCHA_SITE_KEY y CAPTCHA_SECRET_KEY son obligatorias"))
+		}
+	case CaptchaRecaptcha:
+		if c.SiteKey == "" || c.SecretKey == "" || c.ProjectID == "" {
+			errs = append(errs, errors.New("con CAPTCHA_PROVIDER=recaptcha, CAPTCHA_SITE_KEY, CAPTCHA_SECRET_KEY (API key) y RECAPTCHA_PROJECT_ID son obligatorias"))
+		}
+		if c.MinScore < 0 || c.MinScore > 1 {
+			errs = append(errs, errors.New("RECAPTCHA_MIN_SCORE debe estar entre 0 y 1"))
+		}
+	default:
+		errs = append(errs, errors.New("CAPTCHA_PROVIDER debe ser none, turnstile o recaptcha"))
+	}
+	return errs
+}
+
 // validateProductionURLs: en producción el panel y los orígenes de CORS van
 // por HTTPS y nunca apuntan a localhost. Con HTTP, los tokens y las
 // contraseñas viajarían en claro; un origen localhost olvidado dejaría que
@@ -417,6 +504,19 @@ func (p parser) bool(key string, def bool) bool {
 		return def
 	}
 	return b
+}
+
+func (p parser) float(key string, def float64) float64 {
+	raw := p.str(key, "")
+	if raw == "" {
+		return def
+	}
+	f, err := strconv.ParseFloat(raw, 64)
+	if err != nil {
+		*p.errs = append(*p.errs, fmt.Errorf("%s debe ser un número (ej. 0.5)", key))
+		return def
+	}
+	return f
 }
 
 func (p parser) duration(key string, def time.Duration) time.Duration {

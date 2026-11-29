@@ -44,6 +44,12 @@ func TestLoadRejects(t *testing.T) {
 		"producción sin TLS":             {"APP_ENV": "production", "SMTP_HOST": "smtp.cliente.com"},
 		"producción con panel en http":   {"APP_ENV": "production", "SMTP_TLS": "tls", "CORS_ALLOWED_ORIGINS": "https://panel.cliente.com", "FRONTEND_URL": "http://panel.cliente.com"},
 		"producción con CORS localhost":  {"APP_ENV": "production", "SMTP_TLS": "tls", "FRONTEND_URL": "https://panel.cliente.com", "CORS_ALLOWED_ORIGINS": "https://panel.cliente.com,http://localhost:4200"},
+		"captcha desconocido":            {"CAPTCHA_PROVIDER": "hcaptcha"},
+		"turnstile sin clave secreta":    {"CAPTCHA_PROVIDER": "turnstile", "CAPTCHA_SITE_KEY": "sitio"},
+		"recaptcha sin proyecto":         {"CAPTCHA_PROVIDER": "recaptcha", "CAPTCHA_SITE_KEY": "sitio", "CAPTCHA_SECRET_KEY": "api"},
+		"recaptcha con puntaje inválido": {"CAPTCHA_PROVIDER": "recaptcha", "CAPTCHA_SITE_KEY": "s", "CAPTCHA_SECRET_KEY": "a", "RECAPTCHA_PROJECT_ID": "p", "RECAPTCHA_MIN_SCORE": "1.5"},
+		"captcha con localhost en prod":  {"APP_ENV": "production", "SMTP_TLS": "tls", "FRONTEND_URL": "https://panel.cliente.com", "CORS_ALLOWED_ORIGINS": "https://panel.cliente.com", "CAPTCHA_PROVIDER": "turnstile", "CAPTCHA_SITE_KEY": "s", "CAPTCHA_SECRET_KEY": "k", "CAPTCHA_HOSTNAMES": "panel.cliente.com,localhost"},
+		"límite general negativo":        {"RATE_LIMIT_API_PER_MINUTE": "-1"},
 		"límite en cero":                 {"RATE_LIMIT_LOGIN_PER_MINUTE": "0"},
 		"duración inválida":              {"JWT_ACCESS_TTL": "media hora"},
 		"proxy que no es IP":             {"TRUSTED_PROXIES": "nginx.local"},
@@ -80,4 +86,13 @@ func TestLoadTrustedProxies(t *testing.T) {
 	cfg, err := Load()
 	require.NoError(t, err)
 	assert.Equal(t, []string{"10.0.0.5", "172.16.0.0/12", "::1"}, cfg.HTTP.TrustedProxies)
+}
+
+func TestCaptchaHostnamesDefault(t *testing.T) {
+	base(t)
+	t.Setenv("FRONTEND_URL", "http://localhost:4200")
+	cfg, err := Load()
+	require.NoError(t, err)
+	assert.Equal(t, []string{"localhost"}, cfg.Captcha.Hostnames, "por defecto, el dominio del panel")
+	assert.True(t, cfg.Captcha.AllowTestKeys, "fuera de producción se aceptan las claves de prueba")
 }

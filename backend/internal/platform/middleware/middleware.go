@@ -130,9 +130,10 @@ func SecurityHeaders() gin.HandlerFunc {
 // CORS_ALLOWED_ORIGINS; nunca "*", porque la API usa la cabecera Authorization.
 func CORS(origins []string) gin.HandlerFunc {
 	return cors.New(cors.Config{
-		AllowOrigins:     origins,
-		AllowMethods:     []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
-		AllowHeaders:     []string{"Origin", "Content-Type", "Accept", "Authorization", HeaderRequestID},
+		AllowOrigins: origins,
+		AllowMethods: []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
+		// X-Captcha-Token: token del captcha en el login (paquete captcha).
+		AllowHeaders:     []string{"Origin", "Content-Type", "Accept", "Authorization", HeaderRequestID, "X-Captcha-Token"},
 		ExposeHeaders:    []string{HeaderRequestID},
 		AllowCredentials: true,
 		MaxAge:           12 * time.Hour,

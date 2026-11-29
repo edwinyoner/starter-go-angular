@@ -11,6 +11,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"runtime"
 	"strings"
 	"time"
 
@@ -23,6 +24,7 @@ import (
 	"github.com/edwinyoner/starter-go-angular/backend/internal/notify"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/permissions"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/authz"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/captcha"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/config"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/jwt"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/mail"
@@ -107,8 +109,22 @@ func Build(ctx context.Context, cfg config.Config, db *pgxpool.Pool, sender mail
 		RefreshTTL:         cfg.Auth.RefreshTTL,
 		RefreshRememberTTL: cfg.Auth.RefreshRememberTTL,
 	}, log)
+	// Defensas del login, en este orden (de la más barata a la más cara):
+	//   1. límite por IP;
+	//   2. captcha (un bot sin token no llega a gastar CPU en bcrypt);
+	//   3. tope de logins simultáneos (bcrypt no puede ocupar toda la CPU).
+	// El bloqueo por cuenta (loginFailures) lo aplica el handler.
+	loginMax := cfg.Limits.LoginMaxConcurrent
+	if loginMax <= 0 {
+		loginMax = 2 * runtime.NumCPU()
+	}
+	loginGuards := []gin.HandlerFunc{
+		loginLimit,
+		captcha.Middleware(captcha.New(cfg.Captcha), "login", log),
+		ratelimit.Concurrency(loginMax, 2*time.Second),
+	}
 	loginFailures := ratelimit.NewFailures(cfg.Limits.LoginFailuresPerAccount, 15*time.Minute)
-	authHandler := auth.NewHandler(authSvc, pictureURL, loginLimit, loginFailures)
+	authHandler := auth.NewHandler(authSvc, pictureURL, loginGuards, loginFailures)
 
 	// Módulo account: verificación de correo y recuperación de contraseña.
 	accountSvc := account.NewService(account.NewPostgresRepository(db), notifier, authSvc, hasher, account.Config{
@@ -142,7 +158,7 @@ func Build(ctx context.Context, cfg config.Config, db *pgxpool.Pool, sender mail
 
 	companyHandler := company.NewHandler(companySvc, authn)
 
-	router := server.NewRouter(cfg, log, db, authHandler, accountHandler, permissionsHandler, rolesHandler, usersHandler, companyHandler)
+	router := server.NewRouter(cfg, log, db, authHandler, captcha.NewModule(cfg.Captcha), accountHandler, permissionsHandler, rolesHandler, usersHandler, companyHandler)
 	files.Mount(router) // GET /uploads/... sirve las fotos de perfil y el logo
 
 	return &App{Router: router, Mailer: mailer, auth: authSvc, account: accountSvc}, nil

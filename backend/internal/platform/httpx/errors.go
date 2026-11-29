@@ -79,6 +79,9 @@ func Forbidden(msg string) *AppError {
 }
 func NotFound(msg string) *AppError { return newErr(http.StatusNotFound, "No encontrado", msg) }
 func Conflict(msg string) *AppError { return newErr(http.StatusConflict, "Conflicto", msg) }
+func ServiceUnavailable(msg string) *AppError {
+	return newErr(http.StatusServiceUnavailable, "Servicio no disponible", msg)
+}
 func TooManyRequests(msg string) *AppError {
 	return newErr(http.StatusTooManyRequests, "Demasiadas solicitudes", msg)
 }

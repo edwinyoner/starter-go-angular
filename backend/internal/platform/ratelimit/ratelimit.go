@@ -58,6 +58,26 @@ func (l *Limiter) Middleware() gin.HandlerFunc {
 	}
 }
 
+// MiddlewareByIP es el límite GENERAL: cuenta todas las peticiones de una IP,
+// sin importar la ruta. Frena a quien inunda la API (listas, archivos,
+// rutas públicas) desde pocas IPs. Las sondas de salud no cuentan: las usa
+// el orquestador cada pocos segundos.
+func (l *Limiter) MiddlewareByIP() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if p := c.Request.URL.Path; p == "/health" || p == "/ready" {
+			c.Next()
+			return
+		}
+		ok, retry := l.allow("*|" + c.ClientIP())
+		if !ok {
+			c.Header("Retry-After", strconv.Itoa(int(math.Ceil(retry.Seconds()))))
+			httpx.Fail(c, httpx.TooManyRequests("Demasiadas solicitudes. Espera un momento y vuelve a intentarlo.").WithCode("TOO_MANY_REQUESTS"))
+			return
+		}
+		c.Next()
+	}
+}
+
 func (l *Limiter) allow(key string) (bool, time.Duration) {
 	now := l.now()
 	l.mu.Lock()

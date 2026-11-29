@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -29,6 +30,12 @@ func Connect(ctx context.Context, cfg config.DatabaseConfig, log *slog.Logger) (
 	poolCfg.MinConns = cfg.MinConns
 	poolCfg.MaxConnIdleTime = 5 * time.Minute
 	poolCfg.HealthCheckPeriod = 30 * time.Second
+	// Tope por consulta: una consulta lenta (o forzada por un atacante) no
+	// puede quedarse con una conexión del pool indefinidamente. Las
+	// migraciones usan su propia conexión y no lo heredan.
+	if cfg.StatementTimeout > 0 {
+		poolCfg.ConnConfig.RuntimeParams["statement_timeout"] = strconv.FormatInt(cfg.StatementTimeout.Milliseconds(), 10)
+	}
 
 	pool, err := pgxpool.NewWithConfig(ctx, poolCfg)
 	if err != nil {

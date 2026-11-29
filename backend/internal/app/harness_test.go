@@ -130,7 +130,7 @@ func testConfig(dbURL, storageDir string) config.Config {
 	return config.Config{
 		App:      config.AppConfig{Name: "Starter Pruebas", Env: config.EnvTest, FrontendURL: "http://panel.test"},
 		HTTP:     config.HTTPConfig{CORSOrigins: []string{"http://panel.test"}},
-		Database: config.DatabaseConfig{URL: dbURL, MaxConns: 10, MinConns: 1},
+		Database: config.DatabaseConfig{URL: dbURL, MaxConns: 10, MinConns: 1, StatementTimeout: 10 * time.Second},
 		Log:      config.LogConfig{Level: "error"},
 		Auth: config.AuthConfig{
 			JWTSecret: []byte("clave-de-pruebas-de-integracion-32+"), JWTIssuer: "starter-test",
@@ -144,7 +144,7 @@ func testConfig(dbURL, storageDir string) config.Config {
 		Account: config.AccountConfig{VerificationTTL: 24 * time.Hour, ResetTTL: time.Hour},
 		// Límites altos: las pruebas hacen muchos logins desde la misma IP.
 		// limits_test.go arma otra app con límites bajos.
-		Limits: config.LimitsConfig{LoginPerMinute: 100000, EmailPer15Minutes: 100000, LoginFailuresPerAccount: 100000},
+		Limits: config.LimitsConfig{LoginPerMinute: 100000, EmailPer15Minutes: 100000, LoginFailuresPerAccount: 100000, APIPerMinute: 1000000},
 	}
 }
 

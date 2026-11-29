@@ -14,6 +14,7 @@ import (
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/config"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/httpx"
 	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/middleware"
+	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/ratelimit"
 )
 
 // APIPrefix es el prefijo versionado de todas las rutas de negocio. Versionar
@@ -56,6 +57,11 @@ func NewRouter(cfg config.Config, log *slog.Logger, db *pgxpool.Pool, modules ..
 		middleware.BodyLimit(),
 		middleware.CORS(cfg.HTTP.CORSOrigins),
 	)
+	// Límite general por IP (RATE_LIMIT_API_PER_MINUTE). Va después de CORS:
+	// así un 429 también lleva las cabeceras CORS y el panel puede leerlo.
+	if cfg.Limits.APIPerMinute > 0 {
+		r.Use(ratelimit.New(cfg.Limits.APIPerMinute, time.Minute).MiddlewareByIP())
+	}
 	r.NoRoute(httpx.NoRoute)
 	r.NoMethod(httpx.NoMethod)
 
