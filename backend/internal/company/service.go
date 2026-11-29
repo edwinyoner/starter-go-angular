@@ -6,8 +6,6 @@ import (
 	"encoding/hex"
 	"fmt"
 	"log/slog"
-	"path"
-	"strings"
 	"sync"
 	"time"
 
@@ -98,7 +96,7 @@ func companyChanges(b, a Company) audit.Changes {
 // no dejar archivos huérfanos ni un logo roto:
 //  1. Se valida y re-codifica la imagen (PNG conserva la transparencia).
 //  2. Se guarda con nombre aleatorio (nunca pisa el actual, que puede estar en
-//     caché), junto con su copia recortada (TrimmedKey) para el login.
+//     caché).
 //  3. Se actualiza la base; si falla, se borra el archivo nuevo.
 //  4. Solo entonces se borra el logo anterior.
 func (s *Service) SetLogo(ctx context.Context, actorID int64, upload []byte) (Company, error) {
@@ -111,13 +109,9 @@ func (s *Service) SetLogo(ctx context.Context, actorID int64, upload []byte) (Co
 	if _, err := rand.Read(suffix); err != nil {
 		return Company{}, err
 	}
-	key := fmt.Sprintf("company/logo-%s%s", hex.EncodeToString(suffix), img.Original.Ext)
-	if err := s.files.Put(ctx, key, img.Original.Data); err != nil {
+	key := fmt.Sprintf("company/logo-%s%s", hex.EncodeToString(suffix), img.Ext)
+	if err := s.files.Put(ctx, key, img.Data); err != nil {
 		return Company{}, fmt.Errorf("guardando logo: %w", err)
-	}
-	if err := s.files.Put(ctx, TrimmedKey(key), img.Trimmed.Data); err != nil {
-		s.deleteLogo(ctx, &key)
-		return Company{}, fmt.Errorf("guardando logo recortado: %w", err)
 	}
 	old, err := s.replaceLogo(ctx, &key, actorID)
 	if err != nil {
@@ -158,25 +152,6 @@ func (s *Service) replaceLogo(ctx context.Context, key *string, actorID int64) (
 		return record(ctx, tx, action, nil)
 	})
 	return old, err
-}
-
-// TrimmedKey es la clave de la copia recortada: la del logo con "-trim"
-// antes de la extensión (company/logo-ab12.png -> company/logo-ab12-trim.png).
-// Se deriva de la clave guardada, así no hace falta otra columna.
-func TrimmedKey(key string) string {
-	ext := path.Ext(key)
-	return strings.TrimSuffix(key, ext) + "-trim" + ext
-}
-
-// LogoTrimmedURL es la dirección del logo recortado (solo para el login).
-// Un logo subido antes de existir la copia no la tiene: el panel vuelve al
-// original si esta no carga.
-func (s *Service) LogoTrimmedURL(c Company) *string {
-	if c.Logo == nil || !storage.IsKey(*c.Logo) {
-		return nil
-	}
-	u := s.files.URL(TrimmedKey(*c.Logo))
-	return &u
 }
 
 // LogoURL convierte la clave guardada en la dirección pública.
@@ -220,15 +195,13 @@ func (s *Service) forgetBrand() {
 	s.mu.Unlock()
 }
 
-// deleteLogo borra el logo y su copia recortada; si falla solo se registra:
-// el cambio ya se guardó y un archivo huérfano no afecta a nadie.
+// deleteLogo borra el archivo del logo; si falla solo se registra: el
+// cambio ya se guardó y un archivo huérfano no afecta a nadie.
 func (s *Service) deleteLogo(ctx context.Context, key *string) {
 	if key == nil || !storage.IsKey(*key) {
 		return
 	}
-	for _, k := range []string{*key, TrimmedKey(*key)} {
-		if err := s.files.Delete(ctx, k); err != nil {
-			s.log.Warn("no se pudo borrar el logo anterior", "key", k, "error", err)
-		}
+	if err := s.files.Delete(ctx, *key); err != nil {
+		s.log.Warn("no se pudo borrar el logo anterior", "key", *key, "error", err)
 	}
 }

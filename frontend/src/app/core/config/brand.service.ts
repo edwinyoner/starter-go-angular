@@ -16,10 +16,8 @@ export interface Brand {
   systemName: string;
   tagline: string;
   initials: string;
-  /** Logo original: menú lateral, favicon y el resto del panel. */
+  /** Logo tal como se subió: login, menú lateral, favicon y el resto del panel. */
   logoUrl: string | null;
-  /** Copia sin margen vacío: solo la cabecera de las tarjetas de acceso. */
-  logoTrimmedUrl: string | null;
 }
 
 interface PublicCompany {
@@ -28,7 +26,6 @@ interface PublicCompany {
   tagline: string;
   initials: string;
   logoUrl: string | null;
-  logoTrimmedUrl?: string | null;
 }
 
 /**
@@ -55,7 +52,6 @@ export class BrandService {
     tagline: BRAND.tagline,
     initials: BRAND.initials,
     logoUrl: null,
-    logoTrimmedUrl: null,
   });
 
   readonly brand = this.state.asReadonly();
@@ -85,7 +81,6 @@ export class BrandService {
           tagline: c.tagline,
           initials: c.initials,
           logoUrl: c.logoUrl,
-          logoTrimmedUrl: c.logoTrimmedUrl ?? null,
         });
       }),
       catchError(() => of(undefined)),

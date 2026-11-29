@@ -117,23 +117,20 @@ func TestCompany(t *testing.T) {
 		require.Equal(t, 200, s, "%v", b)
 		url1 := b["logoUrl"].(string)
 		assert.True(t, strings.HasPrefix(url1, "http://api.test/uploads/company/logo-"), url1)
-		assert.Equal(t, 2, countFiles(), "el original y su copia recortada")
+		assert.Equal(t, 1, countFiles(), "un solo archivo: el logo original")
 
 		_, pub := call("GET", "/company/public", "", nil)
 		assert.Equal(t, url1, pub["logoUrl"], "el login recibe el logo")
-		trimmed := pub["logoTrimmedUrl"].(string)
-		assert.Equal(t, strings.TrimSuffix(url1, ".png")+"-trim.png", trimmed)
-		for _, u := range []string{url1, trimmed} {
-			res, err := http.Get(api.URL + strings.TrimPrefix(u, "http://api.test"))
-			require.NoError(t, err)
-			res.Body.Close()
-			assert.Equal(t, 200, res.StatusCode, "la API sirve %s", u)
-		}
+		assert.NotContains(t, pub, "logoTrimmedUrl")
+		res, err := http.Get(api.URL + strings.TrimPrefix(url1, "http://api.test"))
+		require.NoError(t, err)
+		res.Body.Close()
+		assert.Equal(t, 200, res.StatusCode, "la API sirve el logo")
 
 		s, b = upload("PUT", "/company/logo", admin, pngBytes(200, 200))
 		require.Equal(t, 200, s)
 		assert.NotEqual(t, url1, b["logoUrl"])
-		assert.Equal(t, 2, countFiles(), "el logo anterior y su copia se borran")
+		assert.Equal(t, 1, countFiles(), "el logo anterior se borra")
 
 		s, b = upload("PUT", "/company/logo", admin, []byte("<svg onload=alert(1)>"))
 		assert.Equal(t, 400, s, "SVG u otro contenido no se acepta")
