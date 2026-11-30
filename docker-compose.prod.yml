@@ -1,0 +1,116 @@
+# Despliegue de producción: PostgreSQL + API + panel (y Caddy opcional).
+#
+#   cp .env.prod.example .env      completar los valores
+#   docker compose -f docker-compose.prod.yml up -d --build                   HTTP local, otro proxy delante
+#   docker compose -f docker-compose.prod.yml --profile caddy up -d --build   HTTPS automático con Caddy
+#
+# Ver README.md, sección "Despliegue con Docker".
+#
+# Recorrido de una petición:
+#   navegador -> [Caddy :443] -> web (nginx :8080) -> /api/ y /uploads/ -> api (:8080) -> postgres
+# Solo se publican los puertos de Caddy (80/443) o el del panel (WEB_BIND).
+# La API y PostgreSQL quedan dentro de la red de Docker, sin puertos hacia afuera.
+
+name: starter-prod
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-starter}
+      POSTGRES_USER: ${POSTGRES_USER:-starter}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}
+      TZ: UTC
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: ./backend
+    image: ${IMAGE_PREFIX:-starter}-api:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    # Toda la configuración de la API sale del .env (JWT, correo, captcha...).
+    env_file: ${ENV_FILE:-.env}
+    # Estos valores dependen de cómo está armado el compose, por eso se fijan
+    # aquí y ganan sobre los del .env.
+    environment:
+      # La contraseña de PostgreSQL va dentro de una URL: usar solo letras y
+      # números (openssl rand -hex 24) para no tener que escaparla.
+      DATABASE_URL: postgres://${POSTGRES_USER:-starter}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-starter}?sslmode=disable
+      HTTP_PORT: "8080"
+      STORAGE_DIR: /data/storage
+      # La API solo ve conexiones del nginx del panel (IP fija abajo): solo a
+      # él se le acepta X-Forwarded-For con la IP real del visitante.
+      TRUSTED_PROXIES: 10.250.0.10
+    volumes:
+      - storage:/data/storage
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    build: ./frontend
+    image: ${IMAGE_PREFIX:-starter}-web:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      # Agrega a la CSP los dominios del proveedor de captcha.
+      CAPTCHA_PROVIDER: ${CAPTCHA_PROVIDER:-none}
+      # De quién acepta nginx X-Forwarded-For: la puerta de enlace de la red
+      # (un proxy del propio servidor que entra por el puerto publicado) y Caddy.
+      REAL_IP_FROM: ${REAL_IP_FROM:-10.250.0.1 10.250.0.20}
+    ports:
+      # Por defecto solo en 127.0.0.1: el panel no queda expuesto sin HTTPS.
+      # Con Caddy no hace falta tocarlo; con otro proxy, este es su destino.
+      - "${WEB_BIND:-127.0.0.1:8080}:8080"
+    networks:
+      default:
+        ipv4_address: 10.250.0.10
+    depends_on:
+      api:
+        condition: service_healthy
+
+  caddy:
+    # Solo con --profile caddy. Pide y renueva el certificado de Let's Encrypt
+    # para DOMAIN (el dominio ya debe apuntar a este servidor) y redirige HTTP a HTTPS.
+    image: caddy:2-alpine
+    profiles: ["caddy"]
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+      CADDY_TRUSTED_PROXIES: ${CADDY_TRUSTED_PROXIES:-127.0.0.1/32}
+    ports:
+      - "${CADDY_HTTP_PORT:-80}:80"
+      - "${CADDY_HTTPS_PORT:-443}:443"
+      - "${CADDY_HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificados: si se pierden, Caddy los vuelve a pedir (Let's Encrypt
+      # tiene límites semanales, mejor conservarlos).
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      default:
+        ipv4_address: 10.250.0.20
+    depends_on:
+      - web
+
+# Subred fija para que las IPs de confianza (TRUSTED_PROXIES, REAL_IP_FROM) sean
+# conocidas. Si choca con otra red del servidor, cambiarla aquí y en esas IPs.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 10.250.0.0/24
+          gateway: 10.250.0.1
+
+volumes:
+  postgres-data:
+  # Fotos de perfil y logo de la empresa.
+  storage:
+  caddy-data:
+  caddy-config:

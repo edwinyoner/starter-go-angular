@@ -1,0 +1,19 @@
+# Caddy delante del panel (perfil "caddy" de docker-compose.prod.yml).
+# Obtiene y renueva solo el certificado HTTPS de DOMAIN y redirige HTTP a HTTPS.
+
+{
+	servers {
+		# IPs o rangos de los que se acepta X-Forwarded-For. Por defecto solo 127.0.0.1 (nadie de afuera):
+		# Caddy recibe a los visitantes directamente y toma su IP real.
+		# Con Cloudflare delante, poner aquí sus rangos (https://www.cloudflare.com/ips/).
+		trusted_proxies static {$CADDY_TRUSTED_PROXIES}
+	}
+}
+
+{$DOMAIN} {
+	# Caddy envía al panel X-Forwarded-For con la IP real del visitante.
+	reverse_proxy web:8080
+
+	# No anunciar el servidor.
+	header -Server
+}

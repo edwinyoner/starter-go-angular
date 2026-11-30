@@ -70,6 +70,10 @@ frontend/
     shared/           componentes y utilidades reutilizables
     views/            una carpeta por módulo: <modulo>.service.ts, <modulo>.models.ts e index/, show/, create/, edit/
   src/styles/         tokens (colores y modo oscuro), base y componentes
+  docker/             nginx del panel y CSP de la imagen de producción
+deploy/Caddyfile      HTTPS automático (perfil caddy de docker-compose.prod.yml)
+docker-compose.yml        desarrollo: PostgreSQL y Mailpit
+docker-compose.prod.yml   producción: PostgreSQL, API, panel y Caddy opcional
 ```
 
 Cada módulo del backend es una carpeta con `domain.go` (reglas), `service.go`
@@ -130,6 +134,8 @@ Desde la raíz (`make help` los lista todos):
 | `make migrate-up` / `make migrate-down` | Aplica o revierte migraciones |
 | `make sqlc` | Regenera el código Go de las consultas SQL |
 | `make vet` / `make fmt` | Análisis estático y formato |
+| `make prod-up` / `make prod-up-caddy` | Producción con Docker, sin o con HTTPS automático (ver "Despliegue con Docker") |
+| `make prod-down` / `make prod-logs` / `make prod-ps` | Detiene, muestra logs o estado de producción |
 
 Frontend (dentro de `frontend/`): `npm start`, `npm run build`, `npm test`.
 
@@ -289,6 +295,42 @@ Convenciones del panel:
 
      Y en la API, `TRUSTED_PROXIES=127.0.0.1` (la IP de nginx).
 - **Varias instancias:** los límites de intentos se guardan en memoria. Con varias instancias de la API, cada una cuenta por separado.
+
+## Despliegue con Docker
+
+`docker-compose.prod.yml` levanta todo en un servidor con Docker:
+
+```text
+navegador -> [Caddy :443] -> web (nginx) -> /api/ y /uploads/ -> api -> postgres
+```
+
+| Servicio | Imagen | Qué hace |
+|---|---|---|
+| `postgres` | `postgres:18-alpine` | Base de datos. Sin puerto hacia afuera. |
+| `api` | `backend/Dockerfile` (distroless, sin shell, usuario sin privilegios) | Migra al arrancar, siembra el ADMIN y atiende la API. Fotos y logo en el volumen `storage`. |
+| `web` | `frontend/Dockerfile` (nginx sin privilegios) | Entrega el panel con cabeceras de seguridad y CSP, y pasa `/api/` y `/uploads/` a la API. Límite por IP (30 peticiones por segundo, ráfaga de 60). |
+| `caddy` | `caddy:2-alpine` (opcional, perfil `caddy`) | Certificado HTTPS de Let's Encrypt automático y redirección de HTTP a HTTPS. |
+
+**Pasos en el servidor:**
+
+1. Instalar Docker y clonar el repositorio.
+2. `cp .env.prod.example .env` y completar los valores. Las contraseñas y claves se generan con los comandos indicados en el archivo. El `.env` nunca se versiona.
+3. Elegir cómo se publica el HTTPS:
+   - **Con Caddy:** el registro DNS de `DOMAIN` debe apuntar al servidor y los puertos 80 y 443 deben estar abiertos. Luego `make prod-up-caddy`. Caddy pide el certificado solo y lo renueva antes de que venza.
+   - **Con otro proxy** (nginx del servidor, balanceador, Cloudflare Tunnel): `make prod-up`. El panel queda en HTTP en `WEB_BIND` (por defecto `127.0.0.1:8080`), y el proxy debe apuntar ahí y enviar `X-Forwarded-For`. Si el proxy está en otra máquina, poner su IP en `REAL_IP_FROM`.
+4. Revisar con `make prod-ps` que todo esté `healthy`. El ADMIN recibe sus credenciales por correo.
+
+**Cosas a saber:**
+
+- `DATABASE_URL`, `STORAGE_DIR`, `HTTP_PORT` y `TRUSTED_PROXIES` los fija el compose, no el `.env`.
+- La red interna usa la subred `10.250.0.0/24` para que las IPs de confianza sean fijas. Si choca con otra red del servidor, cambiarla en el compose junto con esas IPs.
+- **IP real del visitante:** Caddy (o el proxy) la envía en `X-Forwarded-For`. nginx solo la acepta de `REAL_IP_FROM` y la pasa a la API, reemplazando lo que traiga el visitante, así nadie puede inventarse una IP. Con Cloudflare delante de Caddy, poner sus rangos en `CADDY_TRUSTED_PROXIES`.
+- **CSP:** la imagen del panel calcula al compilar los hashes de los scripts en línea de `index.html`. Al arrancar agrega los dominios del captcha según `CAPTCHA_PROVIDER`. No hay que tocar nada a mano.
+- **Actualizar** a una versión nueva: `git pull` y `make prod-up` (o `make prod-up-caddy`). Las migraciones pendientes se aplican al arrancar la API.
+- **Migraciones a mano:** `docker compose -f docker-compose.prod.yml run --rm --entrypoint /app/migrate api version`.
+- **Respaldo:** la base con `docker compose -f docker-compose.prod.yml exec postgres pg_dump -U starter starter > respaldo.sql`, y el volumen `starter-prod_storage` (fotos y logo).
+- `make prod-down` conserva los datos. `docker compose -f docker-compose.prod.yml down -v` los BORRA (base, fotos y certificados).
+- Para varios clientes en un mismo servidor, cambiar `name:` y la subred en el compose de cada uno.
 
 ## Licencia
 

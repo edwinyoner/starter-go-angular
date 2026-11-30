@@ -14,6 +14,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/app"
 	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/config"
@@ -23,6 +24,12 @@ import (
 )
 
 func main() {
+	// "api healthcheck" lo usa el HEALTHCHECK de Docker. La imagen es distroless
+	// (sin shell, curl ni wget), así que el propio binario hace la consulta.
+	if len(os.Args) > 1 && os.Args[1] == "healthcheck" {
+		os.Exit(healthcheck())
+	}
+
 	// run devuelve error en lugar de llamar a os.Exit en varios lugares: así los
 	// defer (cerrar la base, etc.) siempre se ejecutan antes de salir.
 	if err := run(); err != nil {
@@ -102,4 +109,24 @@ func run() error {
 	application.Mailer.Wait(shutdownCtx)
 	log.Info("API detenida")
 	return nil
+}
+
+// healthcheck consulta /health en el puerto local y devuelve 0 si responde 200.
+// Usa solo /health (proceso vivo) y no /ready: un corte de PostgreSQL no debe
+// marcar la API como caída y provocar reinicios en bucle.
+func healthcheck() int {
+	port := os.Getenv("HTTP_PORT")
+	if port == "" {
+		port = "8080"
+	}
+	client := http.Client{Timeout: 3 * time.Second}
+	resp, err := client.Get("http://127.0.0.1:" + port + "/health")
+	if err != nil {
+		return 1
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return 1
+	}
+	return 0
 }

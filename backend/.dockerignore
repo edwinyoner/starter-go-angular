@@ -1,0 +1,12 @@
+# Lo que no entra al contexto de la imagen: secretos, archivos subidos y
+# compilados locales. Así nada privado termina dentro de una capa.
+.env
+.env.*
+storage/
+bin/
+tmp/
+*.test
+*.out
+coverage.*
+Dockerfile
+.dockerignore

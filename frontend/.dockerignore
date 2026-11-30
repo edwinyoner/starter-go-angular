@@ -1,0 +1,9 @@
+# Lo que no entra al contexto de la imagen: dependencias y compilados locales
+# (se generan dentro de la imagen) y cualquier secreto.
+node_modules/
+dist/
+.angular/
+.env
+.env.*
+Dockerfile
+.dockerignore

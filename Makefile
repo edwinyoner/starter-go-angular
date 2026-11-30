@@ -2,8 +2,9 @@
 # Ver todos:  make help
 
 BACKEND := backend
+PROD := docker compose -f docker-compose.prod.yml
 
-.PHONY: help up down logs run build migrate-up migrate-down migrate-version migrate-new sqlc test test-unit vet fmt tidy
+.PHONY: help up down logs run build migrate-up migrate-down migrate-version migrate-new sqlc test test-unit vet fmt tidy prod-build prod-up prod-up-caddy prod-down prod-logs prod-ps
 
 help: ## Muestra esta ayuda
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-18s %s\n", $$1, $$2}'
@@ -53,3 +54,23 @@ fmt: ## Formatea el código
 
 tidy: ## Ordena go.mod y go.sum
 	cd $(BACKEND) && go mod tidy
+
+# --- Producción con Docker (docker-compose.prod.yml, lee el .env de la raíz) ---
+
+prod-build: ## Construye las imágenes de la API y el panel
+	$(PROD) build
+
+prod-up: ## Levanta producción sin Caddy (panel en WEB_BIND, HTTPS en otro proxy)
+	$(PROD) up -d --build
+
+prod-up-caddy: ## Levanta producción con Caddy (HTTPS automático para DOMAIN)
+	$(PROD) --profile caddy up -d --build
+
+prod-down: ## Detiene producción (conserva base, fotos y certificados)
+	$(PROD) --profile caddy down
+
+prod-logs: ## Muestra los logs de producción
+	$(PROD) --profile caddy logs -f
+
+prod-ps: ## Estado de los contenedores de producción
+	$(PROD) --profile caddy ps
