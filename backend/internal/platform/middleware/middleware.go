@@ -20,7 +20,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/httpx"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/httpx"
 )
 
 // HeaderRequestID es la cabecera estándar de facto para correlacionar peticiones.

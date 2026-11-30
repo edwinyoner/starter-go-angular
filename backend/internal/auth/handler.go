@@ -9,10 +9,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/audit"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/authz"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/httpx"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/ratelimit"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/audit"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/authz"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/httpx"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/ratelimit"
 )
 
 // Handler expone el módulo por HTTP. Implementa server.Module.

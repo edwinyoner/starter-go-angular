@@ -9,10 +9,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/audit"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/imaging"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/mail"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/storage"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/audit"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/imaging"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/mail"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/storage"
 )
 
 // Service contiene los casos de uso de la empresa.

@@ -15,11 +15,11 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/edwinyoner/starter-go-angular/backend/internal/app"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/config"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/database"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/logger"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/server"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/app"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/config"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/database"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/logger"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/server"
 )
 
 func main() {

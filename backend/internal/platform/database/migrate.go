@@ -11,7 +11,7 @@ import (
 	_ "github.com/golang-migrate/migrate/v4/database/pgx/v5"
 	"github.com/golang-migrate/migrate/v4/source/iofs"
 
-	"github.com/edwinyoner/starter-go-angular/backend/migrations"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/migrations"
 )
 
 // NewMigrator construye el migrador a partir de los archivos SQL embebidos.

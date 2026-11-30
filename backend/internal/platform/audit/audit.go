@@ -27,7 +27,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/database/db"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/database/db"
 )
 
 // Entry es una acción a registrar.

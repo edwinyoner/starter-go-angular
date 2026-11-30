@@ -9,10 +9,10 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/apperr"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/database"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/database/db"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/pagination"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/apperr"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/database"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/database/db"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/pagination"
 )
 
 // Repository es el puerto de persistencia del módulo.

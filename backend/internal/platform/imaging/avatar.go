@@ -11,7 +11,7 @@ import (
 	"golang.org/x/image/draw"
 	_ "golang.org/x/image/webp" // registra el decodificador WebP en image.Decode
 
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/apperr"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/apperr"
 )
 
 const (

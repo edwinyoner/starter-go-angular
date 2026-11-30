@@ -21,8 +21,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/config"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/httpx"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/config"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/httpx"
 )
 
 // Header es la cabecera donde el panel envía el token del proveedor.

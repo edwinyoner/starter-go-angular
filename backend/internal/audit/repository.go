@@ -16,8 +16,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/database"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/pagination"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/database"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/pagination"
 )
 
 // Log es una fila de audit_logs, con el nombre ACTUAL del actor si sigue

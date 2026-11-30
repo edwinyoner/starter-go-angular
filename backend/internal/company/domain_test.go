@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/apperr"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/apperr"
 )
 
 // RUC público de la propia SUNAT: un caso real del algoritmo, sin inventar datos.

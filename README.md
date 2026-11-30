@@ -1,4 +1,4 @@
-# starter-go-angular
+# starter-go-angular-classic
 
 Plantilla de Winner Systems para arrancar sistemas a medida: **autenticación,
 usuarios, roles, permisos y un panel administrativo propio**, listos para
@@ -142,11 +142,11 @@ Frontend (dentro de `frontend/`): `npm start`, `npm run build`, `npm test`.
    rm -rf .git
    git init
    ```
-2. **Ruta del módulo Go.** Reemplazar `github.com/edwinyoner/starter-go-angular/backend` por la del proyecto en `go.mod` y en los imports:
+2. **Ruta del módulo Go.** Reemplazar `github.com/edwinyoner/starter-go-angular-classic/backend` por la del proyecto en `go.mod` y en los imports:
    ```bash
    cd backend
-   grep -rl 'github.com/edwinyoner/starter-go-angular/backend' --include='*.go' --include=go.mod . \
-     | xargs perl -pi -e 's#github.com/edwinyoner/starter-go-angular/backend#github.com/<cuenta>/<proyecto>/backend#g'
+   grep -rl 'github.com/edwinyoner/starter-go-angular-classic/backend' --include='*.go' --include=go.mod . \
+     | xargs perl -pi -e 's#github.com/edwinyoner/starter-go-angular-classic/backend#github.com/<cuenta>/<proyecto>/backend#g'
    go build ./...
    ```
 3. **Marca del panel:**

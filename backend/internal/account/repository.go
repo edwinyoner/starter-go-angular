@@ -9,8 +9,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/audit"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/database/db"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/audit"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/database/db"
 )
 
 // errNotFound es interno: el servicio lo traduce según el caso (enlace

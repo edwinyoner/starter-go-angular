@@ -19,7 +19,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/apperr"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/apperr"
 )
 
 // DefaultTagline se muestra bajo el nombre cuando la empresa no tiene eslogan.

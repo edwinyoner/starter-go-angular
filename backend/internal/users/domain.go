@@ -12,8 +12,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/apperr"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/authz"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/apperr"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/authz"
 )
 
 // User es una cuenta con sus roles.

@@ -11,11 +11,11 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/audit"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/config"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/httpx"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/middleware"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/ratelimit"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/audit"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/config"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/httpx"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/middleware"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/ratelimit"
 )
 
 // APIPrefix es el prefijo versionado de todas las rutas de negocio. Versionar

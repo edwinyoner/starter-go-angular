@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/apperr"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/apperr"
 )
 
 // Require falla la prueba si err no es un *apperr.Error del tipo y código

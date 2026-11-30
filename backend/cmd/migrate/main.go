@@ -20,8 +20,8 @@ import (
 
 	"github.com/golang-migrate/migrate/v4"
 
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/config"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/database"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/config"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/database"
 )
 
 const migrationsDir = "migrations"

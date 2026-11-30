@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/config"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/config"
 )
 
 // Connect abre el pool de conexiones y verifica que la base responda.

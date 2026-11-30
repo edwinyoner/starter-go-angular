@@ -8,9 +8,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/edwinyoner/starter-go-angular/backend/internal/permissions"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/password"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/seed"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/permissions"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/password"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/seed"
 )
 
 // adminRoleID busca el id del rol ADMIN en la lista de roles activos.

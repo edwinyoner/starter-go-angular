@@ -14,10 +14,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/apperr"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/audit"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/authz"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/jwt"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/apperr"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/audit"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/authz"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/jwt"
 )
 
 // Interfaces declaradas donde se usan (idiomático en Go): el servicio solo

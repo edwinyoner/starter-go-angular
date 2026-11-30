@@ -5,11 +5,11 @@ import (
 	"errors"
 	"slices"
 
-	"github.com/edwinyoner/starter-go-angular/backend/internal/permissions"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/apperr"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/audit"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/authz"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/pagination"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/permissions"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/apperr"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/audit"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/authz"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/pagination"
 )
 
 type Service struct {

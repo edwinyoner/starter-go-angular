@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/apperr"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/mail"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/apperr"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/mail"
 )
 
 // Purpose es para qué sirve el enlace.

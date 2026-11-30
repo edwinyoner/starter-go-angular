@@ -8,10 +8,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/apperr"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/audit"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/mail"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/password"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/apperr"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/audit"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/mail"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/password"
 )
 
 // Mailer son los correos que envía este módulo (implementado por notify).

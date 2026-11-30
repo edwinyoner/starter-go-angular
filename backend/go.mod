@@ -1,4 +1,4 @@
-module github.com/edwinyoner/starter-go-angular/backend
+module github.com/edwinyoner/starter-go-angular-classic/backend
 
 go 1.26.11
 

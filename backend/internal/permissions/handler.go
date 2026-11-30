@@ -8,10 +8,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/apperr"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/authz"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/httpx"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/pagination"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/apperr"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/authz"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/httpx"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/pagination"
 )
 
 // Handler expone los permisos por HTTP. No hay service.go: el módulo es de

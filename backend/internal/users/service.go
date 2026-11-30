@@ -9,13 +9,13 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/apperr"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/audit"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/imaging"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/mail"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/pagination"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/password"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/storage"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/apperr"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/audit"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/imaging"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/mail"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/pagination"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/password"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/storage"
 )
 
 // PasswordHasher genera y compara hashes (implementado por platform/password).

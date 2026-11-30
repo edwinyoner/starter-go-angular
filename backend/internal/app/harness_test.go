@@ -37,10 +37,10 @@ import (
 	tclog "github.com/testcontainers/testcontainers-go/log"
 	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
 
-	"github.com/edwinyoner/starter-go-angular/backend/internal/app"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/config"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/database"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/mail"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/app"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/config"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/database"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/mail"
 )
 
 const (

@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/mail"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/mail"
 )
 
 // Recipient se reexporta para que los módulos no importen platform/mail.

@@ -8,10 +8,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/edwinyoner/starter-go-angular/backend/internal/permissions"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/authz"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/httpx"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/imaging"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/permissions"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/authz"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/httpx"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/imaging"
 )
 
 // Handler expone la empresa por HTTP.

@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/edwinyoner/starter-go-angular/backend/internal/app"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/app"
 )
 
 // TestRateLimits arma una segunda aplicación sobre la misma base, con límites

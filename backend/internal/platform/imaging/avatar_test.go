@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/apperr/apperrtest"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/apperr/apperrtest"
 )
 
 func pngOf(w, h int) []byte {

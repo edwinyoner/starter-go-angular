@@ -16,12 +16,12 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/edwinyoner/starter-go-angular/backend/internal/company"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/permissions"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/authz"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/config"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/database/db"
-	"github.com/edwinyoner/starter-go-angular/backend/internal/platform/password"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/company"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/permissions"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/authz"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/config"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/database/db"
+	"github.com/edwinyoner/starter-go-angular-classic/backend/internal/platform/password"
 )
 
 // Hasher es lo único que el seeder necesita de bcrypt.
