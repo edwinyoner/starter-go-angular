@@ -5,10 +5,11 @@ import { RouterLink } from '@angular/router';
 import { CurrentUserService } from '../../core/auth/current-user.service';
 import { ThemeMode, ThemeService } from '../../core/theme/theme.service';
 import { Avatar } from '../../shared/ui/avatar';
+import { RoleSwitcher } from './role-switcher';
 
 @Component({
   selector: 'app-header',
-  imports: [CdkMenuTrigger, CdkMenu, CdkMenuItem, RouterLink, Avatar],
+  imports: [CdkMenuTrigger, CdkMenu, CdkMenuItem, RouterLink, Avatar, RoleSwitcher],
   templateUrl: './header.html',
   styleUrl: './header.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

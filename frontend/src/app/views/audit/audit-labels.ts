@@ -32,6 +32,7 @@ export const ACTIONS: Record<string, ActionInfo> = {
   'company.logo_update': { label: 'Cambió el logo', icon: 'fa-solid fa-image', tone: 'edit' },
   'company.logo_remove': { label: 'Quitó el logo', icon: 'fa-solid fa-image', tone: 'delete' },
   'auth.login': { label: 'Inició sesión', icon: 'fa-solid fa-right-to-bracket', tone: 'view' },
+  'auth.role_switch': { label: 'Cambió de perfil', icon: 'fa-solid fa-shield-halved', tone: 'view' },
   'auth.logout': { label: 'Cerró sesión', icon: 'fa-solid fa-right-from-bracket', tone: 'other' },
   'account.email_verify': { label: 'Verificó su correo', icon: 'fa-solid fa-envelope-circle-check', tone: 'create' },
   'account.password_reset': { label: 'Restableció su contraseña', icon: 'fa-solid fa-key', tone: 'edit' },
@@ -78,6 +79,7 @@ const FIELDS: Record<string, string> = {
   website: 'Sitio web',
   timezone: 'Zona horaria',
   remember_me: 'Recordarme',
+  active_role: 'Perfil',
 };
 
 export function actionInfo(action: string): ActionInfo {

@@ -9,6 +9,7 @@ import { CurrentUser, LoginRequest, SessionResponse } from './auth.models';
 import { SessionEndReason, isSessionEndReason, isSilent } from './session-end';
 import { TokenStorage } from './token-storage';
 import { isIdle, markActivity } from './idle';
+import { rememberRole } from './remembered-login';
 
 const API = environment.apiUrl;
 
@@ -58,6 +59,23 @@ export class AuthService {
         markActivity();
       }),
       switchMap(() => this.loadMe()),
+    );
+  }
+
+  /**
+   * Cambia el rol activo sin cerrar sesión. La API cierra la sesión actual y
+   * abre otra con el rol elegido (mismo vencimiento: "Recordarme" sigue igual),
+   * así que se guardan los tokens nuevos y se recarga el usuario: menú,
+   * permisos y botones se ajustan solos. Las demás pestañas se enteran por el
+   * evento "storage" (regla 3).
+   */
+  switchRole(roleId: number): Observable<CurrentUser> {
+    const refreshToken = this.tokens.refresh();
+    if (!refreshToken) return throwError(() => new Error('sin sesión'));
+    return this.http.post<SessionResponse>(`${API}/auth/switch-role`, { refreshToken, roleId }).pipe(
+      tap((s) => this.tokens.save(s.accessToken, s.refreshToken)),
+      switchMap(() => this.loadMe()),
+      tap((u) => rememberRole(u.email, u.activeRole)),
     );
   }
 

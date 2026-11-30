@@ -7,28 +7,13 @@ import { toApiError } from '../../../core/http/api-error';
 import { AccountService } from '../../../core/auth/account.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { CaptchaService } from '../../../core/auth/captcha.service';
+import { forgetRememberedLogin, readRememberedLogin, saveRememberedLogin } from '../../../core/auth/remembered-login';
 import { isSessionEndReason, isVoluntary, sessionEndMessage } from '../../../core/auth/session-end';
 import { AuthLayout } from '../../../layout/auth-layout/auth-layout';
 import { applyServerErrors, safeReturnUrl } from '../../../shared/forms/validators';
 import { PasswordInput } from '../../../shared/ui/password-input';
 
 type Notice = { kind: 'success' | 'warning' | 'danger' | 'info'; text: string };
-
-/**
- * Con "Recordarme" el formulario recuerda el correo y el rol en este
- * navegador (nunca la contraseña). Al ingresar sin marcarlo se olvidan.
- */
-const REMEMBERED_KEY = 'login_remembered';
-type Remembered = { email: string; role: string };
-
-function readRemembered(): Remembered | null {
-  try {
-    const v = JSON.parse(localStorage.getItem(REMEMBERED_KEY) ?? 'null') as Partial<Remembered> | null;
-    return typeof v?.email === 'string' && typeof v.role === 'string' ? { email: v.email, role: v.role } : null;
-  } catch {
-    return null; // valor dañado: se ignora
-  }
-}
 
 @Component({
   selector: 'app-login',
@@ -85,7 +70,7 @@ export class Login implements OnInit, AfterViewInit, OnDestroy {
       });
     }
 
-    const remembered = readRemembered();
+    const remembered = readRememberedLogin();
     if (remembered) {
       this.form.patchValue({ email: remembered.email, rememberMe: true });
     }
@@ -133,9 +118,9 @@ export class Login implements OnInit, AfterViewInit, OnDestroy {
     this.auth.login({ ...v, email }, captchaToken).subscribe({
       next: () => {
         if (v.rememberMe) {
-          localStorage.setItem(REMEMBERED_KEY, JSON.stringify({ email, role: v.selectedRole } satisfies Remembered));
+          saveRememberedLogin({ email, role: v.selectedRole });
         } else {
-          localStorage.removeItem(REMEMBERED_KEY);
+          forgetRememberedLogin();
         }
         void this.router.navigateByUrl(this.returnUrl);
       },

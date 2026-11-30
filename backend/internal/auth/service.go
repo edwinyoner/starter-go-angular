@@ -255,6 +255,133 @@ func (s *Service) Refresh(ctx context.Context, rawToken, userAgent, ip string) (
 	return out, nil
 }
 
+// SwitchRoleInput es el pedido de cambiar el rol activo sin cerrar sesión.
+type SwitchRoleInput struct {
+	UserID       int64  // dueño de la sesión (del access token)
+	RefreshToken string // la sesión actual, que se cierra
+	RoleID       int64  // rol que pasa a estar activo
+	UserAgent    string
+	IP           string
+}
+
+// SwitchRole cambia el rol activo de la sesión: cierra la sesión actual (su
+// familia de refresh) y abre otra con el rol elegido.
+//
+// Por qué una familia nueva y no solo cambiar el rol del refresh: así ningún
+// token anterior (por ejemplo, uno copiado) puede volver a abrir la sesión
+// con el rol de antes. Se conserva el vencimiento del refresh actual: cambiar
+// de rol no alarga la sesión, y "Recordarme" sigue como estaba.
+//
+// El access token anterior sigue siendo válido hasta que vence (unos minutos,
+// los tokens no se guardan en la base), pero el panel lo descarta al momento y
+// solo da los permisos de un rol que el usuario tiene asignado.
+func (s *Service) SwitchRole(ctx context.Context, in SwitchRoleInput) (Session, error) {
+	var out Session
+	var endErr error // como en Refresh: se devuelve después de confirmar la transacción
+
+	err := s.repo.WithTx(ctx, func(tx Repository) error {
+		tok, err := tx.FindRefreshTokenForUpdate(ctx, hashToken(in.RefreshToken))
+		if errors.Is(err, ErrNotFound) || (err == nil && tok.UserID != in.UserID) {
+			// Un refresh de otra persona no se toca: solo se rechaza.
+			endErr = sessionEnded(ReasonSessionExpired)
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		replacementRevoked := false
+		if tok.ReplacedByID != nil {
+			if replacementRevoked, err = tx.IsRefreshTokenRevoked(ctx, *tok.ReplacedByID); err != nil {
+				return err
+			}
+		}
+		switch tok.Decide(s.now(), replacementRevoked) {
+		case RefreshReject:
+			endErr = sessionEnded(ReasonSessionExpired)
+			return nil
+		case RefreshReuseAttack:
+			s.log.WarnContext(ctx, "reutilización de refresh token al cambiar de rol: se revoca la sesión completa",
+				"user_id", tok.UserID, "family_id", tok.FamilyID)
+			endErr = sessionEnded(ReasonSessionExpired)
+			return tx.RevokeFamily(ctx, tok.FamilyID)
+		}
+
+		acc, err := tx.FindAccountByID(ctx, tok.UserID)
+		if errors.Is(err, ErrNotFound) {
+			endErr = sessionEnded(ReasonAccountDeleted)
+			return tx.RevokeFamily(ctx, tok.FamilyID)
+		}
+		if err != nil {
+			return err
+		}
+		if reason, ok := acc.SessionEndReasonFor(tok.CreatedAt, 0); !ok {
+			endErr = sessionEnded(reason)
+			return tx.RevokeFamily(ctx, tok.FamilyID)
+		}
+
+		// El rol elegido debe estar asignado y activo (mismo control que el login).
+		// Este error no cierra la sesión: se sigue con el rol actual.
+		role, err := tx.FindAssignedRole(ctx, acc.ID, in.RoleID)
+		if errors.Is(err, ErrNotFound) {
+			endErr = ErrRoleNotAssigned
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if role.ID == tok.RoleID {
+			endErr = apperr.InvalidField("roleId", "Ya estás usando ese perfil")
+			return nil
+		}
+		previous := ""
+		if r, err := tx.FindAssignedRole(ctx, acc.ID, tok.RoleID); err == nil {
+			previous = r.Name
+		}
+
+		if err := tx.RevokeFamily(ctx, tok.FamilyID); err != nil {
+			return err
+		}
+		raw, hash, err := newRefreshToken()
+		if err != nil {
+			return err
+		}
+		if _, err := tx.CreateRefreshToken(ctx, NewRefreshToken{
+			UserID:    acc.ID,
+			FamilyID:  uuid.New(),
+			TokenHash: hash,
+			RoleID:    role.ID,
+			ExpiresAt: tok.ExpiresAt,
+			UserAgent: truncate(in.UserAgent, 500),
+			IP:        truncate(in.IP, 45),
+		}); err != nil {
+			return err
+		}
+		// El actor es quien cambia, con el rol que tenía al pedirlo.
+		actx := audit.WithActor(ctx, acc.ID, acc.Email, previous)
+		if err := tx.Audit(actx, audit.Entry{
+			Action: "auth.role_switch", Entity: "users", EntityID: &acc.ID,
+			Changes: audit.Changes{}.Set("active_role", previous, role.Name),
+		}); err != nil {
+			return err
+		}
+
+		access, err := s.tokens.Issue(acc.ID, acc.Email, role.ID, role.Name)
+		if err != nil {
+			return err
+		}
+		out = Session{AccessToken: access, RefreshToken: raw, ExpiresIn: s.tokens.AccessTTL(), Role: role, Account: acc}
+		return nil
+	})
+	if err != nil {
+		return Session{}, err
+	}
+	if endErr != nil {
+		return Session{}, endErr
+	}
+	s.log.InfoContext(ctx, "cambio de rol activo", "user_id", out.Account.ID, "role", out.Role.Name)
+	return out, nil
+}
+
 // Logout revoca la sesión completa (la familia del refresh presentado).
 // Es idempotente: un token desconocido o ya revocado también responde éxito,
 // porque el objetivo del cliente (quedar sin sesión) ya se cumple.

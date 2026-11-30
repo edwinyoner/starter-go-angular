@@ -32,15 +32,19 @@ func NewHandler(svc *Service, pictureURL func(*string) *string, loginGuards []gi
 	return &Handler{svc: svc, pictureURL: pictureURL, loginGuards: loginGuards, failures: failures}
 }
 
-// RegisterRoutes monta las rutas públicas de autenticación en /api/v1/auth.
-// Ninguna requiere access token: el login no lo tiene aún, y refresh/logout
-// se autorizan con el refresh token del cuerpo.
+// RegisterRoutes monta las rutas de autenticación en /api/v1/auth.
+// Login, refresh y logout no requieren access token: el login no lo tiene
+// aún, y refresh/logout se autorizan con el refresh token del cuerpo.
 func (h *Handler) RegisterRoutes(api *gin.RouterGroup) {
 	g := api.Group("/auth", noStore)
 	g.POST("/login", append(append([]gin.HandlerFunc{}, h.loginGuards...), h.login)...)
 	g.GET("/login-roles", h.loginRoles)
 	g.POST("/refresh", h.refresh)
 	g.POST("/logout", h.logout)
+
+	// Cambiar el rol activo sin salir del panel: este sí exige sesión.
+	private := api.Group("/auth", noStore, h.Authenticate())
+	private.POST("/switch-role", h.switchRole)
 }
 
 // noStore evita que navegadores o proxies guarden en caché respuestas con tokens.
@@ -61,6 +65,11 @@ type loginRequest struct {
 
 type refreshRequest struct {
 	RefreshToken string `json:"refreshToken" binding:"required,max=200"`
+}
+
+type switchRoleRequest struct {
+	RefreshToken string `json:"refreshToken" binding:"required,max=200"`
+	RoleID       int64  `json:"roleId" binding:"required,min=1"`
 }
 
 type userInfo struct {
@@ -157,6 +166,26 @@ func (h *Handler) refresh(c *gin.Context) {
 		return
 	}
 	s, err := h.svc.Refresh(c.Request.Context(), req.RefreshToken, c.Request.UserAgent(), c.ClientIP())
+	if err != nil {
+		httpx.Fail(c, toHTTPError(err))
+		return
+	}
+	c.JSON(http.StatusOK, h.toSessionResponse(s))
+}
+
+func (h *Handler) switchRole(c *gin.Context) {
+	var req switchRoleRequest
+	if !httpx.BindJSON(c, &req) {
+		return
+	}
+	p, _ := authz.FromContext(c)
+	s, err := h.svc.SwitchRole(c.Request.Context(), SwitchRoleInput{
+		UserID:       p.UserID,
+		RefreshToken: req.RefreshToken,
+		RoleID:       req.RoleID,
+		UserAgent:    c.Request.UserAgent(),
+		IP:           c.ClientIP(),
+	})
 	if err != nil {
 		httpx.Fail(c, toHTTPError(err))
 		return

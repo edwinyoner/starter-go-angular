@@ -93,6 +93,9 @@ type roleInfo struct {
 	Name        string  `json:"name"`
 	DisplayName string  `json:"displayName"`
 	Description *string `json:"description"`
+	// Active: un rol desactivado sigue asignado, pero no sirve para entrar
+	// ni para cambiar de perfil (el selector del panel lo muestra apagado).
+	Active bool `json:"active"`
 }
 
 // userResponse es UserResponse de auth-service (más el id de cada rol).
@@ -128,7 +131,7 @@ type messageResponse struct {
 func (h *Handler) toResponse(u User) userResponse {
 	roles := make([]roleInfo, len(u.Roles))
 	for i, r := range u.Roles {
-		roles[i] = roleInfo{ID: r.ID, Name: r.Name, DisplayName: displayName(r.Name), Description: r.Description}
+		roles[i] = roleInfo{ID: r.ID, Name: r.Name, DisplayName: displayName(r.Name), Description: r.Description, Active: r.Active}
 	}
 	return userResponse{
 		ID: u.ID, FirstName: u.FirstName, LastName: u.LastName, FullName: u.FullName(), Email: u.Email,

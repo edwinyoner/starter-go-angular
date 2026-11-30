@@ -18,6 +18,9 @@
     <i [class]="current().icon + ' theme-' + current().mode" aria-hidden="true"></i>
   </button>
 
+  <!-- Perfil (rol activo): a la derecha del tema. Con varios roles se despliega para cambiarlo. -->
+  <app-role-switcher />
+
   @if (user(); as u) {
     <button type="button" class="user-button" [cdkMenuTriggerFor]="userMenu" aria-label="Menú de usuario">
       <app-avatar [src]="u.profilePicture" [name]="fullName()" size="sm" />
@@ -31,7 +34,7 @@
           <app-avatar [src]="u.profilePicture" [name]="fullName()" size="lg" />
           <strong class="user-card-name">{{ fullName() }}</strong>
           <span class="user-card-email" [title]="u.email">{{ u.email }}</span>
-          <span class="badge badge-primary" title="Rol con el que iniciaste sesión">
+          <span class="badge badge-primary" title="Perfil en uso">
             <i class="fa-solid fa-shield-halved" aria-hidden="true"></i> {{ activeRole() }}
           </span>
         </div>

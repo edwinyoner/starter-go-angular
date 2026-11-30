@@ -168,3 +168,94 @@ func TestLivePermissions(t *testing.T) {
 	_, me := call("GET", "/users/me", token, nil)
 	assert.ElementsMatch(t, []any{"roles.read"}, me["activePermissions"])
 }
+
+func TestSwitchRole(t *testing.T) {
+	skipShort(t)
+	admin := adminToken(t)
+	supID := newRole(t, admin, "SWITCH_SUP", "users.read")
+	opID := newRole(t, admin, "SWITCH_OP", "roles.read")
+	offID := newRole(t, admin, "SWITCH_OFF", "roles.read")
+	uid, _ := activeUser(t, "switch.dani@test.local", "SWITCH_SUP", "SWITCH_OP", "SWITCH_OFF")
+	exec(t, `UPDATE roles SET status = false WHERE id = $1`, offID)
+
+	start := login(t, "switch.dani@test.local", defaultPass) // entra con SWITCH_SUP (primer rol)
+	require.Equal(t, "SWITCH_SUP", start["activeRole"])
+	access, refresh := start["accessToken"].(string), start["refreshToken"].(string)
+	// La sesión es "recordada" o no según su vencimiento: cambiar de rol debe conservarlo.
+	var expiresBefore string
+	require.NoError(t, pool.QueryRow(context.Background(),
+		`SELECT expires_at::text FROM refresh_tokens WHERE user_id = $1 AND revoked_at IS NULL`, uid).Scan(&expiresBefore))
+
+	t.Run("sin sesión no se puede", func(t *testing.T) {
+		s, b := call("POST", "/auth/switch-role", "", obj{"refreshToken": refresh, "roleId": opID})
+		assert.Equal(t, 401, s)
+		assert.Equal(t, "SESSION_EXPIRED", code(b))
+	})
+	t.Run("un rol que no tiene o desactivado: 403 y la sesión sigue", func(t *testing.T) {
+		for _, id := range []int64{offID, 1} { // 1 = ADMIN
+			s, b := call("POST", "/auth/switch-role", access, obj{"refreshToken": refresh, "roleId": id})
+			assert.Equal(t, 403, s, "rol %d: %v", id, b)
+			assert.Equal(t, "ROLE_NOT_ASSIGNED", code(b))
+		}
+		s, me := call("GET", "/users/me", access, nil)
+		require.Equal(t, 200, s)
+		// El panel apaga en el selector los roles desactivados.
+		active := map[string]any{}
+		for _, r := range me["roles"].([]any) {
+			active[r.(obj)["name"].(string)] = r.(obj)["active"]
+		}
+		assert.Equal(t, map[string]any{"SWITCH_SUP": true, "SWITCH_OP": true, "SWITCH_OFF": false}, active)
+	})
+	t.Run("el mismo rol activo: 400", func(t *testing.T) {
+		s, b := call("POST", "/auth/switch-role", access, obj{"refreshToken": refresh, "roleId": supID})
+		assert.Equal(t, 400, s)
+		assert.Contains(t, b["validationErrors"], "roleId")
+	})
+	t.Run("el refresh de otra persona no sirve", func(t *testing.T) {
+		other := login(t, adminEmail, adminPassword)["refreshToken"].(string)
+		s, b := call("POST", "/auth/switch-role", access, obj{"refreshToken": other, "roleId": opID})
+		assert.Equal(t, 401, s)
+		assert.Equal(t, "SESSION_EXPIRED", code(b))
+		s, _ = call("POST", "/auth/refresh", "", obj{"refreshToken": other})
+		assert.Equal(t, 200, s, "la sesión ajena no se toca")
+	})
+
+	var next obj
+	t.Run("cambia el rol, los permisos y cierra la sesión anterior", func(t *testing.T) {
+		s, b := call("POST", "/auth/switch-role", access, obj{"refreshToken": refresh, "roleId": opID})
+		require.Equal(t, 200, s, "%v", b)
+		next = b
+		assert.Equal(t, "SWITCH_OP", b["activeRole"])
+		assert.NotEqual(t, refresh, b["refreshToken"])
+
+		s, me := call("GET", "/users/me", b["accessToken"].(string), nil)
+		require.Equal(t, 200, s)
+		assert.Equal(t, "SWITCH_OP", me["activeRole"])
+		assert.ElementsMatch(t, []any{"roles.read"}, me["activePermissions"])
+
+		s, _ = call("POST", "/auth/refresh", "", obj{"refreshToken": refresh})
+		assert.Equal(t, 401, s, "el refresh anterior ya no abre la sesión")
+		s, r := call("POST", "/auth/refresh", "", obj{"refreshToken": b["refreshToken"]})
+		require.Equal(t, 200, s)
+		assert.Equal(t, "SWITCH_OP", r["activeRole"], "el refresh conserva el rol nuevo")
+		next = r
+
+		var expiresAfter string
+		require.NoError(t, pool.QueryRow(context.Background(),
+			`SELECT expires_at::text FROM refresh_tokens WHERE user_id = $1 AND revoked_at IS NULL`, uid).Scan(&expiresAfter))
+		assert.Equal(t, expiresBefore, expiresAfter, "cambiar de rol no alarga la sesión")
+	})
+	t.Run("queda en la auditoría", func(t *testing.T) {
+		var role, changes string
+		require.NoError(t, pool.QueryRow(context.Background(), `
+			SELECT active_role, changes::text FROM audit_logs
+			WHERE action = 'auth.role_switch' AND actor_id = $1 ORDER BY id DESC LIMIT 1`, uid).Scan(&role, &changes))
+		assert.Equal(t, "SWITCH_SUP", role, "el actor figura con el rol que tenía")
+		assert.JSONEq(t, `{"active_role": ["SWITCH_SUP", "SWITCH_OP"]}`, changes)
+	})
+	t.Run("puede volver al rol anterior", func(t *testing.T) {
+		s, b := call("POST", "/auth/switch-role", next["accessToken"].(string), obj{"refreshToken": next["refreshToken"], "roleId": supID})
+		require.Equal(t, 200, s, "%v", b)
+		assert.Equal(t, "SWITCH_SUP", b["activeRole"])
+	})
+}

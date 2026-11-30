@@ -26,6 +26,8 @@ export interface UserRole {
   name: string;
   displayName: string;
   description: string | null;
+  /** false: rol desactivado. Sigue asignado, pero no sirve para entrar ni para cambiar de perfil. */
+  active: boolean;
 }
 
 /** Respuesta de GET /users/me: datos del usuario, rol activo y permisos actuales. */
