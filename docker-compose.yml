@@ -6,7 +6,7 @@
 #   docker compose down       detener (los datos se conservan en el volumen)
 #   docker compose down -v    detener y BORRAR los datos
 
-name: starter
+name: starter-classic
 
 services:
   postgres:

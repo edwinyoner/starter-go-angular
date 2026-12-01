@@ -11,7 +11,7 @@
 # Solo se publican los puertos de Caddy (80/443) o el del panel (WEB_BIND).
 # La API y PostgreSQL quedan dentro de la red de Docker, sin puertos hacia afuera.
 
-name: starter-prod
+name: starter-classic-prod
 
 services:
   postgres:
@@ -32,7 +32,7 @@ services:
 
   api:
     build: ./backend
-    image: ${IMAGE_PREFIX:-starter}-api:${IMAGE_TAG:-latest}
+    image: ${IMAGE_PREFIX:-starter-classic}-api:${IMAGE_TAG:-latest}
     restart: unless-stopped
     # Toda la configuración de la API sale del .env (JWT, correo, captcha...).
     env_file: ${ENV_FILE:-.env}
@@ -55,7 +55,7 @@ services:
 
   web:
     build: ./frontend
-    image: ${IMAGE_PREFIX:-starter}-web:${IMAGE_TAG:-latest}
+    image: ${IMAGE_PREFIX:-starter-classic}-web:${IMAGE_TAG:-latest}
     restart: unless-stopped
     environment:
       # Agrega a la CSP los dominios del proveedor de captcha.

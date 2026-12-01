@@ -328,7 +328,7 @@ navegador -> [Caddy :443] -> web (nginx) -> /api/ y /uploads/ -> api -> postgres
 - **CSP:** la imagen del panel calcula al compilar los hashes de los scripts en línea de `index.html`. Al arrancar agrega los dominios del captcha según `CAPTCHA_PROVIDER`. No hay que tocar nada a mano.
 - **Actualizar** a una versión nueva: `git pull` y `make prod-up` (o `make prod-up-caddy`). Las migraciones pendientes se aplican al arrancar la API.
 - **Migraciones a mano:** `docker compose -f docker-compose.prod.yml run --rm --entrypoint /app/migrate api version`.
-- **Respaldo:** la base con `docker compose -f docker-compose.prod.yml exec postgres pg_dump -U starter starter > respaldo.sql`, y el volumen `starter-prod_storage` (fotos y logo).
+- **Respaldo:** la base con `docker compose -f docker-compose.prod.yml exec postgres pg_dump -U starter starter > respaldo.sql`, y el volumen `starter-classic-prod_storage` (fotos y logo).
 - `make prod-down` conserva los datos. `docker compose -f docker-compose.prod.yml down -v` los BORRA (base, fotos y certificados).
 - Para varios clientes en un mismo servidor, cambiar `name:` y la subred en el compose de cada uno.
 
